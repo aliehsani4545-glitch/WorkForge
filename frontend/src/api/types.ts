@@ -965,3 +965,257 @@ export interface RuleTemplate {
 export interface RuleRunJobResult {
   run_id: string;
 }
+
+// ---------------------------------------------------------------- review center (Phase 6)
+// Mirrored from backend/app/models/reviews.py and backend/app/storage/reviews_store.py.
+// Imported review content is untrusted data: render it as plain text only.
+
+export type VerificationStatus =
+  | 'CONFIRMED'
+  | 'CONTRADICTED'
+  | 'PARTIALLY_CONFIRMED'
+  | 'NOT_VERIFIABLE'
+  | 'REQUIRES_HUMAN_REVIEW'
+  | 'PENDING';
+
+export type ExportMode = 'full_file' | 'selected_worksheets' | 'selected_tables' | 'metadata_only' | 'anonymized' | 'findings_only';
+
+export type ExportFormat = 'json' | 'markdown' | 'zip';
+
+export interface MethodDescriptor {
+  method_id: string;
+  version: string;
+  title: string;
+  description: string;
+  parameters_schema: Record<string, unknown>;
+  applicable_categories: string[];
+  status: 'available' | 'planned';
+}
+
+export interface ReviewExportRequest {
+  mode: ExportMode;
+  format: ExportFormat;
+  /** Sources to describe. Empty means no sources (never "all files"). */
+  project_file_ids: string[];
+  include_sheets: string[];
+  include_tables: string[];
+  max_rows_per_table: number;
+  anonymize_columns: string[];
+  questions: string[];
+  /** Must be true for the export job; preview accepts false. */
+  user_confirmed_contents: boolean;
+}
+
+export const REVIEW_EXPORT_BOUNDS = { max_rows_per_table: { min: 0, max: 100_000 }, questions: { max: 100 } } as const;
+
+export interface ReviewExportPreview {
+  mode: ExportMode;
+  included: string[];
+  excluded: string[];
+  privacy_notice: string;
+  estimated_size_bytes: number;
+}
+
+export interface ReviewExport {
+  review_id: string;
+  project_id: string;
+  round: number;
+  created_at: string;
+  mode: ExportMode;
+  format: ExportFormat;
+  file_name: string;
+  sha256: string;
+  size_bytes: number;
+}
+
+/** A stored export (review package or verification response). Its export id is `review_id`. */
+export interface ReviewExportRecord extends ReviewExport {
+  document_type: 'review_package' | 'verification_response';
+  related_import_id: string | null;
+  source_file_ids: string[];
+  source_hashes: Record<string, string>;
+  included: string[];
+  excluded: string[];
+}
+
+export interface RejectedFinding {
+  index: number;
+  finding_id: string | null;
+  errors: string[];
+}
+
+export interface IgnoredMember {
+  member: string;
+  reason: string;
+}
+
+export interface ReviewImport {
+  import_id: string;
+  project_id: string;
+  review_id: string;
+  linked_export: boolean;
+  reviewer_provider: string;
+  reviewer: Record<string, unknown>;
+  round: number;
+  protocol_version: string;
+  imported_at: string;
+  raw_sha256: string;
+  raw_file_name: string;
+  finding_count: number;
+  rejected_findings: RejectedFinding[];
+  warnings: string[];
+  project_mismatch_accepted: boolean;
+  has_markdown_report: boolean;
+}
+
+/** POST /reviews/imports and GET /reviews/imports/{id} (backend/app/storage/review_loop.py). */
+export interface ReviewImportDetail extends ReviewImport {
+  kind: 'structured' | 'markdown_only';
+  linked_export_id?: string | null;
+  /** Reviewer's markdown report, verbatim. Untrusted: render as plain text only. */
+  markdown_text?: string | null;
+  ignored_members: IgnoredMember[];
+}
+
+/** Body of POST /reviews/imports (review_loop.ReviewImportRequest). */
+export interface ReviewImportRequest {
+  grant_id: string;
+  accept_project_mismatch: boolean;
+  attach_to_review_id: string | null;
+}
+
+/** GET /reviews/imports/{id}/raw (review_loop.ReviewRawContent). */
+export interface ReviewImportRaw {
+  media_type: string;
+  text: string | null;
+  size_bytes: number;
+  sha256: string;
+}
+
+export interface Finding {
+  id: string;
+  import_id: string;
+  finding_id: string;
+  origin: 'external' | 'internal';
+  reviewer_provider: string | null;
+  round: number;
+  category: string | null;
+  severity: string | null;
+  finding_type: string | null;
+  confidence: string | null;
+  /** Verbatim reviewer wording (untrusted). */
+  claim: string;
+  location: Record<string, unknown>;
+  evidence: unknown[];
+  reasoning?: string | null;
+  suggested_method?: string | null;
+  suggested_parameters: Record<string, unknown>;
+  requires_human_review?: boolean | null;
+  independently_verifiable?: boolean | null;
+  raw: Record<string, unknown>;
+  current_status: VerificationStatus;
+  latest_verification_id?: string | null;
+}
+
+export interface EvidenceItem {
+  description: string;
+  location?: Record<string, unknown> | null;
+  values?: unknown;
+}
+
+export interface VerificationRecord {
+  verification_id: string;
+  finding_key: string;
+  finding_id: string;
+  method_id: string | null;
+  method_version: string | null;
+  parameters: Record<string, unknown>;
+  tested_proposition: string | null;
+  status: VerificationStatus;
+  status_reason: string;
+  criteria?: Record<string, unknown> | null;
+  evidence: EvidenceItem[];
+  calculation_details: Record<string, unknown>;
+  data_references: Record<string, unknown>[];
+  limitations: string[];
+  additional_requirements: string[];
+  decided_by: 'system' | 'user';
+  created_at: string;
+}
+
+export interface VerifyRequest {
+  method_id?: string | null;
+  parameters?: Record<string, unknown> | null;
+}
+
+export type DecisionKind = 'accept' | 'reject' | 'defer' | 'assign_method' | 'override_status' | 'note';
+
+export interface UserDecision {
+  decision_id: string;
+  finding_key: string;
+  decision: DecisionKind;
+  payload: Record<string, unknown>;
+  note?: string | null;
+  created_at: string;
+}
+
+export interface UserDecisionCreate {
+  decision: DecisionKind;
+  payload: Record<string, unknown>;
+  note?: string | null;
+}
+
+export const DECISION_NOTE_MAX = 5000;
+
+/** GET /reviews/findings/{key} (review_loop.FindingDetail); lists are oldest first. */
+export interface FindingDetail {
+  finding: Finding;
+  verifications: VerificationRecord[];
+  decisions: UserDecision[];
+}
+
+export interface FindingFilters {
+  status?: VerificationStatus | '';
+  severity?: string;
+  category?: string;
+  provider?: string;
+  round?: number | '';
+  import_id?: string;
+}
+
+/** `Job.result` of verify-all (review_loop: {import_id, verified, by_status}). */
+export interface VerifyAllResult {
+  verified: number;
+  by_status: Partial<Record<VerificationStatus, number>>;
+}
+
+/** Body of POST /reviews/imports/{id}/verification-response (empty finding_keys = every verified finding). */
+export interface VerificationResponseRequest {
+  format: ExportFormat;
+  finding_keys: string[];
+}
+
+export type ReviewHistoryType = 'export' | 'import' | 'verification' | 'decision' | 'verification_response';
+
+/** GET /reviews/history item (review_loop.ReviewHistoryEvent), chronological. */
+export interface ReviewHistoryEvent {
+  type: ReviewHistoryType;
+  id: string;
+  round: number | null;
+  created_at: string;
+  summary: Record<string, unknown>;
+}
+
+/** GET /reviews/internal-findings item (review_loop.InternalFinding). */
+export interface InternalFinding {
+  finding_id: string;
+  engine: string;
+  category: string;
+  severity: string;
+  finding_class: string;
+  location: Record<string, unknown>;
+  claim: string;
+  evidence: unknown[];
+  method?: string | null;
+  source_id?: string | null;
+}

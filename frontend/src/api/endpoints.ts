@@ -39,6 +39,23 @@ import type {
   RuleRunSummary,
   RuleTemplate,
   RuleUpdate,
+  Finding,
+  FindingDetail,
+  FindingFilters,
+  InternalFinding,
+  MethodDescriptor,
+  ReviewExportPreview,
+  ReviewExportRecord,
+  ReviewExportRequest,
+  ReviewHistoryEvent,
+  ReviewImport,
+  ReviewImportDetail,
+  ReviewImportRaw,
+  ReviewImportRequest,
+  UserDecision,
+  UserDecisionCreate,
+  VerificationResponseRequest,
+  VerifyRequest,
 } from './types';
 
 /** Calls the bridge and converts thrown errors (no bridge, IPC failure) into an ApiResult. */
@@ -111,6 +128,38 @@ export const endpoints = {
   listRuleRuns: (projectId: string) => call<RuleRunSummary[]>('GET', apiPath(`/projects/${seg(projectId)}/rules/runs`)),
   getRuleRun: (projectId: string, runId: string) =>
     call<RuleRun>('GET', apiPath(`/projects/${seg(projectId)}/rules/runs/${seg(runId)}`)),
+
+  listReviewMethods: () => call<MethodDescriptor[]>('GET', apiPath('/review/methods')),
+  previewReviewExport: (projectId: string, body: ReviewExportRequest) =>
+    call<ReviewExportPreview>('POST', apiPath(`/projects/${seg(projectId)}/reviews/exports/preview`), body),
+  startReviewExport: (projectId: string, body: ReviewExportRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/exports`), body),
+  listReviewExports: (projectId: string) =>
+    call<ReviewExportRecord[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/exports`)),
+  importReview: (projectId: string, body: ReviewImportRequest) =>
+    call<ReviewImportDetail>('POST', apiPath(`/projects/${seg(projectId)}/reviews/imports`), body),
+  listReviewImports: (projectId: string) =>
+    call<ReviewImport[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/imports`)),
+  getReviewImport: (projectId: string, importId: string) =>
+    call<ReviewImportDetail>('GET', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}`)),
+  getReviewImportRaw: (projectId: string, importId: string) =>
+    call<ReviewImportRaw>('GET', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/raw`)),
+  listFindings: (projectId: string, filters: FindingFilters = {}) =>
+    call<Finding[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/findings`, { ...filters })),
+  getFinding: (projectId: string, key: string) =>
+    call<FindingDetail>('GET', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}`)),
+  verifyFinding: (projectId: string, key: string, body: VerifyRequest = {}) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/verify`), body),
+  verifyAllFindings: (projectId: string, importId: string, onlyPending = true) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/verify-all`), { only_pending: onlyPending }),
+  createDecision: (projectId: string, key: string, body: UserDecisionCreate) =>
+    call<UserDecision>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/decisions`), body),
+  startVerificationResponse: (projectId: string, importId: string, body: VerificationResponseRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/verification-response`), body),
+  reviewHistory: (projectId: string) =>
+    call<ReviewHistoryEvent[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/history`)),
+  internalFindings: (projectId: string) =>
+    call<InternalFinding[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/internal-findings`)),
 
   getSettings: () => call<AppSettings>('GET', apiPath('/settings')),
   updateSettings: (body: AppSettingsUpdate) => call<AppSettings>('PATCH', apiPath('/settings'), body),

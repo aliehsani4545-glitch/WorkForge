@@ -20,8 +20,8 @@ export function ok<T>(data: T, status = 200): ApiResult<T> {
   return { ok: true, status, data };
 }
 
-export function fail(status: number, code: string, message: string): ApiResult<never> {
-  return { ok: false, status, error: { code, message } };
+export function fail(status: number, code: string, message: string, details?: unknown): ApiResult<never> {
+  return { ok: false, status, error: details === undefined ? { code, message } : { code, message, details } };
 }
 
 /** Installs a mock bridge. Unhandled routes return 404 not_found. */

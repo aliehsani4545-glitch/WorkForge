@@ -1,7 +1,7 @@
 /**
  * Typed access to the preload bridge. The only module that touches `window.workforge`.
  */
-import type { ApiResult, FileGrant, HttpMethod, PickFilesOptions, WorkForgeBridge } from '@shared/contracts/bridge';
+import type { ApiResult, FileGrant, HttpMethod, PickFilesOptions, SaveExportResult, WorkForgeBridge } from '@shared/contracts/bridge';
 
 declare global {
   interface Window {
@@ -28,6 +28,19 @@ export function api<T = unknown>(method: HttpMethod, path: string, body?: unknow
 export async function pickFiles(options: PickFilesOptions): Promise<ApiResult<FileGrant[]>> {
   try {
     return await getBridge().files.pick(options);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, status: 0, error: { code: 'bridge_error', message } };
+  }
+}
+
+/**
+ * Saves a stored review export through a native Save dialog in the main process.
+ * The renderer never sees the bytes or the chosen path. Thrown errors are normalised.
+ */
+export async function saveExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>> {
+  try {
+    return await getBridge().files.saveExport(projectId, exportId);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, status: 0, error: { code: 'bridge_error', message } };

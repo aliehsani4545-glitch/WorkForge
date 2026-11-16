@@ -231,7 +231,7 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: ShieldCheck,
     engines: ['review_protocol', 'cross_validation'],
     phase: 6,
-    implemented: false,
+    implemented: true,
     summary: 'File-based review exchange with external reviewers and deterministic verification of their claims.',
     planned: [
       'Export review packages (WorkForge Review Protocol)',
