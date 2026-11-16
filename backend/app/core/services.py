@@ -22,6 +22,7 @@ from app.storage.layout import DataLayout
 from app.storage.project_files import ProjectFileService
 from app.storage.projects import ProjectService
 from app.storage.settings_store import SettingsService
+from app.storage.xray_store import XRayService
 
 JOB_SHUTDOWN_TIMEOUT_SECONDS = 3.0
 
@@ -38,6 +39,7 @@ class Services:
     backups: BackupService
     jobs: JobManager
     project_files: ProjectFileService
+    xray: XRayService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -58,6 +60,7 @@ def build_services(settings: Settings) -> Services:
         backups=BackupService(layout, projects, audit, app_version=settings.version),
         jobs=jobs,
         project_files=ProjectFileService(project_dbs, projects, grants, audit, app_settings, jobs),
+        xray=XRayService(project_dbs, projects, grants, audit, jobs),
     )
 
 

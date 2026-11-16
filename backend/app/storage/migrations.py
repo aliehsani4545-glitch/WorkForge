@@ -74,4 +74,17 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         "CREATE INDEX ix_file_inspections_file ON file_inspections(file_id, seq)",
     ),
+    # v3: Workbook X-Ray records (Phase 3). Rows are removed with their project file
+    # through ON DELETE CASCADE (connections always run with PRAGMA foreign_keys = ON).
+    (
+        """CREATE TABLE workbook_xrays (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_workbook_xrays_file ON workbook_xrays(file_id, seq)",
+    ),
 ]

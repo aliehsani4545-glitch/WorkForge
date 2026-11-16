@@ -184,6 +184,47 @@
         "title": "BackupInfo",
         "type": "object"
       },
+      "BrokenReference": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "ref_error",
+              "missing_sheet",
+              "undefined_name",
+              "external_reference",
+              "out_of_bounds"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "cell",
+          "formula",
+          "reason",
+          "detail"
+        ],
+        "title": "BrokenReference",
+        "type": "object"
+      },
       "ColumnProfile": {
         "additionalProperties": false,
         "properties": {
@@ -288,6 +329,67 @@
           "value"
         ],
         "title": "DefinedName",
+        "type": "object"
+      },
+      "DependencyCycle": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "description": "Qualified addresses 'Sheet!A1' forming a cycle, in order",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cells"
+        ],
+        "title": "DependencyCycle",
+        "type": "object"
+      },
+      "DependencyGraphSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False if dynamic references or limits made the graph incomplete",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "edge_count": {
+            "title": "Edge Count",
+            "type": "integer"
+          },
+          "formula_nodes": {
+            "title": "Formula Nodes",
+            "type": "integer"
+          },
+          "incompleteness_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incompleteness Reasons",
+            "type": "array"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "range_nodes": {
+            "description": "Ranges kept as single nodes (not expanded) above the expansion limit",
+            "title": "Range Nodes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_count",
+          "edge_count",
+          "formula_nodes",
+          "range_nodes",
+          "complete"
+        ],
+        "title": "DependencyGraphSummary",
         "type": "object"
       },
       "Diagnostic": {
@@ -598,6 +700,360 @@
         "title": "FileInspection",
         "type": "object"
       },
+      "FormulaCell": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "description": "A1 address, e.g. 'G24'",
+            "title": "Cell",
+            "type": "string"
+          },
+          "column": {
+            "minimum": 1.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "formula": {
+            "description": "Formula text as stored, starting with '='",
+            "title": "Formula",
+            "type": "string"
+          },
+          "functions": {
+            "description": "Upper-case function names used",
+            "items": {
+              "type": "string"
+            },
+            "title": "Functions",
+            "type": "array"
+          },
+          "has_dynamic_reference": {
+            "description": "Uses INDIRECT or OFFSET (targets not statically resolvable)",
+            "title": "Has Dynamic Reference",
+            "type": "boolean"
+          },
+          "has_error_literal": {
+            "description": "Contains #REF!, #NAME?, #DIV/0!, #VALUE!, #N/A, #NUM! or #NULL!",
+            "title": "Has Error Literal",
+            "type": "boolean"
+          },
+          "is_volatile": {
+            "description": "Uses NOW, TODAY, RAND, RANDBETWEEN, OFFSET, INDIRECT, CELL or INFO",
+            "title": "Is Volatile",
+            "type": "boolean"
+          },
+          "normalized": {
+            "description": "Relative (R1C1-style) form used to compare formula patterns",
+            "title": "Normalized",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "row": {
+            "minimum": 1.0,
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "cell",
+          "row",
+          "column",
+          "formula",
+          "normalized",
+          "references",
+          "functions",
+          "is_volatile",
+          "has_dynamic_reference",
+          "has_error_literal"
+        ],
+        "title": "FormulaCell",
+        "type": "object"
+      },
+      "FormulaGroup": {
+        "additionalProperties": false,
+        "description": "A maximal run of adjacent cells (same row or column) sharing one normalised formula.",
+        "properties": {
+          "cell_count": {
+            "minimum": 1.0,
+            "title": "Cell Count",
+            "type": "integer"
+          },
+          "example_formula": {
+            "title": "Example Formula",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "orientation": {
+            "enum": [
+              "row",
+              "column",
+              "single"
+            ],
+            "title": "Orientation",
+            "type": "string"
+          },
+          "range": {
+            "description": "A1 range covered by the run, e.g. 'G4:G23'",
+            "title": "Range",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "sheet",
+          "normalized",
+          "example_formula",
+          "orientation",
+          "range",
+          "cell_count"
+        ],
+        "title": "FormulaGroup",
+        "type": "object"
+      },
+      "FormulaInconsistency": {
+        "additionalProperties": false,
+        "description": "A formula that differs from the pattern its neighbours in the same run share.\n\nDetection rule: for a formula cell X, look at the contiguous formula cells\nin the same column (and, separately, the same row). If at least\n``min_neighbors`` of them share one normalised form that differs from X's,\nand they lie on both sides of X or form a run of at least that length\nadjacent to X, then X is flagged. The expected form must also strictly\noutnumber X's own form in that run. Without this guard, the boundary cells\nof two equal-sized blocks would flag each other. A totals row directly\nbelow a run *is* flagged, which mirrors Excel's \"inconsistent formula\"\ncheck. A flag is a *potential problem*, not proof of an error. Majority\ncounts include the cell itself.",
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "differing_neighbors": {
+            "minimum": 0.0,
+            "title": "Differing Neighbors",
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "row",
+              "column"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "expected_example_cell": {
+            "title": "Expected Example Cell",
+            "type": "string"
+          },
+          "expected_example_formula": {
+            "title": "Expected Example Formula",
+            "type": "string"
+          },
+          "expected_normalized": {
+            "title": "Expected Normalized",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "finding_class": {
+            "const": "potential_problem",
+            "default": "potential_problem",
+            "title": "Finding Class",
+            "type": "string"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "matching_neighbors": {
+            "minimum": 1.0,
+            "title": "Matching Neighbors",
+            "type": "integer"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "region": {
+            "description": "A1 range of the surrounding run including the cell",
+            "title": "Region",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "cell",
+          "formula",
+          "normalized",
+          "expected_normalized",
+          "expected_example_cell",
+          "expected_example_formula",
+          "direction",
+          "region",
+          "matching_neighbors",
+          "differing_neighbors",
+          "explanation"
+        ],
+        "title": "FormulaInconsistency",
+        "type": "object"
+      },
+      "FormulaPatternComparison": {
+        "additionalProperties": false,
+        "description": "Deterministic answer to: does the formula at a cell differ from comparable cells?\n\nUsed by the Cross-Validation Engine (method 'formula_pattern_comparison').",
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "column_majority_count": {
+            "default": 0,
+            "title": "Column Majority Count",
+            "type": "integer"
+          },
+          "column_majority_normalized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Majority Normalized"
+          },
+          "column_run": {
+            "description": "Contiguous formula cells in the same column",
+            "items": {
+              "type": "string"
+            },
+            "title": "Column Run",
+            "type": "array"
+          },
+          "comparable_cells": {
+            "description": "[{cell, formula, normalized}] neighbours used as evidence (max 20)",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Comparable Cells",
+            "type": "array"
+          },
+          "differs_from_column_majority": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Differs From Column Majority"
+          },
+          "differs_from_row_majority": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Differs From Row Majority"
+          },
+          "exists": {
+            "description": "False if the cell holds no formula",
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "flagged_inconsistency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormulaInconsistency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "normalized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized"
+          },
+          "row_majority_count": {
+            "default": 0,
+            "title": "Row Majority Count",
+            "type": "integer"
+          },
+          "row_majority_normalized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Majority Normalized"
+          },
+          "row_run": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Row Run",
+            "type": "array"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "cell",
+          "exists",
+          "formula",
+          "normalized"
+        ],
+        "title": "FormulaPatternComparison",
+        "type": "object"
+      },
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -849,6 +1305,60 @@
         ],
         "title": "JobStatus",
         "type": "string"
+      },
+      "NamedRangeCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why invalid, e.g. 'missing_sheet', 'ref_error'",
+            "title": "Reason"
+          },
+          "referenced_by_count": {
+            "description": "Formula cells referring to this name",
+            "title": "Referenced By Count",
+            "type": "integer"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "scope",
+          "valid",
+          "referenced_by_count"
+        ],
+        "title": "NamedRangeCheck",
+        "type": "object"
       },
       "Project": {
         "additionalProperties": false,
@@ -1113,6 +1623,71 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "Reference": {
+        "additionalProperties": false,
+        "properties": {
+          "external_workbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Workbook"
+          },
+          "kind": {
+            "enum": [
+              "cell",
+              "range",
+              "whole_column",
+              "whole_row",
+              "named",
+              "structured",
+              "external",
+              "error"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "raw": {
+            "description": "Reference text as written in the formula",
+            "title": "Raw",
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target sheet; null means the formula's own sheet",
+            "title": "Sheet"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Normalised A1 target without $, e.g. 'B4:F4'",
+            "title": "Target"
+          }
+        },
+        "required": [
+          "raw",
+          "kind"
+        ],
+        "title": "Reference",
+        "type": "object"
+      },
       "SelftestRequest": {
         "additionalProperties": false,
         "description": "Parameters of the diagnostic self-test job (no analytical work is done).",
@@ -1135,6 +1710,94 @@
           "step_seconds"
         ],
         "title": "SelftestRequest",
+        "type": "object"
+      },
+      "SheetEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "external": {
+            "default": false,
+            "title": "External",
+            "type": "boolean"
+          },
+          "reference_count": {
+            "title": "Reference Count",
+            "type": "integer"
+          },
+          "source_sheet": {
+            "title": "Source Sheet",
+            "type": "string"
+          },
+          "target_sheet": {
+            "description": "May be an external workbook label like '[1]Sheet1'",
+            "title": "Target Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_sheet",
+          "target_sheet",
+          "reference_count"
+        ],
+        "title": "SheetEdge",
+        "type": "object"
+      },
+      "SheetSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "constant_cell_count": {
+            "title": "Constant Cell Count",
+            "type": "integer"
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions"
+          },
+          "formula_count": {
+            "title": "Formula Count",
+            "type": "integer"
+          },
+          "incoming_reference_count": {
+            "description": "References from other sheets into this sheet",
+            "title": "Incoming Reference Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outgoing_reference_count": {
+            "description": "References from this sheet's formulas to other sheets",
+            "title": "Outgoing Reference Count",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "visible",
+              "hidden",
+              "veryHidden"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "dimensions",
+          "formula_count",
+          "constant_cell_count",
+          "outgoing_reference_count",
+          "incoming_reference_count"
+        ],
+        "title": "SheetSummary",
         "type": "object"
       },
       "SystemInfo": {
@@ -1415,6 +2078,234 @@
           "conditional_format_count"
         ],
         "title": "WorkbookMetadata",
+        "type": "object"
+      },
+      "WorkbookXRay": {
+        "additionalProperties": false,
+        "properties": {
+          "broken_references": {
+            "items": {
+              "$ref": "#/components/schemas/BrokenReference"
+            },
+            "title": "Broken References",
+            "type": "array"
+          },
+          "cycles": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyCycle"
+            },
+            "title": "Cycles",
+            "type": "array"
+          },
+          "cycles_truncated": {
+            "title": "Cycles Truncated",
+            "type": "boolean"
+          },
+          "dependency_graph": {
+            "$ref": "#/components/schemas/DependencyGraphSummary"
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "dynamic_reference_cells": {
+            "description": "Qualified addresses using INDIRECT/OFFSET",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dynamic Reference Cells",
+            "type": "array"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "engine_version": {
+            "default": "1.0",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "formula_count": {
+            "title": "Formula Count",
+            "type": "integer"
+          },
+          "formulas": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaCell"
+            },
+            "title": "Formulas",
+            "type": "array"
+          },
+          "formulas_truncated": {
+            "description": "True if more formulas exist than max_formulas returned",
+            "title": "Formulas Truncated",
+            "type": "boolean"
+          },
+          "function_usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Function name -> number of formula cells using it",
+            "title": "Function Usage",
+            "type": "object"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaInconsistency"
+            },
+            "title": "Inconsistencies",
+            "type": "array"
+          },
+          "named_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/NamedRangeCheck"
+            },
+            "title": "Named Ranges",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheet_edges": {
+            "items": {
+              "$ref": "#/components/schemas/SheetEdge"
+            },
+            "title": "Sheet Edges",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetSummary"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "volatile_cell_count": {
+            "title": "Volatile Cell Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_name",
+          "sha256",
+          "sheets",
+          "formula_count",
+          "formulas",
+          "formulas_truncated",
+          "groups",
+          "inconsistencies",
+          "sheet_edges",
+          "dependency_graph",
+          "cycles",
+          "cycles_truncated",
+          "broken_references",
+          "named_ranges",
+          "volatile_cell_count",
+          "dynamic_reference_cells",
+          "function_usage",
+          "diagnostics",
+          "elapsed_ms"
+        ],
+        "title": "WorkbookXRay",
+        "type": "object"
+      },
+      "XRayDiffRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "left_file_id": {
+            "title": "Left File Id",
+            "type": "string"
+          },
+          "right_file_id": {
+            "title": "Right File Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "left_file_id",
+          "right_file_id"
+        ],
+        "title": "XRayDiffRequest",
+        "type": "object"
+      },
+      "XRayRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/XRayRequest"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "xray": {
+            "$ref": "#/components/schemas/WorkbookXRay"
+          },
+          "xray_id": {
+            "description": "'xry_<16 hex>'",
+            "title": "Xray Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "xray_id",
+          "file_id",
+          "project_id",
+          "created_at",
+          "sha256",
+          "parameters",
+          "xray"
+        ],
+        "title": "XRayRecord",
+        "type": "object"
+      },
+      "XRayRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "max_formulas": {
+            "default": 100000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Formulas",
+            "type": "integer"
+          },
+          "min_neighbors": {
+            "default": 2,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Min Neighbors",
+            "type": "integer"
+          }
+        },
+        "title": "XRayRequest",
         "type": "object"
       }
     }
@@ -2424,6 +3315,249 @@
         "summary": "Latest Inspection",
         "tags": [
           "project-files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray": {
+      "get": {
+        "operationId": "latest_xray_api_v1_projects__project_id__files__file_id__xray_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Latest Workbook X-Ray record for a file",
+        "tags": [
+          "workbook-xray"
+        ]
+      },
+      "post": {
+        "operationId": "start_xray_api_v1_projects__project_id__files__file_id__xray_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/XRayRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a Workbook X-Ray analysis job",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/pattern": {
+      "get": {
+        "operationId": "formula_pattern_api_v1_projects__project_id__files__file_id__xray_pattern_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sheet",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Sheet",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A1 address, e.g. 'G24'",
+            "in": "query",
+            "name": "cell",
+            "required": true,
+            "schema": {
+              "description": "A1 address, e.g. 'G24'",
+              "pattern": "^[A-Za-z]{1,3}[0-9]{1,7}$",
+              "title": "Cell",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulaPatternComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Compare a cell's formula with its neighbours (from the latest X-Ray)",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/xray/diff": {
+      "post": {
+        "operationId": "start_diff_api_v1_projects__project_id__xray_diff_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/XRayDiffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a formula diff job between two attached workbooks",
+        "tags": [
+          "workbook-xray"
         ]
       }
     },
