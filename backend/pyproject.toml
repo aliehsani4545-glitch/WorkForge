@@ -1,0 +1,9 @@
+[project]
+name = "workforge-backend"
+version = "0.1.0"
+description = "Ultimate WorkForge local analytical backend"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

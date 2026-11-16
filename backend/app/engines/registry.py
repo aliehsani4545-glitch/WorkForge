@@ -1,0 +1,47 @@
+"""Module registry: the single source of truth for engine availability.
+
+The status must reflect reality. An engine is ``available`` only when its
+documented capabilities are implemented and tested. ``capabilities`` lists
+only what is actually implemented.
+"""
+
+from __future__ import annotations
+
+from app.models.common import EngineInfo, EngineStatus
+
+_P = EngineStatus.planned
+
+ENGINES: list[EngineInfo] = [
+    EngineInfo(id="file_intelligence", number=1, name="File Intelligence", phase=2, status=_P,
+               description="Import and inspect XLSX, CSV, JSON and Parquet files."),
+    EngineInfo(id="data_intelligence", number=2, name="Data Intelligence", phase=4, status=_P,
+               description="Profiling, missing values, duplicates, outliers and data quality."),
+    EngineInfo(id="workbook_xray", number=3, name="Workbook X-Ray", phase=3, status=_P,
+               description="Workbook structure, formula inventory and dependency analysis."),
+    EngineInfo(id="rule_engine", number=4, name="Rule Engine", phase=5, status=_P,
+               description="Structured validation rules with hard and soft constraints."),
+    EngineInfo(id="statistics", number=5, name="Statistical Intelligence", phase=7, status=_P,
+               description="Descriptive statistics, tests, regression and time series."),
+    EngineInfo(id="simulation", number=6, name="Simulation Lab", phase=8, status=_P,
+               description="What-if, Monte Carlo and scenario comparison with fixed seeds."),
+    EngineInfo(id="optimization", number=7, name="Optimization Engine", phase=9, status=_P,
+               description="Linear, integer and constraint optimization using OR-Tools CP-SAT."),
+    EngineInfo(id="graph_intelligence", number=8, name="Graph Intelligence", phase=7, status=_P,
+               description="Dependency graphs, paths, centrality and cycles using NetworkX."),
+    EngineInfo(id="scheduling", number=9, name="Time & Scheduling Intelligence", phase=10, status=_P,
+               description="Shifts, availability, conflicts and schedule validation."),
+    EngineInfo(id="comparison", number=10, name="Comparison Intelligence", phase=10, status=_P,
+               description="File, sheet, cell, dataset and scenario comparison."),
+    EngineInfo(id="reporting", number=11, name="Report Studio", phase=11, status=_P,
+               description="XLSX, CSV, PDF, JSON and HTML reports with methodology."),
+    EngineInfo(id="model_studio", number=12, name="Model Studio", phase=11, status=_P,
+               description="Reusable multi-engine analytical workflows."),
+    EngineInfo(id="review_protocol", number=13, name="WorkForge Review Protocol", phase=6, status=_P,
+               description="File-based exchange of review packages with external reviewers."),
+    EngineInfo(id="cross_validation", number=14, name="Cross-Validation Engine", phase=6, status=_P,
+               description="Deterministic verification of external reviewer claims."),
+]
+
+
+def list_engines() -> list[EngineInfo]:
+    return list(ENGINES)

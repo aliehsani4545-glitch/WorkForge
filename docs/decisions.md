@@ -1,0 +1,58 @@
+# Architecture Decision Record
+
+Each entry records the decision, the reasoning and the alternatives rejected.
+
+## ADR-001: Proxy all backend traffic through the Electron main process
+- **Decision:** The renderer calls `window.workforge.api.request()`. Main
+  validates the call and forwards it with the bearer token.
+- **Why:** The token never reaches the renderer. No CORS configuration is
+  needed, and a single choke point enforces the allowlist.
+- **Rejected:** The renderer calling `fetch` directly with the token. That
+  exposes the token to any renderer compromise and requires CORS plus a dynamic
+  CSP.
+
+## ADR-002: The backend binds port 0 and reports it through a stdout ready line
+- **Why:** Choosing a port in Electron and passing it to the backend is a
+  check-then-use race.
+- **Rejected:** A fixed port, which conflicts with other software and is
+  predictable to other local processes.
+
+## ADR-003: Three-layer shutdown and `os._exit` after graceful stop
+- **Why:** On Windows, `child.kill()` is a hard terminate. The venv
+  `python.exe` is also a launcher that spawns the real interpreter, so killing
+  it can orphan the backend. The stdin-EOF watchdog covers a crash of main.
+  `os._exit(0)` runs only *after* uvicorn's graceful shutdown. It avoids
+  CPython's `_enter_buffered_busy` fatal error (0xC0000005), which a daemon
+  thread blocked in `stdin.read` triggers during finalization.
+- **Verified by:** `backend/tests/test_server_process.py` and
+  `e2e/lifecycle.e2e.ts`. The e2e test asserts that the backend PID is gone
+  after the app quits.
+
+## ADR-004: Pin native dependencies to established releases (Smart App Control)
+- **Context:** Windows Smart App Control is On. It blocked DLLs from
+  numpy 2.5.5 (`numpy.random._bounded_integers`, which also broke statsmodels
+  and scikit-learn), ortools 9.15 and hypothesis 6.170 (`_native`).
+- **Decision:** Pin numpy 2.2.6, ortools 9.12.4544 and hypothesis 6.131.0. All
+  of these import successfully. Keep `scripts/check-native-imports.py` as a gate
+  for dependency changes.
+- **Rejected:** Disabling Smart App Control. That is a user security setting
+  and not ours to change. Note too that the end users' machines may have the
+  same policy, so the packaged app must ship binaries that pass it. Code
+  signing is required for distribution (Phase 12).
+
+## ADR-005: Use stdlib sqlite3 with user_version migrations; no ORM
+- **Why:** There are few tables and the queries are explicit. A dependency is
+  avoided and the SQL stays transparent. Each project is a self-contained folder.
+- **Rejected:** SQLAlchemy and Alembic, which are heavier than the needs here.
+
+## ADR-006: Generate the API contract from the backend
+- **Decision:** The Pydantic models are the source of truth. The OpenAPI
+  document is exported to `shared/contracts/openapi.json` and TypeScript types
+  are generated from it with `openapi-typescript`. A test fails if the exported
+  file drifts from the live schema.
+- **Rejected:** Hand-written TS and Python types, which drift silently.
+
+## ADR-007: TypeScript 5.9, not 7.0
+- **Why:** TypeScript 7 (the native port) is the registry's `latest`, but the
+  surrounding tooling (openapi-typescript, vitest) declares TS 5 peer ranges.
+  Revisit once the ecosystem catches up.

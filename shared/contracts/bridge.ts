@@ -1,0 +1,76 @@
+/**
+ * Authoritative contract for the Electron preload bridge (`window.workforge`).
+ *
+ * The renderer never talks to the backend directly and never sees the session
+ * token or raw filesystem paths. All backend traffic is proxied by the main
+ * process through a validated IPC channel.
+ *
+ * Owner: lead architect. Do not change without approval.
+ */
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+/** Result of a proxied API call. Never throws for HTTP errors. */
+export type ApiResult<T = unknown> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; error: ApiErrorBody };
+
+export type BackendState = 'starting' | 'ready' | 'error' | 'stopping' | 'stopped';
+
+export interface BackendStatus {
+  state: BackendState;
+  /** Backend version, once ready. */
+  version?: string;
+  /** Human-readable detail for error states. */
+  message?: string;
+}
+
+/** Opaque handle for a file the user selected in a native dialog. */
+export interface FileGrant {
+  grant_id: string;
+  name: string;
+  extension: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface PickFilesOptions {
+  /** Which filter set to show in the dialog. */
+  kind: 'data' | 'review';
+  multiple?: boolean;
+}
+
+export interface WorkForgeBridge {
+  api: {
+    request<T = unknown>(method: HttpMethod, path: string, body?: unknown): Promise<ApiResult<T>>;
+  };
+  backend: {
+    getStatus(): Promise<BackendStatus>;
+    restart(): Promise<BackendStatus>;
+    /** Subscribe to status changes; returns an unsubscribe function. */
+    onStatus(listener: (status: BackendStatus) => void): () => void;
+  };
+  files: {
+    /** Opens a native file dialog; selected files are registered with the backend. */
+    pick(options: PickFilesOptions): Promise<ApiResult<FileGrant[]>>;
+  };
+  app: {
+    version: string;
+    platform: string;
+  };
+}
+
+/** IPC channel names (main <-> preload). */
+export const IPC = {
+  apiRequest: 'wf:api:request',
+  backendGetStatus: 'wf:backend:get-status',
+  backendRestart: 'wf:backend:restart',
+  backendStatusEvent: 'wf:backend:status',
+  filesPick: 'wf:files:pick',
+} as const;
