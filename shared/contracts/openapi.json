@@ -184,6 +184,162 @@
         "title": "BackupInfo",
         "type": "object"
       },
+      "ColumnProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "distinct_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact distinct non-null count, null if not computed",
+            "title": "Distinct Count"
+          },
+          "formula_count": {
+            "default": 0,
+            "description": "Excel only: cells in this column holding formulas",
+            "minimum": 0.0,
+            "title": "Formula Count",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "inferred_type": {
+            "$ref": "#/components/schemas/InferredType"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "non_null_count": {
+            "minimum": 0.0,
+            "title": "Non Null Count",
+            "type": "integer"
+          },
+          "null_count": {
+            "minimum": 0.0,
+            "title": "Null Count",
+            "type": "integer"
+          },
+          "sample_values": {
+            "description": "Up to 5 distinct JSON-safe examples",
+            "items": {},
+            "title": "Sample Values",
+            "type": "array"
+          },
+          "type_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Count of non-null values per observed type",
+            "title": "Type Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "inferred_type",
+          "null_count",
+          "non_null_count"
+        ],
+        "title": "ColumnProfile",
+        "type": "object"
+      },
+      "DefinedName": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sheet name for sheet-scoped names; null = workbook",
+            "title": "Scope"
+          },
+          "value": {
+            "description": "Reference or formula text as stored",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "DefinedName",
+        "type": "object"
+      },
+      "Diagnostic": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "examples": [
+              "formula_values_cached",
+              "encoding_fallback",
+              "macros_present"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/DiagnosticLevel"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "e.g. {'sheet': 'S1', 'cell': 'B2'}",
+            "title": "Location"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "message"
+        ],
+        "title": "Diagnostic",
+        "type": "object"
+      },
+      "DiagnosticLevel": {
+        "enum": [
+          "info",
+          "warning",
+          "error"
+        ],
+        "title": "DiagnosticLevel",
+        "type": "string"
+      },
       "EngineInfo": {
         "additionalProperties": false,
         "properties": {
@@ -287,6 +443,19 @@
         "title": "ErrorEnvelope",
         "type": "object"
       },
+      "FileFormat": {
+        "enum": [
+          "xlsx",
+          "xlsm",
+          "csv",
+          "tsv",
+          "json",
+          "ndjson",
+          "parquet"
+        ],
+        "title": "FileFormat",
+        "type": "string"
+      },
       "FileGrant": {
         "additionalProperties": false,
         "properties": {
@@ -341,6 +510,94 @@
         "title": "FileGrantCreate",
         "type": "object"
       },
+      "FileInspection": {
+        "additionalProperties": false,
+        "properties": {
+          "delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CSV/TSV: detected delimiter",
+            "title": "Delimiter"
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text formats: detected encoding",
+            "title": "Encoding"
+          },
+          "engine_version": {
+            "default": "1.0",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableInspection"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "workbook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkbookMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "format",
+          "file_name",
+          "size_bytes",
+          "sha256",
+          "tables",
+          "diagnostics",
+          "elapsed_ms"
+        ],
+        "title": "FileInspection",
+        "type": "object"
+      },
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -371,6 +628,100 @@
           "uptime_seconds"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "InferredType": {
+        "enum": [
+          "integer",
+          "float",
+          "boolean",
+          "date",
+          "datetime",
+          "time",
+          "duration",
+          "string",
+          "mixed",
+          "empty"
+        ],
+        "title": "InferredType",
+        "type": "string"
+      },
+      "InspectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "preview_rows": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to AppSettings.default_preview_rows",
+            "title": "Preview Rows"
+          }
+        },
+        "title": "InspectRequest",
+        "type": "object"
+      },
+      "InspectionRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_since_previous": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sha256 differs from the previous inspection; null for the first",
+            "title": "Changed Since Previous"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "inspection": {
+            "$ref": "#/components/schemas/FileInspection"
+          },
+          "inspection_id": {
+            "description": "'ins_<16 hex>'",
+            "title": "Inspection Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inspection_id",
+          "file_id",
+          "project_id",
+          "created_at",
+          "sha256",
+          "engine_version",
+          "inspection"
+        ],
+        "title": "InspectionRecord",
         "type": "object"
       },
       "Job": {
@@ -592,6 +943,133 @@
         "title": "ProjectDeleteResult",
         "type": "object"
       },
+      "ProjectFile": {
+        "additionalProperties": false,
+        "properties": {
+          "attached_at": {
+            "format": "date-time",
+            "title": "Attached At",
+            "type": "string"
+          },
+          "extension": {
+            "title": "Extension",
+            "type": "string"
+          },
+          "grant_id": {
+            "title": "Grant Id",
+            "type": "string"
+          },
+          "id": {
+            "description": "'pfl_<16 hex>'",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_inspected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inspected At"
+          },
+          "latest_inspection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Inspection Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the latest inspection; null before inspection",
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectFileStatus"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "grant_id",
+          "name",
+          "extension",
+          "size_bytes",
+          "status",
+          "attached_at"
+        ],
+        "title": "ProjectFile",
+        "type": "object"
+      },
+      "ProjectFileAttach": {
+        "additionalProperties": false,
+        "properties": {
+          "grant_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Grant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grant_id"
+        ],
+        "title": "ProjectFileAttach",
+        "type": "object"
+      },
+      "ProjectFileDetachResult": {
+        "additionalProperties": false,
+        "description": "Result of ``DELETE /projects/{project_id}/files/{file_id}``. The original file is untouched.",
+        "properties": {
+          "status": {
+            "const": "detached",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ProjectFileDetachResult",
+        "type": "object"
+      },
+      "ProjectFileStatus": {
+        "enum": [
+          "attached",
+          "inspected",
+          "missing",
+          "failed"
+        ],
+        "title": "ProjectFileStatus",
+        "type": "string"
+      },
       "ProjectUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -694,6 +1172,158 @@
         "title": "SystemInfo",
         "type": "object"
       },
+      "TableInspection": {
+        "additionalProperties": false,
+        "properties": {
+          "column_count": {
+            "minimum": 0.0,
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnProfile"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "detection": {
+            "description": "'exact' for file-declared structures; 'heuristic' for inferred header/region detection",
+            "enum": [
+              "exact",
+              "heuristic"
+            ],
+            "title": "Detection",
+            "type": "string"
+          },
+          "duplicate_row_count": {
+            "description": "Data rows that exactly duplicate an earlier row",
+            "minimum": 0.0,
+            "title": "Duplicate Row Count",
+            "type": "integer"
+          },
+          "empty_row_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Empty Row Count",
+            "type": "integer"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1-based row used as header (Excel/CSV); null if none",
+            "title": "Header Row"
+          },
+          "kind": {
+            "enum": [
+              "worksheet",
+              "excel_table",
+              "detected_region",
+              "dataset"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "preview": {
+            "description": "First N data rows, JSON-safe (dates as ISO strings)",
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Preview",
+            "type": "array"
+          },
+          "preview_truncated": {
+            "title": "Preview Truncated",
+            "type": "boolean"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A1 range of the data region (Excel only)",
+            "title": "Range"
+          },
+          "row_count": {
+            "description": "Data rows, excluding the header",
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "sheet_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "visible",
+                  "hidden",
+                  "veryHidden"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet State"
+          },
+          "table_id": {
+            "description": "Stable within the file, e.g. 'sheet:Data' or 'table:Sheet1!Table1' or 'data'",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "value_source": {
+            "default": "literal",
+            "description": "'excel_cached' when formula cells show values cached by Excel at last save (not recalculated)",
+            "enum": [
+              "literal",
+              "excel_cached",
+              "mixed"
+            ],
+            "title": "Value Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "name",
+          "kind",
+          "detection",
+          "row_count",
+          "column_count",
+          "columns",
+          "duplicate_row_count",
+          "preview",
+          "preview_truncated"
+        ],
+        "title": "TableInspection",
+        "type": "object"
+      },
       "Theme": {
         "enum": [
           "system",
@@ -702,6 +1332,90 @@
         ],
         "title": "Theme",
         "type": "string"
+      },
+      "WorkbookMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "conditional_format_count": {
+            "title": "Conditional Format Count",
+            "type": "integer"
+          },
+          "data_validation_count": {
+            "title": "Data Validation Count",
+            "type": "integer"
+          },
+          "defined_names": {
+            "items": {
+              "$ref": "#/components/schemas/DefinedName"
+            },
+            "title": "Defined Names",
+            "type": "array"
+          },
+          "external_link_count": {
+            "title": "External Link Count",
+            "type": "integer"
+          },
+          "formula_cell_count": {
+            "title": "Formula Cell Count",
+            "type": "integer"
+          },
+          "formulas_without_cached_value": {
+            "description": "Formula cells whose cached value is missing (e.g. file never opened in Excel)",
+            "title": "Formulas Without Cached Value",
+            "type": "integer"
+          },
+          "has_macros": {
+            "description": "vbaProject present. Macros are NEVER executed.",
+            "title": "Has Macros",
+            "type": "boolean"
+          },
+          "hidden_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden Sheets",
+            "type": "array"
+          },
+          "merged_cell_range_count": {
+            "title": "Merged Cell Range Count",
+            "type": "integer"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "description": "Core document properties (creator, modified, ...)",
+            "title": "Properties",
+            "type": "object"
+          },
+          "sheet_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheet Names",
+            "type": "array"
+          },
+          "very_hidden_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Very Hidden Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sheet_names",
+          "hidden_sheets",
+          "very_hidden_sheets",
+          "defined_names",
+          "formula_cell_count",
+          "formulas_without_cached_value",
+          "has_macros",
+          "external_link_count",
+          "merged_cell_range_count",
+          "data_validation_count",
+          "conditional_format_count"
+        ],
+        "title": "WorkbookMetadata",
+        "type": "object"
       }
     }
   },
@@ -1395,6 +2109,321 @@
         "summary": "Create Backup",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files": {
+      "get": {
+        "operationId": "list_files_api_v1_projects__project_id__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectFile"
+                  },
+                  "title": "Response List Files Api V1 Projects  Project Id  Files Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "List Files",
+        "tags": [
+          "project-files"
+        ]
+      },
+      "post": {
+        "operationId": "attach_file_api_v1_projects__project_id__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectFileAttach"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectFile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Attach File",
+        "tags": [
+          "project-files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}": {
+      "delete": {
+        "operationId": "detach_file_api_v1_projects__project_id__files__file_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectFileDetachResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Detach File",
+        "tags": [
+          "project-files"
+        ]
+      },
+      "get": {
+        "operationId": "get_file_api_v1_projects__project_id__files__file_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectFile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Get File",
+        "tags": [
+          "project-files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/inspect": {
+      "post": {
+        "operationId": "inspect_file_api_v1_projects__project_id__files__file_id__inspect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/InspectRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a File Intelligence inspection job",
+        "tags": [
+          "project-files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/inspection": {
+      "get": {
+        "operationId": "latest_inspection_api_v1_projects__project_id__files__file_id__inspection_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Latest Inspection",
+        "tags": [
+          "project-files"
         ]
       }
     },

@@ -12,8 +12,15 @@ from app.models.common import EngineInfo, EngineStatus
 _P = EngineStatus.planned
 
 ENGINES: list[EngineInfo] = [
-    EngineInfo(id="file_intelligence", number=1, name="File Intelligence", phase=2, status=_P,
-               description="Import and inspect XLSX, CSV, JSON and Parquet files."),
+    EngineInfo(id="file_intelligence", number=1, name="File Intelligence", phase=2,
+               status=EngineStatus.available,
+               description="Import and inspect XLSX, CSV, JSON and Parquet files.",
+               capabilities=["inspect_xlsx", "inspect_xlsm", "inspect_csv", "inspect_tsv",
+                             "inspect_json", "inspect_json_lines", "inspect_parquet",
+                             "column_type_inference", "column_profiling", "duplicate_row_detection",
+                             "preview_rows", "workbook_metadata", "excel_table_detection",
+                             "heuristic_header_detection", "macro_detection", "sha256_fingerprint",
+                             "project_file_attachment", "inspection_history"]),
     EngineInfo(id="data_intelligence", number=2, name="Data Intelligence", phase=4, status=_P,
                description="Profiling, missing values, duplicates, outliers and data quality."),
     EngineInfo(id="workbook_xray", number=3, name="Workbook X-Ray", phase=3, status=_P,

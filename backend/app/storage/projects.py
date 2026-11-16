@@ -36,11 +36,10 @@ def _normalize_name(name: str) -> str:
     return cleaned
 
 
-def _row_to_project(row: sqlite3.Row) -> Project:
-    # file_count stays 0 until project files can be attached (Phase 2, File Intelligence).
+def _row_to_project(row: sqlite3.Row, file_count: int = 0) -> Project:
     return Project(id=row["id"], name=row["name"], description=row["description"],
                    archived=bool(row["archived"]), created_at=from_db(row["created_at"]),
-                   updated_at=from_db(row["updated_at"]))
+                   updated_at=from_db(row["updated_at"]), file_count=file_count)
 
 
 def _duplicate_name(name: str) -> ConflictError:
@@ -83,6 +82,21 @@ class ProjectService:
         self._layout = catalog.layout
 
     # ------------------------------------------------------------- queries
+    def _file_count(self, project_id: str) -> int:
+        """Attached files, counted in the project database (the source of truth).
+
+        Returns 0 when the project database is missing (e.g. its folder vanished),
+        so reads and the folder-missing delete path keep working.
+        """
+        try:
+            with self._dbs.connect(project_id) as conn:
+                return int(conn.execute("SELECT COUNT(*) FROM project_files").fetchone()[0])
+        except NotFoundError:
+            return 0
+
+    def _with_count(self, row: sqlite3.Row) -> Project:
+        return _row_to_project(row, self._file_count(row["id"]))
+
     def get(self, project_id: str) -> Project:
         if not is_project_id(project_id):
             raise NotFoundError("Project not found")
@@ -90,7 +104,7 @@ class ProjectService:
             row = conn.execute(f"SELECT {_COLUMNS} FROM projects WHERE id = ?", (project_id,)).fetchone()
         if row is None:
             raise NotFoundError("Project not found")
-        return _row_to_project(row)
+        return self._with_count(row)
 
     def list(self, include_archived: bool = False) -> list[Project]:
         # rowid breaks ties, because consecutive updates can share a timestamp on Windows.
@@ -99,7 +113,8 @@ class ProjectService:
             sql += " WHERE archived = 0"
         sql += " ORDER BY updated_at DESC, rowid DESC"
         with self._catalog.connect() as conn:
-            return [_row_to_project(r) for r in conn.execute(sql).fetchall()]
+            rows = conn.execute(sql).fetchall()
+        return [self._with_count(r) for r in rows]
 
     # ------------------------------------------------------------- commands
     def create(self, data: ProjectCreate) -> Project:
@@ -142,7 +157,7 @@ class ProjectService:
                     current = _row_to_project(row)
                     changes = _diff(current, new_name, patch)
                     if not changes:
-                        return current
+                        return self._with_count(row)
                     name = str(changes.get("name", current.name))
                     description = str(changes.get("description", current.description))
                     archived = bool(changes.get("archived", current.archived))

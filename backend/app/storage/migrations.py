@@ -48,4 +48,30 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
             details TEXT NOT NULL DEFAULT '{}'
         )""",
     ),
+    # v2: project files (attached grants) and their File Intelligence inspection records.
+    # 'missing' is never stored: it is computed live from the grant on every read.
+    (
+        """CREATE TABLE project_files (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            grant_id TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            extension TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            sha256 TEXT,
+            status TEXT NOT NULL CHECK (status IN ('attached', 'inspected', 'failed')),
+            attached_at TEXT NOT NULL,
+            last_inspected_at TEXT,
+            latest_inspection_id TEXT
+        )""",
+        """CREATE TABLE file_inspections (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_file_inspections_file ON file_inspections(file_id, seq)",
+    ),
 ]

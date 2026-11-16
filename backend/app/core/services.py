@@ -19,6 +19,7 @@ from app.storage.backups import BackupService
 from app.storage.catalog import Catalog
 from app.storage.grants import GrantService
 from app.storage.layout import DataLayout
+from app.storage.project_files import ProjectFileService
 from app.storage.projects import ProjectService
 from app.storage.settings_store import SettingsService
 
@@ -36,6 +37,7 @@ class Services:
     grants: GrantService
     backups: BackupService
     jobs: JobManager
+    project_files: ProjectFileService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -48,12 +50,14 @@ def build_services(settings: Settings) -> Services:
     audit = AuditService(project_dbs)
     app_settings = SettingsService(catalog)
     projects = ProjectService(catalog, project_dbs, audit)
+    grants = GrantService(catalog, app_settings)
+    jobs = JobManager()
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
-        settings=app_settings, projects=projects,
-        grants=GrantService(catalog, app_settings),
+        settings=app_settings, projects=projects, grants=grants,
         backups=BackupService(layout, projects, audit, app_version=settings.version),
-        jobs=JobManager(),
+        jobs=jobs,
+        project_files=ProjectFileService(project_dbs, projects, grants, audit, app_settings, jobs),
     )
 
 
