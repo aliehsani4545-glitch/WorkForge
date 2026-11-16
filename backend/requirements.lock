@@ -37,7 +37,7 @@ pluggy==1.7.0
 polars==2.1.0
 polars-runtime-32==2.1.0
 protobuf==5.29.6
-pyarrow==26.0.1
+pyarrow==19.0.1
 pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0

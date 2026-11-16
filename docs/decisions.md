@@ -32,7 +32,7 @@ Each entry records the decision, the reasoning and the alternatives rejected.
 - **Context:** Windows Smart App Control is On. It blocked DLLs from
   numpy 2.5.5 (`numpy.random._bounded_integers`, which also broke statsmodels
   and scikit-learn), ortools 9.15 and hypothesis 6.170 (`_native`).
-- **Decision:** Pin numpy 2.2.6, ortools 9.12.4544 and hypothesis 6.131.0. All
+- **Decision:** Pin numpy 2.2.6, ortools 9.12.4544, hypothesis 6.131.0 and pyarrow 19.0.1 (26.x `_parquet` was blocked). All
   of these import successfully. Keep `scripts/check-native-imports.py` as a gate
   for dependency changes.
 - **Rejected:** Disabling Smart App Control. That is a user security setting

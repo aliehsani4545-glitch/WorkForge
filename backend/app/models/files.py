@@ -11,6 +11,7 @@ Honesty rules encoded in the contract:
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -125,3 +126,46 @@ class FileInspection(ApiModel):
     diagnostics: list[Diagnostic]
     elapsed_ms: float
     engine_version: str = "1.0"
+
+
+# ---------------------------------------------------------------- project files (Phase 2 API)
+class ProjectFileStatus(StrEnum):
+    attached = "attached"      # registered, not yet inspected
+    inspected = "inspected"    # latest inspection matches the file on disk (by sha256 at inspection time)
+    missing = "missing"        # original file no longer exists at the granted path
+    failed = "failed"          # latest inspection job failed
+
+
+class ProjectFileAttach(ApiModel):
+    grant_id: str = Field(min_length=1, max_length=64)
+
+
+class ProjectFile(ApiModel):
+    id: str = Field(description="'pfl_<16 hex>'")
+    project_id: str
+    grant_id: str
+    name: str
+    extension: str
+    size_bytes: int
+    sha256: str | None = Field(default=None, description="From the latest inspection; null before inspection")
+    status: ProjectFileStatus
+    attached_at: datetime
+    last_inspected_at: datetime | None = None
+    latest_inspection_id: str | None = None
+
+
+class InspectRequest(ApiModel):
+    preview_rows: int | None = Field(default=None, ge=0, le=10_000,
+                                     description="Defaults to AppSettings.default_preview_rows")
+
+
+class InspectionRecord(ApiModel):
+    inspection_id: str = Field(description="'ins_<16 hex>'")
+    file_id: str
+    project_id: str
+    created_at: datetime
+    sha256: str
+    engine_version: str
+    changed_since_previous: bool | None = Field(
+        default=None, description="sha256 differs from the previous inspection; null for the first")
+    inspection: FileInspection
