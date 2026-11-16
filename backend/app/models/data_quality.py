@@ -175,3 +175,29 @@ class DatasetComparison(ApiModel):
     alpha: float
     findings: list[QualityFinding]
     diagnostics: list[Diagnostic]
+
+
+# ---------------------------------------------------------------- API records (Phase 4)
+from datetime import datetime  # noqa: E402
+
+
+class TableRef(ApiModel):
+    file_id: str
+    table_id: str
+
+
+class DataQualityRecord(ApiModel):
+    quality_id: str = Field(description="'dqr_<16 hex>'")
+    project_id: str
+    file_id: str
+    table_id: str
+    created_at: datetime
+    sha256: str
+    request: DataQualityRequest
+    report: DataQualityReport
+
+
+class DatasetCompareRequest(ApiModel):
+    baseline: TableRef
+    current: TableRef
+    alpha: float = Field(default=0.05, gt=0, lt=1)
