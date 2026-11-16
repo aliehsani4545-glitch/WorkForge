@@ -13,6 +13,7 @@ Honesty rules:
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import Field
@@ -200,3 +201,24 @@ class WorkbookFormulaDiff(ApiModel):
     changes: list[FormulaChange]
     changes_truncated: bool
     diagnostics: list[Diagnostic]
+
+
+# ---------------------------------------------------------------- API records (Phase 3)
+class XRayRequest(ApiModel):
+    max_formulas: int = Field(default=100_000, ge=0, le=1_000_000)
+    min_neighbors: int = Field(default=2, ge=1, le=100)
+
+
+class XRayRecord(ApiModel):
+    xray_id: str = Field(description="'xry_<16 hex>'")
+    file_id: str
+    project_id: str
+    created_at: datetime
+    sha256: str
+    parameters: XRayRequest
+    xray: WorkbookXRay
+
+
+class XRayDiffRequest(ApiModel):
+    left_file_id: str
+    right_file_id: str
