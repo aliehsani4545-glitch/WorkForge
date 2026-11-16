@@ -13,10 +13,14 @@ import type {
   BackupInfo,
   EngineInfo,
   HealthResponse,
+  InspectionRecord,
+  InspectRequest,
   Job,
   Project,
   ProjectCreate,
   ProjectDeleteResult,
+  ProjectFile,
+  ProjectFileDetachResult,
   ProjectUpdate,
   SelftestRequest,
   SystemInfo,
@@ -48,6 +52,18 @@ export const endpoints = {
     call<AuditEvent[]>('GET', apiPath(`/projects/${seg(id)}/activity`, { limit })),
   listBackups: (id: string) => call<BackupInfo[]>('GET', apiPath(`/projects/${seg(id)}/backups`)),
   createBackup: (id: string) => call<BackupInfo>('POST', apiPath(`/projects/${seg(id)}/backups`)),
+
+  listProjectFiles: (projectId: string) => call<ProjectFile[]>('GET', apiPath(`/projects/${seg(projectId)}/files`)),
+  getProjectFile: (projectId: string, fileId: string) =>
+    call<ProjectFile>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}`)),
+  attachProjectFile: (projectId: string, grantId: string) =>
+    call<ProjectFile>('POST', apiPath(`/projects/${seg(projectId)}/files`), { grant_id: grantId }),
+  detachProjectFile: (projectId: string, fileId: string) =>
+    call<ProjectFileDetachResult>('DELETE', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}`)),
+  inspectProjectFile: (projectId: string, fileId: string, body: InspectRequest = {}) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/inspect`), body),
+  getInspection: (projectId: string, fileId: string) =>
+    call<InspectionRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/inspection`)),
 
   getSettings: () => call<AppSettings>('GET', apiPath('/settings')),
   updateSettings: (body: AppSettingsUpdate) => call<AppSettings>('PATCH', apiPath('/settings'), body),

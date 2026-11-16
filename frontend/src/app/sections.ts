@@ -82,7 +82,7 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: FolderOpen,
     engines: ['file_intelligence'],
     phase: 2,
-    implemented: false,
+    implemented: true,
     summary: 'Import and inspect XLSX, CSV, JSON and Parquet files attached to a project.',
     planned: [
       'Attach files through the native file dialog (opaque grants, no raw paths)',

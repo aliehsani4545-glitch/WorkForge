@@ -1,7 +1,7 @@
 /**
  * Typed access to the preload bridge. The only module that touches `window.workforge`.
  */
-import type { ApiResult, HttpMethod, WorkForgeBridge } from '@shared/contracts/bridge';
+import type { ApiResult, FileGrant, HttpMethod, PickFilesOptions, WorkForgeBridge } from '@shared/contracts/bridge';
 
 declare global {
   interface Window {
@@ -22,4 +22,14 @@ export function hasBridge(): boolean {
 
 export function api<T = unknown>(method: HttpMethod, path: string, body?: unknown): Promise<ApiResult<T>> {
   return getBridge().api.request<T>(method, path, body);
+}
+
+/** Opens the native file dialog in the main process. Thrown errors are normalised into an ApiResult. */
+export async function pickFiles(options: PickFilesOptions): Promise<ApiResult<FileGrant[]>> {
+  try {
+    return await getBridge().files.pick(options);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, status: 0, error: { code: 'bridge_error', message } };
+  }
 }
