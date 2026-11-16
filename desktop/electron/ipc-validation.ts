@@ -62,6 +62,21 @@ export function validateApiRequest(method: unknown, fullPath: unknown, body: unk
   return { ok: true, value: { method: method as HttpMethod, path: fullPath, body } };
 }
 
+const PROJECT_ID_RE = /^prj_[0-9a-f]{16}$/;
+const EXPORT_ID_RE = /^(REV|VRS)-[0-9]{8}-[0-9a-f]{8}$/;
+
+export function validateSaveExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
+  if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
+  if (typeof exportId !== 'string' || !EXPORT_ID_RE.test(exportId)) return { ok: false, reason: 'invalid export id' };
+  return { ok: true, value: { projectId, exportId } };
+}
+
+/** Keep only a safe base name for the Save dialog default. */
+export function safeDefaultFileName(name: string | null, fallback: string): string {
+  const base = (name ?? '').split(/[\\/]/).pop() ?? '';
+  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md)$/.test(base) ? base : fallback;
+}
+
 export function validatePickOptions(raw: unknown): Validation<PickFilesOptions> {
   if (typeof raw !== 'object' || raw === null) return { ok: false, reason: 'invalid options' };
   const o = raw as Record<string, unknown>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTrustedSenderUrl, MAX_BODY_BYTES, validateApiRequest, validatePickOptions } from '../electron/ipc-validation';
+import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs } from '../electron/ipc-validation';
 
 describe('validateApiRequest', () => {
   it('accepts normal API calls', () => {
@@ -101,5 +101,24 @@ describe('isTrustedSenderUrl', () => {
   it('matches by origin for the dev server', () => {
     expect(isTrustedSenderUrl('http://localhost:5173/x', 'http://localhost:5173/')).toBe(true);
     expect(isTrustedSenderUrl('http://localhost:5174/', 'http://localhost:5173/')).toBe(false);
+  });
+});
+
+describe('validateSaveExportArgs / safeDefaultFileName', () => {
+  it('accepts well-formed ids only', () => {
+    expect(validateSaveExportArgs('prj_0123456789abcdef', 'REV-20261116-abcd1234').ok).toBe(true);
+    expect(validateSaveExportArgs('prj_0123456789abcdef', 'VRS-20261116-abcd1234').ok).toBe(true);
+    for (const [p, e] of [['../x', 'REV-20261116-abcd1234'], ['prj_0123456789abcdef', '../../etc'], ['prj_0123456789abcdef', 'REV-1/content'], [1, 2]]) {
+      expect(validateSaveExportArgs(p, e).ok).toBe(false);
+    }
+  });
+  it('sanitises the default file name', () => {
+    expect(safeDefaultFileName('REV-1.zip', 'x.zip')).toBe('REV-1.zip');
+    expect(safeDefaultFileName('..\\..\\REV-2.json', 'x.zip')).toBe('REV-2.json');
+    expect(safeDefaultFileName('../../REV-3.md', 'x.zip')).toBe('REV-3.md');
+    expect(safeDefaultFileName('evil.exe', 'x.zip')).toBe('x.zip');
+    expect(safeDefaultFileName('a b<>.zip', 'x.zip')).toBe('x.zip');
+    expect(safeDefaultFileName(null, 'x.zip')).toBe('x.zip');
+    expect(safeDefaultFileName('.hidden', 'x.zip')).toBe('x.zip');
   });
 });

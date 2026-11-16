@@ -44,7 +44,10 @@ export function installMockBridge(
         return () => listeners.delete(l);
       },
     },
-    files: { pick: pick as unknown as WorkForgeBridge['files']['pick'] },
+    files: {
+      pick: pick as unknown as WorkForgeBridge['files']['pick'],
+      saveExport: vi.fn(async () => ({ ok: true as const, status: 200, data: { saved: false } })),
+    },
     app: { version: '0.1.0', platform: 'win32' },
   };
   window.workforge = bridge;

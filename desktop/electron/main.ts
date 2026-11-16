@@ -2,14 +2,14 @@
  * Electron main process: secure window, backend lifecycle and IPC proxy.
  */
 import { app, BrowserWindow, dialog, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 
-import { IPC, type ApiResult, type FileGrant } from '../../shared/contracts/bridge';
+import { IPC, type ApiResult, type FileGrant, type SaveExportResult } from '../../shared/contracts/bridge';
 import { BackendManager, resolveLaunchCommand } from './backend';
 import { APP_HOST, APP_SCHEME, contentTypeFor, resolveAppAsset } from './app-protocol';
-import { FILE_FILTERS, isTrustedSenderUrl, validateApiRequest, validatePickOptions } from './ipc-validation';
+import { FILE_FILTERS, isTrustedSenderUrl, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs } from './ipc-validation';
 
 // desktop/dist/main.cjs -> repo root is two levels up.
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -98,6 +98,27 @@ function registerIpc(be: BackendManager): void {
       grants.push(r.data);
     }
     return { ok: true, status: 200, data: grants };
+  });
+
+  ipcMain.handle(IPC.filesSaveExport, async (event, rawProject: unknown, rawExport: unknown): Promise<ApiResult<SaveExportResult>> => {
+    if (!assertTrusted(event)) return forbidden('untrusted sender');
+    const v = validateSaveExportArgs(rawProject, rawExport);
+    if (!v.ok) return forbidden(v.reason);
+    const { projectId, exportId } = v.value;
+    const dl = await be.download(`/api/v1/projects/${projectId}/reviews/exports/${exportId}/content`);
+    if (!dl.ok) return { ok: false, status: dl.status, error: dl.error };
+    const defaultName = safeDefaultFileName(dl.fileName, `${exportId}.zip`);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const ext = path.extname(defaultName).slice(1) || 'zip';
+    const saveOptions: Electron.SaveDialogOptions = { defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
+    const res = win ? await dialog.showSaveDialog(win, saveOptions) : await dialog.showSaveDialog(saveOptions);
+    if (res.canceled || !res.filePath) return { ok: true, status: 200, data: { saved: false } };
+    try {
+      await writeFile(res.filePath, dl.bytes);
+    } catch (e) {
+      return { ok: false, status: 500, error: { code: 'write_failed', message: (e as Error).message } };
+    }
+    return { ok: true, status: 200, data: { saved: true, file_name: path.basename(res.filePath), size_bytes: dl.bytes.byteLength } };
   });
 
   be.on('status', (status) => {

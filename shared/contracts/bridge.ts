@@ -40,6 +40,13 @@ export interface FileGrant {
   created_at: string;
 }
 
+export interface SaveExportResult {
+  saved: boolean;
+  /** File name only (no directory), for display. */
+  file_name?: string;
+  size_bytes?: number;
+}
+
 export interface PickFilesOptions {
   /** Which filter set to show in the dialog. */
   kind: 'data' | 'review';
@@ -59,6 +66,12 @@ export interface WorkForgeBridge {
   files: {
     /** Opens a native file dialog; selected files are registered with the backend. */
     pick(options: PickFilesOptions): Promise<ApiResult<FileGrant[]>>;
+    /**
+     * Save a stored review export (package or verification response) to a
+     * location the user chooses in a native Save dialog. The bytes and the
+     * chosen path never reach the renderer. Cancelled -> { saved: false }.
+     */
+    saveExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
   };
   app: {
     version: string;
@@ -73,4 +86,5 @@ export const IPC = {
   backendRestart: 'wf:backend:restart',
   backendStatusEvent: 'wf:backend:status',
   filesPick: 'wf:files:pick',
+  filesSaveExport: 'wf:files:save-export',
 } as const;
