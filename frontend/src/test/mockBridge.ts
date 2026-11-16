@@ -1,0 +1,51 @@
+/**
+ * Test-only mock of window.workforge. Never imported by application code.
+ */
+import { vi } from 'vitest';
+
+import type { ApiResult, BackendStatus, HttpMethod, WorkForgeBridge } from '@shared/contracts/bridge';
+
+export type RouteHandler = (method: HttpMethod, path: string, body?: unknown) => ApiResult | Promise<ApiResult>;
+
+export interface MockBridge {
+  bridge: WorkForgeBridge;
+  request: ReturnType<typeof vi.fn>;
+  emitStatus: (s: BackendStatus) => void;
+}
+
+export function ok<T>(data: T, status = 200): ApiResult<T> {
+  return { ok: true, status, data };
+}
+
+export function fail(status: number, code: string, message: string): ApiResult<never> {
+  return { ok: false, status, error: { code, message } };
+}
+
+/** Installs a mock bridge. Unhandled routes return 404 not_found. */
+export function installMockBridge(handler: RouteHandler = () => fail(404, 'not_found', 'Not found'), initial: BackendStatus = { state: 'ready', version: '0.1.0' }): MockBridge {
+  const listeners = new Set<(s: BackendStatus) => void>();
+  let current = initial;
+  const request = vi.fn((method: HttpMethod, path: string, body?: unknown) => Promise.resolve(handler(method, path, body)));
+  const bridge: WorkForgeBridge = {
+    api: { request: request as unknown as WorkForgeBridge['api']['request'] },
+    backend: {
+      getStatus: () => Promise.resolve(current),
+      restart: () => Promise.resolve(current),
+      onStatus: (l) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+    },
+    files: { pick: () => Promise.resolve(fail(501, 'not_implemented', 'not in tests')) },
+    app: { version: '0.1.0', platform: 'win32' },
+  };
+  window.workforge = bridge;
+  return {
+    bridge,
+    request,
+    emitStatus: (s) => {
+      current = s;
+      listeners.forEach((l) => l(s));
+    },
+  };
+}

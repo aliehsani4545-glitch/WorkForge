@@ -1,0 +1,25 @@
+import type { ComponentType } from 'react';
+
+import { DashboardPage } from '@/pages/dashboard/DashboardPage';
+import { PlannedPage } from '@/pages/planned/PlannedPage';
+import { ProjectsPage } from '@/pages/projects/ProjectsPage';
+import { SettingsPage } from '@/pages/settings/SettingsPage';
+
+import { getSection, type SectionId } from './sections';
+
+/** Pages with a working UI. Every other section renders the Planned page. */
+export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
+  dashboard: DashboardPage,
+  projects: ProjectsPage,
+  settings: SettingsPage,
+};
+
+export function Workspace({ section }: { section: SectionId }) {
+  const def = getSection(section);
+  const Page = def.implemented ? IMPLEMENTED_PAGES[section] : undefined;
+  return (
+    <main className="min-h-0 flex-1 overflow-auto bg-bg" aria-label={def.label}>
+      {Page ? <Page /> : <PlannedPage section={def} />}
+    </main>
+  );
+}

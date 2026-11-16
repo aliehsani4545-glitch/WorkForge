@@ -1,36 +1,62 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import type { BackendStatus } from '@shared/contracts/bridge';
-import { api, getBridge, hasBridge } from '@/api/bridge';
+import { BackendStatusProvider } from '@/api/backendStatus';
 
-interface Health { status: string; version: string; pid: number; uptime_seconds: number }
+import { EnginesProvider } from './engines';
+import { NavigationProvider, useNavigation } from './navigation';
+import { Sidebar } from './Sidebar';
+import { StatusBar } from './StatusBar';
+import { ThemeProvider } from './ThemeProvider';
+import { Toolbar } from './Toolbar';
+import { Workspace } from './Workspace';
 
-/** Phase 0 bootstrap view: proves the renderer -> main -> backend round trip. */
-export function App() {
-  const [status, setStatus] = useState<BackendStatus>({ state: 'starting' });
-  const [health, setHealth] = useState<Health | null>(null);
+const SIDEBAR_KEY = 'workforge.sidebarCollapsed';
 
-  useEffect(() => {
-    if (!hasBridge()) {
-      setStatus({ state: 'error', message: 'Not running inside WorkForge desktop' });
-      return;
-    }
-    const bridge = getBridge();
-    void bridge.backend.getStatus().then(setStatus);
-    return bridge.backend.onStatus(setStatus);
-  }, []);
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
-  useEffect(() => {
-    if (status.state !== 'ready') return;
-    void api<Health>('GET', '/api/v1/system/health').then((r) => setHealth(r.ok ? r.data : null));
-  }, [status.state]);
+function Shell() {
+  const { section } = useNavigation();
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggle = () =>
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, c ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !c;
+    });
 
   return (
-    <main className="p-6 font-sans">
-      <h1 className="text-xl font-semibold">Ultimate WorkForge</h1>
-      <p data-testid="backend-state">Backend: {status.state}</p>
-      {health && <p data-testid="backend-health">Health: {health.status} (v{health.version}, pid {health.pid})</p>}
-      {status.message && <pre>{status.message}</pre>}
-    </main>
+    <div className="flex h-full flex-col bg-bg text-fg">
+      <div className="flex min-h-0 flex-1">
+        <Sidebar collapsed={collapsed} onToggle={toggle} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Toolbar section={section} />
+          <Workspace section={section} />
+        </div>
+      </div>
+      <StatusBar />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <BackendStatusProvider>
+      <ThemeProvider>
+        <EnginesProvider>
+          <NavigationProvider>
+            <Shell />
+          </NavigationProvider>
+        </EnginesProvider>
+      </ThemeProvider>
+    </BackendStatusProvider>
   );
 }

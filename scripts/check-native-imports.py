@@ -12,7 +12,7 @@ import importlib
 import sys
 
 MODULES = [
-    "pydantic_core", "numpy", "numpy.random", "polars", "duckdb", "pyarrow", "openpyxl",
+    "pydantic_core", "numpy", "numpy.random", "polars", "duckdb", "pyarrow", "pyarrow.parquet", "openpyxl",
     "fastexcel", "scipy.stats", "scipy.optimize", "sympy", "networkx", "statsmodels.api",
     "sklearn.linear_model", "ortools.sat.python.cp_model", "ortools.linear_solver.pywraplp",
     "jsonschema", "hypothesis",

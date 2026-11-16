@@ -1,0 +1,127 @@
+[
+  {
+    "id": 1,
+    "name": "Anna Berg",
+    "active": false,
+    "contact": {
+      "email": "user1@example.com",
+      "phone": null
+    },
+    "skills": [
+      "kassa"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Björn Ek",
+    "active": true,
+    "contact": {
+      "email": "user2@example.com",
+      "phone": "070-001"
+    },
+    "skills": [
+      "kassa",
+      "lager"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Cecilia Lind",
+    "active": true,
+    "contact": {
+      "email": "user3@example.com",
+      "phone": "070-002"
+    },
+    "skills": [
+      "kassa"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "David Holm",
+    "active": false,
+    "contact": {
+      "email": "user4@example.com",
+      "phone": "070-003"
+    },
+    "skills": [
+      "kassa",
+      "lager"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Elin Sjö",
+    "active": true,
+    "contact": {
+      "email": "user5@example.com",
+      "phone": null
+    },
+    "skills": [
+      "kassa"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Fredrik Ås",
+    "active": true,
+    "contact": {
+      "email": "user6@example.com",
+      "phone": "070-005"
+    },
+    "skills": [
+      "kassa",
+      "lager"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Greta Nyström",
+    "active": false,
+    "contact": {
+      "email": "user7@example.com",
+      "phone": "070-006"
+    },
+    "skills": [
+      "kassa"
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Hassan Ali",
+    "active": true,
+    "contact": {
+      "email": "user8@example.com",
+      "phone": "070-007"
+    },
+    "skills": [
+      "kassa",
+      "lager"
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Ida Ström",
+    "active": true,
+    "contact": {
+      "email": "user9@example.com",
+      "phone": null
+    },
+    "skills": [
+      "kassa"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Johan Kvist",
+    "active": false,
+    "contact": {
+      "email": "user10@example.com",
+      "phone": "070-009"
+    },
+    "skills": [
+      "kassa",
+      "lager"
+    ]
+  }
+]

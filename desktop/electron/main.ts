@@ -1,30 +1,31 @@
 /**
  * Electron main process: secure window, backend lifecycle and IPC proxy.
  */
-import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+
 
 import { IPC, type ApiResult, type FileGrant } from '../../shared/contracts/bridge';
 import { BackendManager, resolveLaunchCommand } from './backend';
+import { APP_HOST, APP_SCHEME, contentTypeFor, resolveAppAsset } from './app-protocol';
 import { FILE_FILTERS, isTrustedSenderUrl, validateApiRequest, validatePickOptions } from './ipc-validation';
 
 // desktop/dist/main.cjs -> repo root is two levels up.
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const RENDERER_DIR = path.join(REPO_ROOT, 'frontend', 'dist');
 const DEV_URL = process.env.WORKFORGE_DEV_URL;
-const APP_URL = DEV_URL ?? pathToFileURL(path.join(REPO_ROOT, 'frontend', 'dist', 'index.html')).toString();
+const APP_URL = DEV_URL ?? `${APP_SCHEME}://${APP_HOST}/index.html`;
 const DATA_DIR = process.env.WORKFORGE_DATA_DIR ?? path.join(app.getPath('userData'), 'data');
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-}
-
-const backend = new BackendManager(
-  resolveLaunchCommand({ repoRoot: REPO_ROOT, resourcesPath: process.resourcesPath, packaged: app.isPackaged }),
-  DATA_DIR,
-);
+// Must run before 'ready'. A standard + secure scheme gets a real origin,
+// so CSP 'self' and relative asset URLs work, without exposing file://.
+protocol.registerSchemesAsPrivileged([
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
 
 let mainWindow: BrowserWindow | null = null;
+let backend: BackendManager | null = null;
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -48,7 +49,7 @@ function createWindow(): void {
   });
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // Only allow opening https links in the user's browser; never new Electron windows.
+    // Only https links, opened in the user's browser; never new Electron windows.
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -68,75 +69,113 @@ function assertTrusted(event: IpcMainInvokeEvent): boolean {
 const forbidden = (reason: string): ApiResult<never> =>
   ({ ok: false, status: 400, error: { code: 'ipc_rejected', message: reason } });
 
-function registerIpc(): void {
+function registerIpc(be: BackendManager): void {
   ipcMain.handle(IPC.apiRequest, async (event, method: unknown, apiPath: unknown, body: unknown) => {
     if (!assertTrusted(event)) return forbidden('untrusted sender');
     const v = validateApiRequest(method, apiPath, body);
     if (!v.ok) return forbidden(v.reason);
-    return backend.request(v.value.method, v.value.path, v.value.body);
+    return be.request(v.value.method, v.value.path, v.value.body);
   });
 
-  ipcMain.handle(IPC.backendGetStatus, (event) => (assertTrusted(event) ? backend.getStatus() : null));
-  ipcMain.handle(IPC.backendRestart, async (event) => (assertTrusted(event) ? backend.restart() : null));
+  ipcMain.handle(IPC.backendGetStatus, (event) => (assertTrusted(event) ? be.getStatus() : null));
+  ipcMain.handle(IPC.backendRestart, async (event) => (assertTrusted(event) ? be.restart() : null));
 
   ipcMain.handle(IPC.filesPick, async (event, rawOptions: unknown): Promise<ApiResult<FileGrant[]>> => {
     if (!assertTrusted(event)) return forbidden('untrusted sender');
     const v = validatePickOptions(rawOptions);
     if (!v.ok) return forbidden(v.reason);
     const win = BrowserWindow.fromWebContents(event.sender);
-    const res = await dialog.showOpenDialog(win ?? undefined as unknown as BrowserWindow, {
+    const dialogOptions: Electron.OpenDialogOptions = {
       properties: v.value.multiple ? ['openFile', 'multiSelections'] : ['openFile'],
       filters: FILE_FILTERS[v.value.kind],
-    });
+    };
+    const res = win ? await dialog.showOpenDialog(win, dialogOptions) : await dialog.showOpenDialog(dialogOptions);
     if (res.canceled) return { ok: true, status: 200, data: [] };
     const grants: FileGrant[] = [];
     for (const filePath of res.filePaths) {
-      const r = await backend.request<FileGrant>('POST', '/api/v1/files/grants', { path: filePath });
+      const r = await be.request<FileGrant>('POST', '/api/v1/files/grants', { path: filePath });
       if (!r.ok) return r;
       grants.push(r.data);
     }
     return { ok: true, status: 200, data: grants };
   });
 
-  backend.on('status', (status) => {
+  be.on('status', (status) => {
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.backendStatusEvent, status);
+  });
+}
+
+function registerAppProtocol(): void {
+  // Read assets with fs rather than net.fetch(file://): the session filter
+  // deliberately blocks file://, which would block our own asset reads too.
+  protocol.handle(APP_SCHEME, async (request) => {
+    const file = resolveAppAsset(RENDERER_DIR, request.url);
+    if (!file) return new Response('Not found', { status: 404 });
+    try {
+      const body = await readFile(file);
+      return new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': contentTypeFor(file), 'X-Content-Type-Options': 'nosniff' },
+      });
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
   });
 }
 
 function hardenSession(): void {
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
-  // Block every network request that is not the app itself or the Vite dev server.
+  // Block every renderer request that is not our app protocol (or the Vite dev
+  // server in development). Note: file:// is deliberately NOT allowed.
+  const devOrigin = DEV_URL ? new URL(DEV_URL).origin : null;
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
     const u = details.url;
-    const allowed = u.startsWith('file://') || u.startsWith('devtools://') || (DEV_URL !== undefined && u.startsWith(new URL(DEV_URL).origin))
-      || u.startsWith('data:') || u.startsWith('blob:');
+    const allowed = u.startsWith(`${APP_SCHEME}://${APP_HOST}/`) || u.startsWith('devtools://')
+      || u.startsWith('data:') || u.startsWith('blob:')
+      || (devOrigin !== null && (u.startsWith(devOrigin) || u.startsWith(devOrigin.replace('http', 'ws'))));
     cb({ cancel: !allowed });
   });
 }
 
-app.on('second-instance', () => {
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  }
-});
+function main(): void {
+  backend = new BackendManager(
+    resolveLaunchCommand({ repoRoot: REPO_ROOT, resourcesPath: process.resourcesPath, packaged: app.isPackaged }),
+    DATA_DIR,
+  );
+  const be = backend;
 
-app.whenReady().then(() => {
-  hardenSession();
-  registerIpc();
-  createWindow();
-  void backend.start();
-});
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
 
-let quitting = false;
-app.on('before-quit', (e) => {
-  if (quitting) return;
-  e.preventDefault();
-  quitting = true;
-  void backend.stop().finally(() => app.exit(0));
-});
+  app.whenReady().then(() => {
+    registerAppProtocol();
+    hardenSession();
+    registerIpc(be);
+    createWindow();
+    void be.start();
+  });
 
-app.on('window-all-closed', () => {
-  app.quit();
-});
+  let quitting = false;
+  app.on('before-quit', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    quitting = true;
+    void be.stop().finally(() => app.exit(0));
+  });
+
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+}
+
+// A second instance must not create a window or spawn a second backend.
+if (app.requestSingleInstanceLock()) {
+  main();
+} else {
+  app.exit(0);
+}

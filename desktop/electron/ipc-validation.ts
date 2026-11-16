@@ -75,7 +75,9 @@ export function isTrustedSenderUrl(senderUrl: string | undefined, appUrl: string
     const s = new URL(senderUrl);
     const a = new URL(appUrl);
     if (a.protocol === 'file:') return s.protocol === 'file:' && s.pathname === a.pathname;
-    return s.origin === a.origin;
+    // Compare protocol + host explicitly: Node's URL reports origin "null"
+    // for non-special schemes such as our app:// protocol.
+    return s.protocol === a.protocol && s.host === a.host && s.host !== '';
   } catch {
     return false;
   }

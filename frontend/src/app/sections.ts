@@ -1,0 +1,262 @@
+/**
+ * Section registry: the single source of truth for navigation.
+ * Order here is the order in the sidebar. `implemented` must only be true
+ * when the section renders a real, working UI (honesty rule).
+ */
+import {
+  CalendarClock,
+  Database,
+  Dices,
+  FileText,
+  FolderKanban,
+  FolderOpen,
+  GitCompare,
+  LayoutDashboard,
+  ListChecks,
+  Network,
+  ScanSearch,
+  Settings,
+  ShieldCheck,
+  Sigma,
+  Target,
+  Workflow,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type SectionId =
+  | 'dashboard'
+  | 'projects'
+  | 'file-explorer'
+  | 'data-studio'
+  | 'workbook-xray'
+  | 'rule-builder'
+  | 'statistics-lab'
+  | 'simulation-lab'
+  | 'optimization-lab'
+  | 'graph-studio'
+  | 'scheduling-lab'
+  | 'comparison-studio'
+  | 'report-studio'
+  | 'model-studio'
+  | 'review-center'
+  | 'settings';
+
+export interface SectionDef {
+  id: SectionId;
+  label: string;
+  icon: LucideIcon;
+  /** Backend engine ids (see backend/app/engines/registry.py) this section depends on. */
+  engines: readonly string[];
+  /** Roadmap phase in which the section's UI is delivered. */
+  phase: number;
+  /** True only when a working UI exists for this section. */
+  implemented: boolean;
+  /** What the module does (shown on the Planned page and as a tooltip). */
+  summary: string;
+  /** Planned capabilities, shown on the Planned page. Describes intent, not current behaviour. */
+  planned?: readonly string[];
+}
+
+export const SECTIONS: readonly SectionDef[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    engines: [],
+    phase: 1,
+    implemented: true,
+    summary: 'Backend health, engine availability, recent projects and jobs.',
+  },
+  {
+    id: 'projects',
+    label: 'Projects',
+    icon: FolderKanban,
+    engines: [],
+    phase: 1,
+    implemented: true,
+    summary: 'Create, edit, archive, back up and delete analysis projects.',
+  },
+  {
+    id: 'file-explorer',
+    label: 'File Explorer',
+    icon: FolderOpen,
+    engines: ['file_intelligence'],
+    phase: 2,
+    implemented: false,
+    summary: 'Import and inspect XLSX, CSV, JSON and Parquet files attached to a project.',
+    planned: [
+      'Attach files through the native file dialog (opaque grants, no raw paths)',
+      'Sheet, column and type inspection with bounded previews',
+      'Encoding, delimiter and header detection for delimited files',
+      'Formula cells shown with their stored values; formulas are never recalculated',
+    ],
+  },
+  {
+    id: 'data-studio',
+    label: 'Data Studio',
+    icon: Database,
+    engines: ['data_intelligence'],
+    phase: 4,
+    implemented: false,
+    summary: 'Profiling and data quality analysis of imported datasets.',
+    planned: [
+      'Column profiles: distributions, cardinality, types',
+      'Missing values, duplicates and outlier detection',
+      'Data quality findings linked to source cells and rows',
+    ],
+  },
+  {
+    id: 'workbook-xray',
+    label: 'Workbook X-Ray',
+    icon: ScanSearch,
+    engines: ['workbook_xray'],
+    phase: 3,
+    implemented: false,
+    summary: 'Structural analysis of Excel workbooks.',
+    planned: [
+      'Sheet structure, named ranges and table inventory',
+      'Formula inventory and dependency analysis',
+      'Detection of broken references and hard-coded constants',
+    ],
+  },
+  {
+    id: 'rule-builder',
+    label: 'Rule Builder',
+    icon: ListChecks,
+    engines: ['rule_engine'],
+    phase: 5,
+    implemented: false,
+    summary: 'Structured validation rules with hard and soft constraints.',
+    planned: [
+      'Declarative rules over columns, rows and cross-sheet relations',
+      'Hard vs soft constraints with severity levels',
+      'Rule runs produce traceable violations',
+    ],
+  },
+  {
+    id: 'statistics-lab',
+    label: 'Statistics Lab',
+    icon: Sigma,
+    engines: ['statistics'],
+    phase: 7,
+    implemented: false,
+    summary: 'Descriptive statistics, hypothesis tests, regression and time series.',
+    planned: [
+      'Descriptive statistics and distribution fitting',
+      'Hypothesis tests with assumptions stated',
+      'Regression and time-series analysis with methodology notes',
+    ],
+  },
+  {
+    id: 'simulation-lab',
+    label: 'Simulation Lab',
+    icon: Dices,
+    engines: ['simulation'],
+    phase: 8,
+    implemented: false,
+    summary: 'What-if analysis, Monte Carlo and scenario comparison with fixed seeds.',
+    planned: [
+      'What-if parameter sweeps',
+      'Monte Carlo simulation with reproducible seeds',
+      'Scenario comparison',
+    ],
+  },
+  {
+    id: 'optimization-lab',
+    label: 'Optimization Lab',
+    icon: Target,
+    engines: ['optimization'],
+    phase: 9,
+    implemented: false,
+    summary: 'Linear, integer and constraint optimization (OR-Tools CP-SAT).',
+    planned: [
+      'Model definition: variables, constraints, objective',
+      'Solver runs as cancellable jobs with progress',
+      'Solution reports with feasibility and optimality status',
+    ],
+  },
+  {
+    id: 'graph-studio',
+    label: 'Graph Studio',
+    icon: Network,
+    engines: ['graph_intelligence'],
+    phase: 7,
+    implemented: false,
+    summary: 'Dependency graphs, paths, centrality and cycle detection.',
+    planned: ['Graph construction from data and workbook dependencies', 'Paths, centrality and cycle detection'],
+  },
+  {
+    id: 'scheduling-lab',
+    label: 'Scheduling Lab',
+    icon: CalendarClock,
+    engines: ['scheduling'],
+    phase: 10,
+    implemented: false,
+    summary: 'Shifts, availability, conflicts and schedule validation.',
+    planned: ['Shift and availability modelling', 'Conflict detection and schedule validation'],
+  },
+  {
+    id: 'comparison-studio',
+    label: 'Comparison Studio',
+    icon: GitCompare,
+    engines: ['comparison'],
+    phase: 10,
+    implemented: false,
+    summary: 'File, sheet, cell, dataset and scenario comparison.',
+    planned: ['File, sheet and cell level diffs', 'Dataset and scenario comparison'],
+  },
+  {
+    id: 'report-studio',
+    label: 'Report Studio',
+    icon: FileText,
+    engines: ['reporting'],
+    phase: 11,
+    implemented: false,
+    summary: 'XLSX, CSV, PDF, JSON and HTML reports with methodology.',
+    planned: ['Report composition from findings and results', 'Export to XLSX, CSV, PDF, JSON and HTML with methodology'],
+  },
+  {
+    id: 'model-studio',
+    label: 'Model Studio',
+    icon: Workflow,
+    engines: ['model_studio'],
+    phase: 11,
+    implemented: false,
+    summary: 'Reusable multi-engine analytical workflows.',
+    planned: ['Compose engines into reusable workflows', 'Parameterised, repeatable runs'],
+  },
+  {
+    id: 'review-center',
+    label: 'Review Center',
+    icon: ShieldCheck,
+    engines: ['review_protocol', 'cross_validation'],
+    phase: 6,
+    implemented: false,
+    summary: 'File-based review exchange with external reviewers and deterministic verification of their claims.',
+    planned: [
+      'Export review packages (WorkForge Review Protocol)',
+      'Import external reviews as data only; content is never executed',
+      'Cross-validation of reviewer claims against the source data',
+      'Recommendations are never applied automatically',
+    ],
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: Settings,
+    engines: [],
+    phase: 1,
+    implemented: true,
+    summary: 'Theme, import limits, defaults and diagnostics.',
+  },
+];
+
+const BY_ID = new Map(SECTIONS.map((s) => [s.id, s]));
+
+export function getSection(id: SectionId): SectionDef {
+  const s = BY_ID.get(id);
+  if (!s) throw new Error(`Unknown section: ${id}`);
+  return s;
+}
+
+export const DEFAULT_SECTION: SectionId = 'dashboard';

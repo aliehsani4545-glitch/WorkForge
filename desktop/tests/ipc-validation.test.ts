@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+
+import { isTrustedSenderUrl, MAX_BODY_BYTES, validateApiRequest, validatePickOptions } from '../electron/ipc-validation';
+
+describe('validateApiRequest', () => {
+  it('accepts normal API calls', () => {
+    expect(validateApiRequest('GET', '/api/v1/system/health', undefined).ok).toBe(true);
+    expect(validateApiRequest('GET', '/api/v1/projects?include_archived=true', undefined).ok).toBe(true);
+    expect(validateApiRequest('POST', '/api/v1/projects', { name: 'x' }).ok).toBe(true);
+    expect(validateApiRequest('GET', '/api/v1/files/grants/grt_abc', undefined).ok).toBe(true);
+  });
+
+  it.each([
+    ['TRACE', '/api/v1/system/health'],
+    ['get', '/api/v1/system/health'],
+    [42, '/api/v1/system/health'],
+  ])('rejects invalid method %s', (m, p) => {
+    expect(validateApiRequest(m, p, undefined).ok).toBe(false);
+  });
+
+  it.each([
+    '/etc/passwd',
+    '/api/v2/x',
+    '/api/v1/../secret',
+    '/api/v1/./system/health',
+    '/api/v1//system/health',
+    'http://evil.example/api/v1/system/health',
+    '/api/v1/system/health#frag',
+    '/api/v1/sys tem',
+    '/api/v1/\\..\\x',
+    '/api/v1/%2e%2e/x',
+  ])('rejects bad path %s', (p) => {
+    expect(validateApiRequest('GET', p, undefined).ok).toBe(false);
+  });
+
+  it('rejects a disallowed query', () => {
+    expect(validateApiRequest('GET', '/api/v1/projects?a=<script>', undefined).ok).toBe(false);
+  });
+
+  it.each([
+    ['POST', '/api/v1/system/shutdown'],
+    ['GET', '/api/v1/system/shutdown'],
+    ['POST', '/api/v1/system/shutdown/'],
+    ['POST', '/api/v1/files/grants'],
+    ['POST', '/api/v1/files/grants/'],
+  ])('blocks main-only route %s %s', (m, p) => {
+    const r = validateApiRequest(m, p, m === 'POST' ? {} : undefined);
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects bodies on GET/DELETE and oversize bodies', () => {
+    expect(validateApiRequest('GET', '/api/v1/projects', { a: 1 }).ok).toBe(false);
+    expect(validateApiRequest('DELETE', '/api/v1/projects/x', { a: 1 }).ok).toBe(false);
+    const big = 'x'.repeat(MAX_BODY_BYTES + 1);
+    expect(validateApiRequest('POST', '/api/v1/projects', { big }).ok).toBe(false);
+  });
+
+  it('rejects non-serializable bodies', () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    expect(validateApiRequest('POST', '/api/v1/projects', cyclic).ok).toBe(false);
+  });
+});
+
+describe('validatePickOptions', () => {
+  it('accepts valid options', () => {
+    expect(validatePickOptions({ kind: 'data' }).ok).toBe(true);
+    expect(validatePickOptions({ kind: 'review', multiple: true }).ok).toBe(true);
+  });
+  it.each([null, 'data', { kind: 'exe' }, { kind: 'data', multiple: 'yes' }])('rejects %j', (o) => {
+    expect(validatePickOptions(o).ok).toBe(false);
+  });
+});
+
+describe('isTrustedSenderUrl', () => {
+  const fileApp = 'file:///C:/app/frontend/dist/index.html';
+  it('trusts the exact app file', () => {
+    expect(isTrustedSenderUrl(fileApp, fileApp)).toBe(true);
+  });
+  it('rejects other files and origins', () => {
+    expect(isTrustedSenderUrl('file:///C:/evil/index.html', fileApp)).toBe(false);
+    expect(isTrustedSenderUrl('https://evil.example/', fileApp)).toBe(false);
+    expect(isTrustedSenderUrl(undefined, fileApp)).toBe(false);
+  });
+  it('matches protocol + host for the app:// protocol', () => {
+    const appUrl = 'app://workforge/index.html';
+    expect(isTrustedSenderUrl('app://workforge/index.html', appUrl)).toBe(true);
+    expect(isTrustedSenderUrl('app://workforge/other.html', appUrl)).toBe(true);
+    expect(isTrustedSenderUrl('app://evil/index.html', appUrl)).toBe(false);
+    expect(isTrustedSenderUrl('file:///C:/x/index.html', appUrl)).toBe(false);
+  });
+  it('matches by origin for the dev server', () => {
+    expect(isTrustedSenderUrl('http://localhost:5173/x', 'http://localhost:5173/')).toBe(true);
+    expect(isTrustedSenderUrl('http://localhost:5174/', 'http://localhost:5173/')).toBe(false);
+  });
+});

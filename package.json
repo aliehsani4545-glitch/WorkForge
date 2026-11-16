@@ -14,7 +14,8 @@
     "typecheck": "tsc -p frontend/tsconfig.json --noEmit && tsc -p desktop/tsconfig.json --noEmit",
     "test:frontend": "vitest run --config frontend/vite.config.ts",
     "test:e2e": "npm run build && playwright test -c e2e/playwright.config.ts",
-    "gen:api-types": "openapi-typescript shared/contracts/openapi.json -o frontend/src/api/schema.d.ts"
+    "gen:api-types": "openapi-typescript shared/contracts/openapi.json -o frontend/src/api/schema.d.ts",
+    "test:desktop": "vitest run --config desktop/vitest.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

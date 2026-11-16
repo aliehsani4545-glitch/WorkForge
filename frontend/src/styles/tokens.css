@@ -1,0 +1,126 @@
+/*
+ * Design tokens. Raw values live in --wf-* variables per theme; Tailwind
+ * utilities (bg-surface, text-fg, border-line, ...) map onto them via @theme.
+ * The resolved theme is set as data-theme="dark|light" on <html>; without it
+ * the OS preference applies (flash-free "system" before JS runs).
+ */
+
+:root {
+  color-scheme: light;
+  --wf-bg: #f3f4f6;
+  --wf-surface: #ffffff;
+  --wf-surface-2: #f8f9fb;
+  --wf-surface-3: #eceef2;
+  --wf-line: #d6d9e0;
+  --wf-line-strong: #b4b9c4;
+  --wf-fg: #14171f;
+  --wf-fg-muted: #4b5262;
+  --wf-fg-subtle: #6b7280;
+  --wf-accent: #1f5fbf;
+  --wf-accent-hover: #194f9f;
+  --wf-accent-fg: #ffffff;
+  --wf-accent-soft: #e3ecfa;
+  --wf-danger: #b42318;
+  --wf-danger-hover: #93190f;
+  --wf-danger-soft: #fdecea;
+  --wf-success: #1e7a3c;
+  --wf-success-soft: #e5f4ea;
+  --wf-warning: #8a5a00;
+  --wf-warning-soft: #fdf3dc;
+  --wf-info: #1f5fbf;
+  --wf-info-soft: #e3ecfa;
+  --wf-neutral-soft: #eceef2;
+  --wf-focus: #2563eb;
+  --wf-overlay: rgb(15 18 25 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --wf-bg: #0f1218;
+    --wf-surface: #161a22;
+    --wf-surface-2: #1b2029;
+    --wf-surface-3: #232935;
+    --wf-line: #2c3340;
+    --wf-line-strong: #3d4656;
+    --wf-fg: #e6e9ef;
+    --wf-fg-muted: #a8b0bf;
+    --wf-fg-subtle: #8a93a3;
+    --wf-accent: #4c8dff;
+    --wf-accent-hover: #6aa0ff;
+    --wf-accent-fg: #0b1220;
+    --wf-accent-soft: #1a2a45;
+    --wf-danger: #ff6b5e;
+    --wf-danger-hover: #ff8a80;
+    --wf-danger-soft: #3a1714;
+    --wf-success: #4cc27a;
+    --wf-success-soft: #13301f;
+    --wf-warning: #e8b54a;
+    --wf-warning-soft: #352a10;
+    --wf-info: #6aa0ff;
+    --wf-info-soft: #1a2a45;
+    --wf-neutral-soft: #232935;
+    --wf-focus: #7aa8ff;
+    --wf-overlay: rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wf-bg: #0f1218;
+  --wf-surface: #161a22;
+  --wf-surface-2: #1b2029;
+  --wf-surface-3: #232935;
+  --wf-line: #2c3340;
+  --wf-line-strong: #3d4656;
+  --wf-fg: #e6e9ef;
+  --wf-fg-muted: #a8b0bf;
+  --wf-fg-subtle: #8a93a3;
+  --wf-accent: #4c8dff;
+  --wf-accent-hover: #6aa0ff;
+  --wf-accent-fg: #0b1220;
+  --wf-accent-soft: #1a2a45;
+  --wf-danger: #ff6b5e;
+  --wf-danger-hover: #ff8a80;
+  --wf-danger-soft: #3a1714;
+  --wf-success: #4cc27a;
+  --wf-success-soft: #13301f;
+  --wf-warning: #e8b54a;
+  --wf-warning-soft: #352a10;
+  --wf-info: #6aa0ff;
+  --wf-info-soft: #1a2a45;
+  --wf-neutral-soft: #232935;
+  --wf-focus: #7aa8ff;
+  --wf-overlay: rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "Liberation Mono", monospace;
+
+  --color-bg: var(--wf-bg);
+  --color-surface: var(--wf-surface);
+  --color-surface-2: var(--wf-surface-2);
+  --color-surface-3: var(--wf-surface-3);
+  --color-line: var(--wf-line);
+  --color-line-strong: var(--wf-line-strong);
+  --color-fg: var(--wf-fg);
+  --color-fg-muted: var(--wf-fg-muted);
+  --color-fg-subtle: var(--wf-fg-subtle);
+  --color-accent: var(--wf-accent);
+  --color-accent-hover: var(--wf-accent-hover);
+  --color-accent-fg: var(--wf-accent-fg);
+  --color-accent-soft: var(--wf-accent-soft);
+  --color-danger: var(--wf-danger);
+  --color-danger-hover: var(--wf-danger-hover);
+  --color-danger-soft: var(--wf-danger-soft);
+  --color-success: var(--wf-success);
+  --color-success-soft: var(--wf-success-soft);
+  --color-warning: var(--wf-warning);
+  --color-warning-soft: var(--wf-warning-soft);
+  --color-info: var(--wf-info);
+  --color-info-soft: var(--wf-info-soft);
+  --color-neutral-soft: var(--wf-neutral-soft);
+  --color-focus: var(--wf-focus);
+  --color-overlay: var(--wf-overlay);
+}

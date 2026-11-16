@@ -1,0 +1,12 @@
+{"event_id": 1, "employee": "Anna Berg", "type": "clock_in", "at": "2026-01-05T08:00:00"}
+{"event_id": 2, "employee": "Björn Ek", "type": "clock_out", "at": "2026-01-05T12:00:00"}
+{"event_id": 3, "employee": "Cecilia Lind", "type": "clock_in", "at": "2026-01-05T16:00:00"}
+{"event_id": 4, "employee": "David Holm", "type": "clock_out", "at": "2026-01-05T20:00:00"}
+{"event_id": 5, "employee": "Elin Sjö", "type": "clock_in", "at": "2026-01-06T00:00:00"}
+{"event_id": 6, "employee": "Fredrik Ås", "type": "clock_out", "at": "2026-01-06T04:00:00"}
+{"event_id": 7, "employee": "Greta Nyström", "type": "clock_in", "at": "2026-01-06T08:00:00"}
+{"event_id": 8, "employee": "Hassan Ali", "type": "clock_out", "at": "2026-01-06T12:00:00"}
+{"event_id": 9, "employee": "Ida Ström", "type": "clock_in", "at": "2026-01-06T16:00:00"}
+{"event_id": 10, "employee": "Johan Kvist", "type": "clock_out", "at": "2026-01-06T20:00:00"}
+{"event_id": 11, "employee": "Anna Berg", "type": "clock_in", "at": "2026-01-07T00:00:00"}
+{"event_id": 12, "employee": "Björn Ek", "type": "clock_out", "at": "2026-01-07T04:00:00"}
