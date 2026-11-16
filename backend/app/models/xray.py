@@ -62,8 +62,12 @@ class FormulaInconsistency(ApiModel):
     in the same column (and, separately, the same row). If at least
     ``min_neighbors`` of them share one normalised form that differs from X's,
     and they lie on both sides of X or form a run of at least that length
-    adjacent to X, then X is flagged. This mirrors Excel's "inconsistent
-    formula" check and is a *potential problem*, not proof of an error.
+    adjacent to X, then X is flagged. The expected form must also strictly
+    outnumber X's own form in that run. Without this guard, the boundary cells
+    of two equal-sized blocks would flag each other. A totals row directly
+    below a run *is* flagged, which mirrors Excel's "inconsistent formula"
+    check. A flag is a *potential problem*, not proof of an error. Majority
+    counts include the cell itself.
     """
 
     sheet: str
