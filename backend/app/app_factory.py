@@ -9,7 +9,7 @@ from typing import Callable
 from fastapi import FastAPI
 
 from app import API_PREFIX
-from app.api import files, jobs, project_files, projects, system, xray
+from app.api import data_quality, files, jobs, project_files, projects, rules, system, xray
 from app.api import settings as settings_api
 from app.core.config import Settings
 from app.core.errors import install_error_handlers
@@ -50,6 +50,8 @@ def create_app(settings: Settings, *, request_shutdown: Callable[[], None] | Non
     app.include_router(files.router, prefix=API_PREFIX)
     app.include_router(project_files.router, prefix=API_PREFIX)
     app.include_router(xray.router, prefix=API_PREFIX)
+    app.include_router(data_quality.router, prefix=API_PREFIX)
+    app.include_router(rules.router, prefix=API_PREFIX)
     app.include_router(settings_api.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
 

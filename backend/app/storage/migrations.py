@@ -87,4 +87,42 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         "CREATE INDEX ix_workbook_xrays_file ON workbook_xrays(file_id, seq)",
     ),
+    # v4: Data Intelligence quality records (Phase 4) - cascade with their project file -
+    # and Rule Engine rules and runs (Phase 5). Rules and runs deliberately have no FK to
+    # project_files: a rule bound to a detached file is kept (it errors at run time) and
+    # past runs keep their results after rules are edited or deleted.
+    (
+        """CREATE TABLE data_quality_records (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            table_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_data_quality_records_table ON data_quality_records(file_id, table_id, seq)",
+        """CREATE TABLE rules (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            priority INTEGER NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_rules_order ON rules(priority, name, id)",
+        """CREATE TABLE rule_runs (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            hard_violations INTEGER NOT NULL,
+            soft_penalty REAL NOT NULL,
+            rules_passed INTEGER NOT NULL,
+            rules_violated INTEGER NOT NULL,
+            rules_errored INTEGER NOT NULL,
+            record TEXT NOT NULL
+        )""",
+    ),
 ]

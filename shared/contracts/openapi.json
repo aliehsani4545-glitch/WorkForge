@@ -1,6 +1,224 @@
 {
   "components": {
     "schemas": {
+      "AggregateRule-Input": {
+        "additionalProperties": false,
+        "description": "For each group, aggregate(column) must satisfy the comparison against ``value``.",
+        "properties": {
+          "aggregate": {
+            "enum": [
+              "count",
+              "sum",
+              "mean",
+              "min",
+              "max",
+              "distinct_count"
+            ],
+            "title": "Aggregate",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required except for count",
+            "title": "Column"
+          },
+          "group_by": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Group By",
+            "type": "array"
+          },
+          "kind": {
+            "const": "aggregate",
+            "default": "aggregate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "le",
+              "gt",
+              "ge"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Input",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Input",
+                    "function": "#/components/schemas/FunctionCall-Input",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Input"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Input"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Row filter applied before grouping",
+            "title": "When"
+          }
+        },
+        "required": [
+          "aggregate",
+          "op",
+          "value"
+        ],
+        "title": "AggregateRule",
+        "type": "object"
+      },
+      "AggregateRule-Output": {
+        "additionalProperties": false,
+        "description": "For each group, aggregate(column) must satisfy the comparison against ``value``.",
+        "properties": {
+          "aggregate": {
+            "enum": [
+              "count",
+              "sum",
+              "mean",
+              "min",
+              "max",
+              "distinct_count"
+            ],
+            "title": "Aggregate",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required except for count",
+            "title": "Column"
+          },
+          "group_by": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Group By",
+            "type": "array"
+          },
+          "kind": {
+            "const": "aggregate",
+            "default": "aggregate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "le",
+              "gt",
+              "ge"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Output",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Output",
+                    "function": "#/components/schemas/FunctionCall-Output",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Output"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Row filter applied before grouping",
+            "title": "When"
+          }
+        },
+        "required": [
+          "aggregate",
+          "op",
+          "value"
+        ],
+        "title": "AggregateRule",
+        "type": "object"
+      },
       "AppSettings": {
         "additionalProperties": false,
         "properties": {
@@ -85,6 +303,198 @@
           }
         },
         "title": "AppSettingsUpdate",
+        "type": "object"
+      },
+      "Arithmetic-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Input",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Input",
+                "function": "#/components/schemas/FunctionCall-Input",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Input"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Input"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "+",
+              "-",
+              "*",
+              "/"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Input",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Input",
+                "function": "#/components/schemas/FunctionCall-Input",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Input"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Input"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "arithmetic",
+            "default": "arithmetic",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "Arithmetic",
+        "type": "object"
+      },
+      "Arithmetic-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Output",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Output",
+                "function": "#/components/schemas/FunctionCall-Output",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Output"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Output"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "+",
+              "-",
+              "*",
+              "/"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Output",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Output",
+                "function": "#/components/schemas/FunctionCall-Output",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Output"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Output"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "arithmetic",
+            "default": "arithmetic",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "Arithmetic",
         "type": "object"
       },
       "AuditEvent": {
@@ -225,6 +635,122 @@
         "title": "BrokenReference",
         "type": "object"
       },
+      "CategoryCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "CategoryCount",
+        "type": "object"
+      },
+      "CategoryVariantGroup": {
+        "additionalProperties": false,
+        "description": "Values that become identical after case-folding and whitespace normalisation.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryCount"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "column",
+          "normalized",
+          "variants"
+        ],
+        "title": "CategoryVariantGroup",
+        "type": "object"
+      },
+      "ColumnOutliers": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "example_values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Example Values",
+            "type": "array"
+          },
+          "indices_truncated": {
+            "title": "Indices Truncated",
+            "type": "boolean"
+          },
+          "lower_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound"
+          },
+          "method": {
+            "$ref": "#/components/schemas/OutlierMethod"
+          },
+          "outlier_count": {
+            "title": "Outlier Count",
+            "type": "integer"
+          },
+          "outlier_row_indices": {
+            "description": "0-based data row indices, max 1000",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Outlier Row Indices",
+            "type": "array"
+          },
+          "upper_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Bound"
+          }
+        },
+        "required": [
+          "column",
+          "method",
+          "lower_bound",
+          "upper_bound",
+          "outlier_count",
+          "outlier_row_indices",
+          "indices_truncated",
+          "example_values"
+        ],
+        "title": "ColumnOutliers",
+        "type": "object"
+      },
       "ColumnProfile": {
         "additionalProperties": false,
         "properties": {
@@ -292,6 +818,782 @@
           "non_null_count"
         ],
         "title": "ColumnProfile",
+        "type": "object"
+      },
+      "ColumnQuality": {
+        "additionalProperties": false,
+        "properties": {
+          "date_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Max"
+          },
+          "date_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Min"
+          },
+          "distinct_count": {
+            "title": "Distinct Count",
+            "type": "integer"
+          },
+          "histogram": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HistogramBin"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Numeric only; Freedman-Diaconis bins, capped at 50",
+            "title": "Histogram"
+          },
+          "inferred_type": {
+            "$ref": "#/components/schemas/InferredType"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Length"
+          },
+          "min_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Length"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "null_count": {
+            "title": "Null Count",
+            "type": "integer"
+          },
+          "null_fraction": {
+            "title": "Null Fraction",
+            "type": "number"
+          },
+          "numeric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumericSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "top_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CategoryCount"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Top 20 values for low-cardinality/text columns",
+            "title": "Top Values"
+          },
+          "unique_fraction": {
+            "description": "distinct_count / non-null count (0 when no values)",
+            "title": "Unique Fraction",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "inferred_type",
+          "row_count",
+          "null_count",
+          "null_fraction",
+          "distinct_count",
+          "unique_fraction"
+        ],
+        "title": "ColumnQuality",
+        "type": "object"
+      },
+      "ColumnRef": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "column",
+            "default": "column",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ColumnRef",
+        "type": "object"
+      },
+      "Comparison-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "case_sensitive": {
+            "default": true,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Input",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Input",
+                "function": "#/components/schemas/FunctionCall-Input",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Input"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Input"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "le",
+              "gt",
+              "ge",
+              "in",
+              "not_in",
+              "between",
+              "is_null",
+              "not_null",
+              "matches",
+              "contains",
+              "starts_with",
+              "ends_with"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Input",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Input",
+                    "function": "#/components/schemas/FunctionCall-Input",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Input"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Input"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted for is_null/not_null",
+            "title": "Right"
+          },
+          "type": {
+            "const": "compare",
+            "default": "compare",
+            "title": "Type",
+            "type": "string"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Input",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Input",
+                    "function": "#/components/schemas/FunctionCall-Input",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Input"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Input"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper bound for 'between' (inclusive)",
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "op",
+          "left"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Comparison-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "case_sensitive": {
+            "default": true,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Output",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Output",
+                "function": "#/components/schemas/FunctionCall-Output",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Output"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Output"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "le",
+              "gt",
+              "ge",
+              "in",
+              "not_in",
+              "between",
+              "is_null",
+              "not_null",
+              "matches",
+              "contains",
+              "starts_with",
+              "ends_with"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Output",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Output",
+                    "function": "#/components/schemas/FunctionCall-Output",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Output"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted for is_null/not_null",
+            "title": "Right"
+          },
+          "type": {
+            "const": "compare",
+            "default": "compare",
+            "title": "Type",
+            "type": "string"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Output",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Output",
+                    "function": "#/components/schemas/FunctionCall-Output",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Output"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper bound for 'between' (inclusive)",
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "op",
+          "left"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "CorrelationMatrix": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "matrix": {
+            "description": "Symmetric; null when undefined (constant column or < 3 pairs)",
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Matrix",
+            "type": "array"
+          },
+          "method": {
+            "enum": [
+              "pearson",
+              "spearman"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "pair_counts": {
+            "description": "Pairwise complete observations used per cell",
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Pair Counts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "method",
+          "columns",
+          "matrix",
+          "pair_counts"
+        ],
+        "title": "CorrelationMatrix",
+        "type": "object"
+      },
+      "DataQualityRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "quality_id": {
+            "description": "'dqr_<16 hex>'",
+            "title": "Quality Id",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/DataQualityReport"
+          },
+          "request": {
+            "$ref": "#/components/schemas/DataQualityRequest"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quality_id",
+          "project_id",
+          "file_id",
+          "table_id",
+          "created_at",
+          "sha256",
+          "request",
+          "report"
+        ],
+        "title": "DataQualityRecord",
+        "type": "object"
+      },
+      "DataQualityReport": {
+        "additionalProperties": false,
+        "properties": {
+          "category_variants": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryVariantGroup"
+            },
+            "title": "Category Variants",
+            "type": "array"
+          },
+          "column_count": {
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnQuality"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "complete_row_count": {
+            "title": "Complete Row Count",
+            "type": "integer"
+          },
+          "correlations": {
+            "items": {
+              "$ref": "#/components/schemas/CorrelationMatrix"
+            },
+            "title": "Correlations",
+            "type": "array"
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "duplicates": {
+            "$ref": "#/components/schemas/DuplicateReport"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "engine_version": {
+            "default": "1.0",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/QualityFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "missing_patterns": {
+            "description": "Most frequent missingness patterns, max 20",
+            "items": {
+              "$ref": "#/components/schemas/MissingPattern"
+            },
+            "title": "Missing Patterns",
+            "type": "array"
+          },
+          "outliers": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOutliers"
+            },
+            "title": "Outliers",
+            "type": "array"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          },
+          "thresholds": {
+            "additionalProperties": true,
+            "description": "All thresholds used, for reproducibility",
+            "title": "Thresholds",
+            "type": "object"
+          }
+        },
+        "required": [
+          "table_id",
+          "row_count",
+          "column_count",
+          "columns",
+          "missing_patterns",
+          "complete_row_count",
+          "duplicates",
+          "outliers",
+          "correlations",
+          "category_variants",
+          "findings",
+          "thresholds",
+          "diagnostics",
+          "elapsed_ms"
+        ],
+        "title": "DataQualityReport",
+        "type": "object"
+      },
+      "DataQualityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "correlation_methods": {
+            "items": {
+              "enum": [
+                "pearson",
+                "spearman"
+              ],
+              "type": "string"
+            },
+            "title": "Correlation Methods",
+            "type": "array"
+          },
+          "duplicate_key_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Duplicate Key Columns",
+            "type": "array"
+          },
+          "missing_high_fraction": {
+            "default": 0.3,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Missing High Fraction",
+            "type": "number"
+          },
+          "missing_warn_fraction": {
+            "default": 0.05,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Missing Warn Fraction",
+            "type": "number"
+          },
+          "outlier_method": {
+            "default": "iqr",
+            "enum": [
+              "iqr",
+              "mad"
+            ],
+            "title": "Outlier Method",
+            "type": "string"
+          },
+          "outlier_threshold": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlier Threshold"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id"
+        ],
+        "title": "DataQualityRequest",
+        "type": "object"
+      },
+      "DatasetCompareRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/TableRef"
+          },
+          "current": {
+            "$ref": "#/components/schemas/TableRef"
+          }
+        },
+        "required": [
+          "baseline",
+          "current"
+        ],
+        "title": "DatasetCompareRequest",
         "type": "object"
       },
       "DefinedName": {
@@ -441,6 +1743,79 @@
         ],
         "title": "DiagnosticLevel",
         "type": "string"
+      },
+      "DuplicateGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "additionalProperties": true,
+            "description": "Values of the key columns (all columns for exact duplicates)",
+            "title": "Key",
+            "type": "object"
+          },
+          "row_indices": {
+            "description": "0-based data rows in this group, max 100",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Row Indices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "row_indices",
+          "count"
+        ],
+        "title": "DuplicateGroup",
+        "type": "object"
+      },
+      "DuplicateReport": {
+        "additionalProperties": false,
+        "properties": {
+          "duplicate_row_count": {
+            "description": "Rows beyond the first occurrence of each key",
+            "title": "Duplicate Row Count",
+            "type": "integer"
+          },
+          "group_count": {
+            "title": "Group Count",
+            "type": "integer"
+          },
+          "groups": {
+            "description": "Largest groups first, max 100",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "groups_truncated": {
+            "title": "Groups Truncated",
+            "type": "boolean"
+          },
+          "key_columns": {
+            "description": "Empty = whole-row exact duplicates",
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Columns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key_columns",
+          "duplicate_row_count",
+          "group_count",
+          "groups",
+          "groups_truncated"
+        ],
+        "title": "DuplicateReport",
+        "type": "object"
       },
       "EngineInfo": {
         "additionalProperties": false,
@@ -1054,6 +2429,160 @@
         "title": "FormulaPatternComparison",
         "type": "object"
       },
+      "FunctionCall-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "arithmetic": "#/components/schemas/Arithmetic-Input",
+                  "column": "#/components/schemas/ColumnRef",
+                  "compare": "#/components/schemas/Comparison-Input",
+                  "function": "#/components/schemas/FunctionCall-Input",
+                  "literal": "#/components/schemas/Literal_",
+                  "logical": "#/components/schemas/Logical-Input"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ColumnRef"
+                },
+                {
+                  "$ref": "#/components/schemas/Literal_"
+                },
+                {
+                  "$ref": "#/components/schemas/FunctionCall-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Arithmetic-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Comparison-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Logical-Input"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "title": "Args",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "abs",
+              "length",
+              "lower",
+              "upper",
+              "trim",
+              "year",
+              "month",
+              "day",
+              "weekday",
+              "hour",
+              "minute",
+              "date",
+              "days_between",
+              "hours_between",
+              "coalesce",
+              "round"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "function",
+            "default": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "args"
+        ],
+        "title": "FunctionCall",
+        "type": "object"
+      },
+      "FunctionCall-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "arithmetic": "#/components/schemas/Arithmetic-Output",
+                  "column": "#/components/schemas/ColumnRef",
+                  "compare": "#/components/schemas/Comparison-Output",
+                  "function": "#/components/schemas/FunctionCall-Output",
+                  "literal": "#/components/schemas/Literal_",
+                  "logical": "#/components/schemas/Logical-Output"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ColumnRef"
+                },
+                {
+                  "$ref": "#/components/schemas/Literal_"
+                },
+                {
+                  "$ref": "#/components/schemas/FunctionCall-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Arithmetic-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Comparison-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Logical-Output"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "title": "Args",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "abs",
+              "length",
+              "lower",
+              "upper",
+              "trim",
+              "year",
+              "month",
+              "day",
+              "weekday",
+              "hour",
+              "minute",
+              "date",
+              "days_between",
+              "hours_between",
+              "coalesce",
+              "round"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "function",
+            "default": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "args"
+        ],
+        "title": "FunctionCall",
+        "type": "object"
+      },
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1084,6 +2613,30 @@
           "uptime_seconds"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "HistogramBin": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lower",
+          "upper",
+          "count"
+        ],
+        "title": "HistogramBin",
         "type": "object"
       },
       "InferredType": {
@@ -1306,6 +2859,230 @@
         "title": "JobStatus",
         "type": "string"
       },
+      "Literal_": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "literal",
+            "default": "literal",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_type": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "string",
+              "number",
+              "boolean",
+              "date",
+              "datetime",
+              "time"
+            ],
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "Literal_",
+        "type": "object"
+      },
+      "Logical-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "arithmetic": "#/components/schemas/Arithmetic-Input",
+                  "column": "#/components/schemas/ColumnRef",
+                  "compare": "#/components/schemas/Comparison-Input",
+                  "function": "#/components/schemas/FunctionCall-Input",
+                  "literal": "#/components/schemas/Literal_",
+                  "logical": "#/components/schemas/Logical-Input"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ColumnRef"
+                },
+                {
+                  "$ref": "#/components/schemas/Literal_"
+                },
+                {
+                  "$ref": "#/components/schemas/FunctionCall-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Arithmetic-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Comparison-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/Logical-Input"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "and",
+              "or",
+              "not"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "type": {
+            "const": "logical",
+            "default": "logical",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "title": "Logical",
+        "type": "object"
+      },
+      "Logical-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "arithmetic": "#/components/schemas/Arithmetic-Output",
+                  "column": "#/components/schemas/ColumnRef",
+                  "compare": "#/components/schemas/Comparison-Output",
+                  "function": "#/components/schemas/FunctionCall-Output",
+                  "literal": "#/components/schemas/Literal_",
+                  "logical": "#/components/schemas/Logical-Output"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ColumnRef"
+                },
+                {
+                  "$ref": "#/components/schemas/Literal_"
+                },
+                {
+                  "$ref": "#/components/schemas/FunctionCall-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Arithmetic-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Comparison-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/Logical-Output"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "and",
+              "or",
+              "not"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "type": {
+            "const": "logical",
+            "default": "logical",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "title": "Logical",
+        "type": "object"
+      },
+      "MissingPattern": {
+        "additionalProperties": false,
+        "properties": {
+          "columns_missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns Missing",
+            "type": "array"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns_missing",
+          "row_count"
+        ],
+        "title": "MissingPattern",
+        "type": "object"
+      },
       "NamedRangeCheck": {
         "additionalProperties": false,
         "properties": {
@@ -1358,6 +3135,170 @@
           "referenced_by_count"
         ],
         "title": "NamedRangeCheck",
+        "type": "object"
+      },
+      "NumericSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kurtosis": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Excess kurtosis, bias-corrected; null when count < 4 or zero variance",
+            "title": "Kurtosis"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "negative_count": {
+            "title": "Negative Count",
+            "type": "integer"
+          },
+          "non_finite_count": {
+            "title": "Non Finite Count",
+            "type": "integer"
+          },
+          "p25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P25"
+          },
+          "p75": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P75"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fisher-Pearson, bias-corrected; null when count < 3 or zero variance",
+            "title": "Skewness"
+          },
+          "std": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sample standard deviation (ddof=1); null when count < 2",
+            "title": "Std"
+          },
+          "zero_count": {
+            "title": "Zero Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "mean",
+          "std",
+          "min",
+          "p25",
+          "median",
+          "p75",
+          "max",
+          "skewness",
+          "kurtosis",
+          "zero_count",
+          "negative_count",
+          "non_finite_count"
+        ],
+        "title": "NumericSummary",
+        "type": "object"
+      },
+      "OutlierMethod": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "iqr",
+              "mad"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "threshold": {
+            "description": "IQR multiplier k (default 1.5) or modified z-score cutoff (default 3.5)",
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "method",
+          "threshold"
+        ],
+        "title": "OutlierMethod",
         "type": "object"
       },
       "Project": {
@@ -1623,6 +3564,84 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "QualityFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "missing_values",
+              "duplicates",
+              "outliers",
+              "category_inconsistency",
+              "constant_column",
+              "high_cardinality",
+              "type_mixture",
+              "drift",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "description": "Plain factual statement with the numbers",
+            "title": "Claim",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "finding_class": {
+            "enum": [
+              "confirmed",
+              "potential_problem",
+              "heuristic"
+            ],
+            "title": "Finding Class",
+            "type": "string"
+          },
+          "finding_id": {
+            "description": "Deterministic, e.g. 'DQ-missing-Salary'",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "method": {
+            "description": "How it was computed, including parameters",
+            "title": "Method",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "category",
+          "severity",
+          "finding_class",
+          "columns",
+          "claim",
+          "method"
+        ],
+        "title": "QualityFinding",
+        "type": "object"
+      },
       "Reference": {
         "additionalProperties": false,
         "properties": {
@@ -1686,6 +3705,1008 @@
           "kind"
         ],
         "title": "Reference",
+        "type": "object"
+      },
+      "ReferenceRule": {
+        "additionalProperties": false,
+        "description": "Cross-table: non-null values of ``columns`` must exist in the reference table's columns.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "kind": {
+            "const": "reference",
+            "default": "reference",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/TableBinding"
+          },
+          "reference_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Reference Columns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "reference",
+          "reference_columns"
+        ],
+        "title": "ReferenceRule",
+        "type": "object"
+      },
+      "RowRule-Input": {
+        "additionalProperties": false,
+        "description": "Every row satisfying ``when`` (default: all rows) must satisfy ``condition``.",
+        "properties": {
+          "condition": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Input",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Input",
+                "function": "#/components/schemas/FunctionCall-Input",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Input"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Input"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Input"
+              }
+            ],
+            "title": "Condition"
+          },
+          "kind": {
+            "const": "row",
+            "default": "row",
+            "title": "Kind",
+            "type": "string"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Input",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Input",
+                    "function": "#/components/schemas/FunctionCall-Input",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Input"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Input"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "title": "RowRule",
+        "type": "object"
+      },
+      "RowRule-Output": {
+        "additionalProperties": false,
+        "description": "Every row satisfying ``when`` (default: all rows) must satisfy ``condition``.",
+        "properties": {
+          "condition": {
+            "discriminator": {
+              "mapping": {
+                "arithmetic": "#/components/schemas/Arithmetic-Output",
+                "column": "#/components/schemas/ColumnRef",
+                "compare": "#/components/schemas/Comparison-Output",
+                "function": "#/components/schemas/FunctionCall-Output",
+                "literal": "#/components/schemas/Literal_",
+                "logical": "#/components/schemas/Logical-Output"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ColumnRef"
+              },
+              {
+                "$ref": "#/components/schemas/Literal_"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Arithmetic-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Comparison-Output"
+              },
+              {
+                "$ref": "#/components/schemas/Logical-Output"
+              }
+            ],
+            "title": "Condition"
+          },
+          "kind": {
+            "const": "row",
+            "default": "row",
+            "title": "Kind",
+            "type": "string"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "arithmetic": "#/components/schemas/Arithmetic-Output",
+                    "column": "#/components/schemas/ColumnRef",
+                    "compare": "#/components/schemas/Comparison-Output",
+                    "function": "#/components/schemas/FunctionCall-Output",
+                    "literal": "#/components/schemas/Literal_",
+                    "logical": "#/components/schemas/Logical-Output"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ColumnRef"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Literal_"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FunctionCall-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Arithmetic-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Comparison-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logical-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "title": "RowRule",
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/TableBinding"
+          },
+          "body": {
+            "discriminator": {
+              "mapping": {
+                "aggregate": "#/components/schemas/AggregateRule-Output",
+                "reference": "#/components/schemas/ReferenceRule",
+                "row": "#/components/schemas/RowRule-Output",
+                "unique": "#/components/schemas/UniqueRule"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RowRule-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AggregateRule-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UniqueRule"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenceRule"
+              }
+            ],
+            "title": "Body"
+          },
+          "constraint": {
+            "default": "hard",
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Constraint",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "explanation": {
+            "description": "Deterministic plain-language rendering of the rule",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "description": "'rul_<16 hex>'",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "default": 100,
+            "description": "Lower runs/reports first",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "severity": {
+            "default": "medium",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Tags",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "description": "Incremented on every update",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "weight": {
+            "default": 1.0,
+            "description": "Soft constraints: penalty per violation",
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "binding",
+          "body",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at",
+          "explanation"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "RuleCreate-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/TableBinding"
+          },
+          "body": {
+            "discriminator": {
+              "mapping": {
+                "aggregate": "#/components/schemas/AggregateRule-Input",
+                "reference": "#/components/schemas/ReferenceRule",
+                "row": "#/components/schemas/RowRule-Input",
+                "unique": "#/components/schemas/UniqueRule"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RowRule-Input"
+              },
+              {
+                "$ref": "#/components/schemas/AggregateRule-Input"
+              },
+              {
+                "$ref": "#/components/schemas/UniqueRule"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenceRule"
+              }
+            ],
+            "title": "Body"
+          },
+          "constraint": {
+            "default": "hard",
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Constraint",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "default": 100,
+            "description": "Lower runs/reports first",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "severity": {
+            "default": "medium",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Tags",
+            "type": "array"
+          },
+          "weight": {
+            "default": 1.0,
+            "description": "Soft constraints: penalty per violation",
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "binding",
+          "body"
+        ],
+        "title": "RuleCreate",
+        "type": "object"
+      },
+      "RuleCreate-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/TableBinding"
+          },
+          "body": {
+            "discriminator": {
+              "mapping": {
+                "aggregate": "#/components/schemas/AggregateRule-Output",
+                "reference": "#/components/schemas/ReferenceRule",
+                "row": "#/components/schemas/RowRule-Output",
+                "unique": "#/components/schemas/UniqueRule"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RowRule-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AggregateRule-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UniqueRule"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenceRule"
+              }
+            ],
+            "title": "Body"
+          },
+          "constraint": {
+            "default": "hard",
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Constraint",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "default": 100,
+            "description": "Lower runs/reports first",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "severity": {
+            "default": "medium",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Tags",
+            "type": "array"
+          },
+          "weight": {
+            "default": 1.0,
+            "description": "Soft constraints: penalty per violation",
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "binding",
+          "body"
+        ],
+        "title": "RuleCreate",
+        "type": "object"
+      },
+      "RuleDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "RuleDeleted",
+        "type": "object"
+      },
+      "RuleResult": {
+        "additionalProperties": false,
+        "properties": {
+          "constraint": {
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Constraint",
+            "type": "string"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "{code, message} when status=error",
+            "title": "Error"
+          },
+          "evaluated_count": {
+            "description": "Rows (or groups) evaluated after 'when' filtering",
+            "title": "Evaluated Count",
+            "type": "integer"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "penalty": {
+            "description": "Soft: weight x violation_count; hard: 0",
+            "title": "Penalty",
+            "type": "number"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_name": {
+            "title": "Rule Name",
+            "type": "string"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "violated",
+              "error",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "violation_count": {
+            "title": "Violation Count",
+            "type": "integer"
+          },
+          "violations": {
+            "description": "Sample, max 1000",
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Violations",
+            "type": "array"
+          },
+          "violations_truncated": {
+            "title": "Violations Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_version",
+          "rule_name",
+          "constraint",
+          "severity",
+          "status",
+          "evaluated_count",
+          "violation_count",
+          "penalty",
+          "violations",
+          "violations_truncated",
+          "explanation",
+          "elapsed_ms"
+        ],
+        "title": "RuleResult",
+        "type": "object"
+      },
+      "RuleRun": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_fingerprints": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "file_id -> sha256 of the data evaluated",
+            "title": "Data Fingerprints",
+            "type": "object"
+          },
+          "hard_violations": {
+            "title": "Hard Violations",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "rules_errored": {
+            "title": "Rules Errored",
+            "type": "integer"
+          },
+          "rules_passed": {
+            "title": "Rules Passed",
+            "type": "integer"
+          },
+          "rules_violated": {
+            "title": "Rules Violated",
+            "type": "integer"
+          },
+          "run_id": {
+            "description": "'run_<16 hex>'",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "soft_penalty": {
+            "title": "Soft Penalty",
+            "type": "number"
+          }
+        },
+        "required": [
+          "run_id",
+          "project_id",
+          "created_at",
+          "results",
+          "hard_violations",
+          "soft_penalty",
+          "rules_passed",
+          "rules_violated",
+          "rules_errored",
+          "data_fingerprints"
+        ],
+        "title": "RuleRun",
+        "type": "object"
+      },
+      "RuleRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "rule_ids": {
+            "description": "Empty = all enabled rules",
+            "items": {
+              "type": "string"
+            },
+            "title": "Rule Ids",
+            "type": "array"
+          }
+        },
+        "title": "RuleRunRequest",
+        "type": "object"
+      },
+      "RuleRunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "hard_violations": {
+            "title": "Hard Violations",
+            "type": "integer"
+          },
+          "rules_errored": {
+            "title": "Rules Errored",
+            "type": "integer"
+          },
+          "rules_passed": {
+            "title": "Rules Passed",
+            "type": "integer"
+          },
+          "rules_violated": {
+            "title": "Rules Violated",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "soft_penalty": {
+            "title": "Soft Penalty",
+            "type": "number"
+          }
+        },
+        "required": [
+          "run_id",
+          "created_at",
+          "hard_violations",
+          "soft_penalty",
+          "rules_passed",
+          "rules_violated",
+          "rules_errored"
+        ],
+        "title": "RuleRunSummary",
+        "type": "object"
+      },
+      "RuleTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "example": {
+            "$ref": "#/components/schemas/RuleCreate-Output"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters_schema": {
+            "additionalProperties": true,
+            "title": "Parameters Schema",
+            "type": "object"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "name",
+          "description",
+          "parameters_schema",
+          "example"
+        ],
+        "title": "RuleTemplate",
+        "type": "object"
+      },
+      "RuleUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "aggregate": "#/components/schemas/AggregateRule-Input",
+                    "reference": "#/components/schemas/ReferenceRule",
+                    "row": "#/components/schemas/RowRule-Input",
+                    "unique": "#/components/schemas/UniqueRule"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RowRule-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AggregateRule-Input"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UniqueRule"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReferenceRule"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "constraint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hard",
+                  "soft"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraint"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "info"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "title": "RuleUpdate",
         "type": "object"
       },
       "SelftestRequest": {
@@ -1833,6 +4854,25 @@
           "started_at"
         ],
         "title": "SystemInfo",
+        "type": "object"
+      },
+      "TableBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id"
+        ],
+        "title": "TableBinding",
         "type": "object"
       },
       "TableInspection": {
@@ -1987,6 +5027,25 @@
         "title": "TableInspection",
         "type": "object"
       },
+      "TableRef": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id"
+        ],
+        "title": "TableRef",
+        "type": "object"
+      },
       "Theme": {
         "enum": [
           "system",
@@ -1995,6 +5054,77 @@
         ],
         "title": "Theme",
         "type": "string"
+      },
+      "UniqueRule": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "ignore_nulls": {
+            "default": true,
+            "title": "Ignore Nulls",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "unique",
+            "default": "unique",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "title": "UniqueRule",
+        "type": "object"
+      },
+      "Violation": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "row_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "0-based data row; null for group-level violations",
+            "title": "Row Index"
+          },
+          "values": {
+            "additionalProperties": true,
+            "description": "Values of the columns involved, JSON-safe",
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "row_index",
+          "values"
+        ],
+        "title": "Violation",
+        "type": "object"
       },
       "WorkbookMetadata": {
         "additionalProperties": false,
@@ -3003,6 +6133,58 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/datasets/compare": {
+      "post": {
+        "operationId": "start_compare_api_v1_projects__project_id__datasets_compare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a dataset comparison (schema diff and drift) job between two tables",
+        "tags": [
+          "data-intelligence"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/files": {
       "get": {
         "operationId": "list_files_api_v1_projects__project_id__files_get",
@@ -3318,6 +6500,182 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/files/{file_id}/quality": {
+      "get": {
+        "operationId": "latest_quality_api_v1_projects__project_id__files__file_id__quality_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualityRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Latest data quality record for one table of a file",
+        "tags": [
+          "data-intelligence"
+        ]
+      },
+      "post": {
+        "operationId": "start_quality_api_v1_projects__project_id__files__file_id__quality_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataQualityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a data quality analysis job for one table",
+        "tags": [
+          "data-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/tables": {
+      "get": {
+        "operationId": "list_file_tables_api_v1_projects__project_id__files__file_id__tables_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List File Tables Api V1 Projects  Project Id  Files  File Id  Tables Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Table ids of an attached file (same ids as File Intelligence)",
+        "tags": [
+          "data-intelligence"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/files/{file_id}/xray": {
       "get": {
         "operationId": "latest_xray_api_v1_projects__project_id__files__file_id__xray_get",
@@ -3509,6 +6867,427 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/rules": {
+      "get": {
+        "operationId": "list_rules_api_v1_projects__project_id__rules_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rule"
+                  },
+                  "title": "Response List Rules Api V1 Projects  Project Id  Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Project rules ordered by priority, then name",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule_api_v1_projects__project_id__rules_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreate-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Create a rule (validated against the bound table's schema)",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/rules/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_projects__project_id__rules_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRunSummary"
+                  },
+                  "title": "Response List Runs Api V1 Projects  Project Id  Rules Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Rule run summaries, newest first",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "start_run_api_v1_projects__project_id__rules_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RuleRunRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a rule run job (empty rule_ids = all enabled rules)",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/rules/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_v1_projects__project_id__rules_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One rule run",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_api_v1_projects__project_id__rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete a rule (past runs keep their results)",
+        "tags": [
+          "rules"
+        ]
+      },
+      "get": {
+        "operationId": "get_rule_api_v1_projects__project_id__rules__rule_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One rule",
+        "tags": [
+          "rules"
+        ]
+      },
+      "patch": {
+        "operationId": "update_rule_api_v1_projects__project_id__rules__rule_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Update a rule (re-validated; version incremented)",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/xray/diff": {
       "post": {
         "operationId": "start_diff_api_v1_projects__project_id__xray_diff_post",
@@ -3558,6 +7337,41 @@
         "summary": "Start a formula diff job between two attached workbooks",
         "tags": [
           "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/rules/templates": {
+      "get": {
+        "operationId": "list_templates_api_v1_rules_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleTemplate"
+                  },
+                  "title": "Response List Templates Api V1 Rules Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Built-in rule templates",
+        "tags": [
+          "rules"
         ]
       }
     },
