@@ -40,3 +40,9 @@ def client(app, token: str) -> Iterator[TestClient]:
     """Authenticated client."""
     with TestClient(app, base_url=TEST_HOST, headers={"Authorization": f"Bearer {token}"}) as c:
         yield c
+
+
+@pytest.fixture()
+def services(app):
+    """The app's service container (storage, grants, settings, audit, jobs)."""
+    return app.state.services

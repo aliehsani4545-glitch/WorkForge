@@ -1,0 +1,127 @@
+"""Phase 2 contracts: File Intelligence (Engine 01).
+
+Authoritative. Change only with the lead architect's approval.
+
+Honesty rules encoded in the contract:
+* Excel formula *values* are never recalculated. ``value_source`` states
+  whether a value is a literal or Excel's cached result from the last save.
+* Table detection inside worksheets is heuristic and is labelled as such.
+* Macros are detected but never executed.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import Field
+
+from app.models.common import ApiModel
+
+
+class FileFormat(StrEnum):
+    xlsx = "xlsx"
+    xlsm = "xlsm"
+    csv = "csv"
+    tsv = "tsv"
+    json = "json"
+    ndjson = "ndjson"
+    parquet = "parquet"
+
+
+class InferredType(StrEnum):
+    integer = "integer"
+    float = "float"
+    boolean = "boolean"
+    date = "date"
+    datetime = "datetime"
+    time = "time"
+    duration = "duration"
+    string = "string"
+    mixed = "mixed"        # several incompatible types present
+    empty = "empty"        # no non-null values
+
+
+class DiagnosticLevel(StrEnum):
+    info = "info"
+    warning = "warning"
+    error = "error"
+
+
+class Diagnostic(ApiModel):
+    level: DiagnosticLevel
+    code: str = Field(examples=["formula_values_cached", "encoding_fallback", "macros_present"])
+    message: str
+    location: dict[str, Any] | None = Field(default=None, description="e.g. {'sheet': 'S1', 'cell': 'B2'}")
+
+
+class ColumnProfile(ApiModel):
+    index: int = Field(ge=0)
+    name: str
+    inferred_type: InferredType
+    type_counts: dict[str, int] = Field(default_factory=dict,
+                                        description="Count of non-null values per observed type")
+    null_count: int = Field(ge=0)
+    non_null_count: int = Field(ge=0)
+    distinct_count: int | None = Field(default=None, description="Exact distinct non-null count, null if not computed")
+    sample_values: list[Any] = Field(default_factory=list, description="Up to 5 distinct JSON-safe examples")
+    formula_count: int = Field(default=0, ge=0, description="Excel only: cells in this column holding formulas")
+
+
+class TableInspection(ApiModel):
+    table_id: str = Field(description="Stable within the file, e.g. 'sheet:Data' or 'table:Sheet1!Table1' or 'data'")
+    name: str
+    kind: Literal["worksheet", "excel_table", "detected_region", "dataset"]
+    detection: Literal["exact", "heuristic"] = Field(
+        description="'exact' for file-declared structures; 'heuristic' for inferred header/region detection")
+    sheet: str | None = None
+    sheet_state: Literal["visible", "hidden", "veryHidden"] | None = None
+    range: str | None = Field(default=None, description="A1 range of the data region (Excel only)")
+    header_row: int | None = Field(default=None, description="1-based row used as header (Excel/CSV); null if none")
+    row_count: int = Field(ge=0, description="Data rows, excluding the header")
+    column_count: int = Field(ge=0)
+    columns: list[ColumnProfile]
+    duplicate_row_count: int = Field(ge=0, description="Data rows that exactly duplicate an earlier row")
+    empty_row_count: int = Field(default=0, ge=0)
+    preview: list[list[Any]] = Field(description="First N data rows, JSON-safe (dates as ISO strings)")
+    preview_truncated: bool
+    value_source: Literal["literal", "excel_cached", "mixed"] = Field(
+        default="literal",
+        description="'excel_cached' when formula cells show values cached by Excel at last save (not recalculated)")
+
+
+class DefinedName(ApiModel):
+    name: str
+    value: str = Field(description="Reference or formula text as stored")
+    scope: str | None = Field(default=None, description="Sheet name for sheet-scoped names; null = workbook")
+    hidden: bool = False
+
+
+class WorkbookMetadata(ApiModel):
+    sheet_names: list[str]
+    hidden_sheets: list[str]
+    very_hidden_sheets: list[str]
+    defined_names: list[DefinedName]
+    formula_cell_count: int
+    formulas_without_cached_value: int = Field(
+        description="Formula cells whose cached value is missing (e.g. file never opened in Excel)")
+    has_macros: bool = Field(description="vbaProject present. Macros are NEVER executed.")
+    external_link_count: int
+    merged_cell_range_count: int
+    data_validation_count: int
+    conditional_format_count: int
+    properties: dict[str, Any] = Field(default_factory=dict, description="Core document properties (creator, modified, ...)")
+
+
+class FileInspection(ApiModel):
+    format: FileFormat
+    file_name: str
+    size_bytes: int
+    sha256: str
+    encoding: str | None = Field(default=None, description="Text formats: detected encoding")
+    delimiter: str | None = Field(default=None, description="CSV/TSV: detected delimiter")
+    tables: list[TableInspection]
+    workbook: WorkbookMetadata | None = None
+    diagnostics: list[Diagnostic]
+    elapsed_ms: float
+    engine_version: str = "1.0"
