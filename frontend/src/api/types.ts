@@ -487,3 +487,481 @@ export interface XRayJobResult {
   xray_id: string;
   file_id: string;
 }
+
+// ---------------------------------------------------------------- data intelligence (Phase 4)
+// Mirrored from backend/app/models/data_quality.py. Heuristic checks (outliers,
+// category variants, drift) are potential problems, never proof of an error.
+
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+
+export interface NumericSummary {
+  count: number;
+  mean: number | null;
+  /** Sample standard deviation (ddof=1); null when count < 2. */
+  std: number | null;
+  min: number | null;
+  p25: number | null;
+  median: number | null;
+  p75: number | null;
+  max: number | null;
+  skewness: number | null;
+  kurtosis: number | null;
+  zero_count: number;
+  negative_count: number;
+  non_finite_count: number;
+}
+
+export interface HistogramBin {
+  lower: number;
+  upper: number;
+  count: number;
+}
+
+export interface CategoryCount {
+  value: string;
+  count: number;
+}
+
+export interface ColumnQuality {
+  name: string;
+  inferred_type: InferredType;
+  row_count: number;
+  null_count: number;
+  null_fraction: number;
+  distinct_count: number;
+  /** distinct_count / non-null count (0 when no values). */
+  unique_fraction: number;
+  numeric?: NumericSummary | null;
+  histogram?: HistogramBin[] | null;
+  top_values?: CategoryCount[] | null;
+  min_length?: number | null;
+  max_length?: number | null;
+  date_min?: string | null;
+  date_max?: string | null;
+}
+
+export type OutlierMethodName = 'iqr' | 'mad';
+
+export interface OutlierMethod {
+  method: OutlierMethodName;
+  threshold: number;
+}
+
+export interface ColumnOutliers {
+  column: string;
+  method: OutlierMethod;
+  lower_bound: number | null;
+  upper_bound: number | null;
+  outlier_count: number;
+  outlier_row_indices: number[];
+  indices_truncated: boolean;
+  example_values: number[];
+}
+
+export interface DuplicateGroup {
+  key: Record<string, unknown>;
+  row_indices: number[];
+  count: number;
+}
+
+export interface DuplicateReport {
+  key_columns: string[];
+  duplicate_row_count: number;
+  group_count: number;
+  groups: DuplicateGroup[];
+  groups_truncated: boolean;
+}
+
+export interface MissingPattern {
+  columns_missing: string[];
+  row_count: number;
+}
+
+export type CorrelationMethod = 'pearson' | 'spearman';
+
+export interface CorrelationMatrix {
+  method: CorrelationMethod;
+  columns: string[];
+  /** Symmetric; null when undefined (constant column or < 3 pairs). */
+  matrix: Array<Array<number | null>>;
+  pair_counts: number[][];
+}
+
+export interface CategoryVariantGroup {
+  column: string;
+  normalized: string;
+  variants: CategoryCount[];
+}
+
+export type FindingCategory =
+  | 'missing_values'
+  | 'duplicates'
+  | 'outliers'
+  | 'category_inconsistency'
+  | 'constant_column'
+  | 'high_cardinality'
+  | 'type_mixture'
+  | 'drift'
+  | 'other';
+
+export type FindingClass = 'confirmed' | 'potential_problem' | 'heuristic';
+
+export interface QualityFinding {
+  finding_id: string;
+  category: FindingCategory;
+  severity: Severity;
+  finding_class: FindingClass;
+  columns: string[];
+  claim: string;
+  method: string;
+  evidence: Record<string, unknown>;
+}
+
+export interface DataQualityReport {
+  table_id: string;
+  row_count: number;
+  column_count: number;
+  columns: ColumnQuality[];
+  missing_patterns: MissingPattern[];
+  complete_row_count: number;
+  duplicates: DuplicateReport;
+  outliers: ColumnOutliers[];
+  correlations: CorrelationMatrix[];
+  category_variants: CategoryVariantGroup[];
+  findings: QualityFinding[];
+  thresholds: Record<string, unknown>;
+  diagnostics: Diagnostic[];
+  elapsed_ms: number;
+  engine_version: string;
+}
+
+export interface DataQualityRequest {
+  table_id: string;
+  duplicate_key_columns?: string[];
+  outlier_method?: OutlierMethodName;
+  /** > 0; null = engine default (1.5 for IQR, 3.5 for MAD). */
+  outlier_threshold?: number | null;
+  correlation_methods?: CorrelationMethod[];
+  /** 0..1, default 0.05 */
+  missing_warn_fraction?: number;
+  /** 0..1, default 0.30 */
+  missing_high_fraction?: number;
+}
+
+export interface ColumnDrift {
+  column: string;
+  kind: 'numeric' | 'categorical';
+  test: 'ks_2samp' | 'chi2_contingency' | 'none';
+  statistic: number | null;
+  p_value: number | null;
+  /** Population Stability Index on baseline-quantile bins (numeric). */
+  psi?: number | null;
+  baseline_summary: Record<string, unknown>;
+  current_summary: Record<string, unknown>;
+  note?: string | null;
+}
+
+export interface DatasetComparison {
+  baseline_table: string;
+  current_table: string;
+  baseline_rows: number;
+  current_rows: number;
+  columns_added: string[];
+  columns_removed: string[];
+  type_changes: Array<Record<string, string>>;
+  drift: ColumnDrift[];
+  alpha: number;
+  findings: QualityFinding[];
+  diagnostics: Diagnostic[];
+}
+
+export interface TableRef {
+  file_id: string;
+  table_id: string;
+}
+
+export interface DataQualityRecord {
+  quality_id: string;
+  project_id: string;
+  file_id: string;
+  table_id: string;
+  created_at: string;
+  sha256: string;
+  /** Stored request (Pydantic dump: every field present). */
+  request: Required<Omit<DataQualityRequest, 'outlier_threshold'>> & { outlier_threshold: number | null };
+  report: DataQualityReport;
+}
+
+export interface DatasetCompareRequest {
+  baseline: TableRef;
+  current: TableRef;
+  /** 0 < alpha < 1, default 0.05. */
+  alpha?: number;
+}
+
+/** `Job.result` of a succeeded quality job. Shape taken from the task brief. */
+export interface QualityJobResult {
+  quality_id: string;
+  file_id: string;
+  table_id: string;
+}
+
+// ---------------------------------------------------------------- rule engine (Phase 5)
+// Mirrored from backend/app/models/rules.py. Rules are a typed expression tree;
+// they are never evaluated as code.
+
+export type ScalarValue = string | number | boolean | null;
+
+export interface ColumnRef {
+  type: 'column';
+  name: string;
+}
+
+export type LiteralValueType = 'auto' | 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'time';
+
+export interface LiteralNode {
+  type: 'literal';
+  value: ScalarValue | ScalarValue[];
+  value_type?: LiteralValueType;
+}
+
+export type FunctionName =
+  | 'abs'
+  | 'length'
+  | 'lower'
+  | 'upper'
+  | 'trim'
+  | 'year'
+  | 'month'
+  | 'day'
+  | 'weekday'
+  | 'hour'
+  | 'minute'
+  | 'date'
+  | 'days_between'
+  | 'hours_between'
+  | 'coalesce'
+  | 'round';
+
+export interface FunctionCall {
+  type: 'function';
+  name: FunctionName;
+  /** Max 4. */
+  args: Expr[];
+}
+
+export type ArithmeticOp = '+' | '-' | '*' | '/';
+
+export interface Arithmetic {
+  type: 'arithmetic';
+  op: ArithmeticOp;
+  left: Expr;
+  right: Expr;
+}
+
+export type CompareOp =
+  | 'eq'
+  | 'ne'
+  | 'lt'
+  | 'le'
+  | 'gt'
+  | 'ge'
+  | 'in'
+  | 'not_in'
+  | 'between'
+  | 'is_null'
+  | 'not_null'
+  | 'matches'
+  | 'contains'
+  | 'starts_with'
+  | 'ends_with';
+
+export interface Comparison {
+  type: 'compare';
+  op: CompareOp;
+  left: Expr;
+  /** Omitted for is_null/not_null. */
+  right?: Expr | null;
+  /** Upper bound for 'between' (inclusive). */
+  upper?: Expr | null;
+  case_sensitive?: boolean;
+}
+
+export type LogicalOp = 'and' | 'or' | 'not';
+
+export interface Logical {
+  type: 'logical';
+  op: LogicalOp;
+  /** 1..50 */
+  args: Expr[];
+}
+
+export type Expr = ColumnRef | LiteralNode | FunctionCall | Arithmetic | Comparison | Logical;
+
+export interface TableBinding {
+  file_id: string;
+  table_id: string;
+}
+
+export interface RowRule {
+  kind: 'row';
+  when?: Expr | null;
+  condition: Expr;
+}
+
+export type AggregateFn = 'count' | 'sum' | 'mean' | 'min' | 'max' | 'distinct_count';
+export type AggregateOp = 'eq' | 'ne' | 'lt' | 'le' | 'gt' | 'ge';
+
+export interface AggregateRule {
+  kind: 'aggregate';
+  /** Row filter applied before grouping. */
+  when?: Expr | null;
+  group_by?: string[];
+  aggregate: AggregateFn;
+  /** Required except for count. */
+  column?: string | null;
+  op: AggregateOp;
+  value: number;
+}
+
+export interface UniqueRule {
+  kind: 'unique';
+  columns: string[];
+  ignore_nulls?: boolean;
+}
+
+export interface ReferenceRule {
+  kind: 'reference';
+  columns: string[];
+  reference: TableBinding;
+  reference_columns: string[];
+}
+
+export type RuleBody = RowRule | AggregateRule | UniqueRule | ReferenceRule;
+export type RuleKind = RuleBody['kind'];
+export type ConstraintKind = 'hard' | 'soft';
+
+export interface RuleCreate {
+  name: string;
+  description?: string;
+  binding: TableBinding;
+  constraint?: ConstraintKind;
+  priority?: number;
+  severity?: Severity;
+  weight?: number;
+  enabled?: boolean;
+  tags?: string[];
+  body: RuleBody;
+}
+
+export interface RuleUpdate {
+  name?: string | null;
+  description?: string | null;
+  binding?: TableBinding | null;
+  constraint?: ConstraintKind | null;
+  priority?: number | null;
+  severity?: Severity | null;
+  weight?: number | null;
+  enabled?: boolean | null;
+  tags?: string[] | null;
+  body?: RuleBody | null;
+}
+
+export interface Rule extends Required<Omit<RuleCreate, 'body'>> {
+  body: RuleBody;
+  id: string;
+  project_id: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  explanation: string;
+}
+
+/** Field bounds from backend/app/models/rules.py (and the compiler's function arity table). */
+export const RULE_BOUNDS = {
+  name: { min: 1, max: 200 },
+  description: { max: 4000 },
+  priority: { min: 0, max: 10_000, default: 100 },
+  tags: { max: 20 },
+  logicalArgs: { min: 1, max: 50 },
+  functionArgs: { max: 4 },
+  groupBy: { max: 10 },
+  uniqueColumns: { min: 1, max: 10 },
+  referenceColumns: { min: 1, max: 5 },
+  columnName: { min: 1, max: 255 },
+} as const;
+
+export interface Violation {
+  row_index: number | null;
+  group?: Record<string, unknown> | null;
+  values: Record<string, unknown>;
+}
+
+export type RuleResultStatus = 'passed' | 'violated' | 'error' | 'skipped';
+
+export interface RuleResult {
+  rule_id: string;
+  rule_version: number;
+  rule_name: string;
+  constraint: ConstraintKind;
+  severity: string;
+  status: RuleResultStatus;
+  evaluated_count: number;
+  violation_count: number;
+  penalty: number;
+  violations: Violation[];
+  violations_truncated: boolean;
+  explanation: string;
+  /** {code, message} when status=error. */
+  error?: Record<string, unknown> | null;
+  elapsed_ms: number;
+}
+
+export interface RuleRunRequest {
+  /** Empty = all enabled rules. */
+  rule_ids?: string[];
+}
+
+export interface RuleRun {
+  run_id: string;
+  project_id: string;
+  created_at: string;
+  /** Ordered by priority, then name (server order). */
+  results: RuleResult[];
+  hard_violations: number;
+  soft_penalty: number;
+  rules_passed: number;
+  rules_violated: number;
+  rules_errored: number;
+  /** file_id -> sha256 of the data evaluated. */
+  data_fingerprints: Record<string, string>;
+}
+
+/** GET /projects/{pid}/rules/runs item (RuleRunSummary in backend/app/api/rules.py). */
+export interface RuleRunSummary {
+  run_id: string;
+  created_at: string;
+  hard_violations: number;
+  soft_penalty: number;
+  rules_passed: number;
+  rules_violated: number;
+  rules_errored: number;
+}
+
+/** Response of DELETE /projects/{pid}/rules/{rule_id} (RuleDeleted in backend/app/api/rules.py). */
+export interface RuleDeleted {
+  status: 'deleted';
+}
+
+export interface RuleTemplate {
+  template_id: string;
+  name: string;
+  description: string;
+  parameters_schema: Record<string, unknown>;
+  example: RuleCreate;
+}
+
+/** `Job.result` of a succeeded rule run job. Shape taken from the task brief. */
+export interface RuleRunJobResult {
+  run_id: string;
+}

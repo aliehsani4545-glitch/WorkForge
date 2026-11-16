@@ -28,6 +28,17 @@ import type {
   XRayDiffRequest,
   XRayRecord,
   XRayRequest,
+  DataQualityRecord,
+  DataQualityRequest,
+  DatasetCompareRequest,
+  Rule,
+  RuleCreate,
+  RuleDeleted,
+  RuleRun,
+  RuleRunRequest,
+  RuleRunSummary,
+  RuleTemplate,
+  RuleUpdate,
 } from './types';
 
 /** Calls the bridge and converts thrown errors (no bridge, IPC failure) into an ApiResult. */
@@ -77,6 +88,29 @@ export const endpoints = {
     call<FormulaPatternComparison>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray/pattern`, { sheet, cell })),
   diffWorkbooks: (projectId: string, body: XRayDiffRequest) =>
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/xray/diff`), body),
+
+  listFileTables: (projectId: string, fileId: string) =>
+    call<string[]>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/tables`)),
+  analyzeQuality: (projectId: string, fileId: string, body: DataQualityRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/quality`), body),
+  getQuality: (projectId: string, fileId: string, tableId: string) =>
+    call<DataQualityRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/quality`, { table_id: tableId })),
+  compareDatasets: (projectId: string, body: DatasetCompareRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/datasets/compare`), body),
+
+  listRuleTemplates: () => call<RuleTemplate[]>('GET', apiPath('/rules/templates')),
+  listRules: (projectId: string) => call<Rule[]>('GET', apiPath(`/projects/${seg(projectId)}/rules`)),
+  getRule: (projectId: string, ruleId: string) => call<Rule>('GET', apiPath(`/projects/${seg(projectId)}/rules/${seg(ruleId)}`)),
+  createRule: (projectId: string, body: RuleCreate) => call<Rule>('POST', apiPath(`/projects/${seg(projectId)}/rules`), body),
+  updateRule: (projectId: string, ruleId: string, body: RuleUpdate) =>
+    call<Rule>('PATCH', apiPath(`/projects/${seg(projectId)}/rules/${seg(ruleId)}`), body),
+  deleteRule: (projectId: string, ruleId: string) =>
+    call<RuleDeleted>('DELETE', apiPath(`/projects/${seg(projectId)}/rules/${seg(ruleId)}`)),
+  startRuleRun: (projectId: string, body: RuleRunRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/rules/runs`), body),
+  listRuleRuns: (projectId: string) => call<RuleRunSummary[]>('GET', apiPath(`/projects/${seg(projectId)}/rules/runs`)),
+  getRuleRun: (projectId: string, runId: string) =>
+    call<RuleRun>('GET', apiPath(`/projects/${seg(projectId)}/rules/runs/${seg(runId)}`)),
 
   getSettings: () => call<AppSettings>('GET', apiPath('/settings')),
   updateSettings: (body: AppSettingsUpdate) => call<AppSettings>('PATCH', apiPath('/settings'), body),

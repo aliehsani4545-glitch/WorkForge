@@ -1,9 +1,11 @@
 import type { ComponentType } from 'react';
 
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
+import { DataStudioPage } from '@/pages/data-studio/DataStudioPage';
 import { FileExplorerPage } from '@/pages/file-explorer/FileExplorerPage';
 import { PlannedPage } from '@/pages/planned/PlannedPage';
 import { ProjectsPage } from '@/pages/projects/ProjectsPage';
+import { RuleBuilderPage } from '@/pages/rule-builder/RuleBuilderPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
 
@@ -14,7 +16,9 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   dashboard: DashboardPage,
   projects: ProjectsPage,
   'file-explorer': FileExplorerPage,
+  'data-studio': DataStudioPage,
   'workbook-xray': WorkbookXRayPage,
+  'rule-builder': RuleBuilderPage,
   settings: SettingsPage,
 };
 
