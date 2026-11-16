@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.workforge.invalid/wrp/1.0/verification_result.schema.json",
+  "title": "WRP 1.0 verification response",
+  "description": "Authored by WorkForge: the results of verifying external reviewer findings, exported so the reviewer can respond (round N+1). Strict. Each result is a separate, immutable verification record. The original claim is reproduced verbatim, and the proposition WorkForge actually tested is stated separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "protocol_version", "document_type", "review_id", "project_id", "round", "created_at", "workforge_version", "results"],
+  "properties": {
+    "protocol": { "$ref": "common.schema.json#/$defs/protocol" },
+    "protocol_version": { "$ref": "common.schema.json#/$defs/protocol_version" },
+    "document_type": { "const": "verification_response" },
+    "review_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "project_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "round": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "workforge_version": { "type": "string", "maxLength": 32 },
+    "reviewer_instructions": { "type": "string", "maxLength": 50000 },
+    "results": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": { "$ref": "#/$defs/result" }
+    }
+  },
+  "$defs": {
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verification_id", "finding_id", "original_claim", "status", "status_reason", "method", "evidence", "limitations", "verified_at", "decided_by"],
+      "properties": {
+        "verification_id": { "$ref": "common.schema.json#/$defs/identifier" },
+        "finding_id": { "$ref": "common.schema.json#/$defs/identifier", "description": "The reviewer's original finding ID, unchanged" },
+        "reviewer_provider": { "type": "string", "maxLength": 100 },
+        "original_claim": { "type": "string", "maxLength": 5000, "description": "Verbatim reviewer wording" },
+        "tested_proposition": { "type": "string", "maxLength": 5000, "description": "The precise, checkable statement WorkForge evaluated" },
+        "status": { "$ref": "common.schema.json#/$defs/verification_status" },
+        "status_reason": { "$ref": "common.schema.json#/$defs/long_text" },
+        "method": {
+          "description": "Null when no catalogued method applies (status NOT_VERIFIABLE, REQUIRES_HUMAN_REVIEW or PENDING).",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["method_id", "version"],
+              "properties": {
+                "method_id": { "$ref": "common.schema.json#/$defs/identifier" },
+                "version": { "type": "string", "maxLength": 32 },
+                "title": { "$ref": "common.schema.json#/$defs/short_text" }
+              }
+            }
+          ]
+        },
+        "parameters": { "type": "object" },
+        "criteria": {
+          "type": "object",
+          "description": "The defined decision criterion (e.g. a user threshold) that justified CONFIRMED or CONTRADICTED."
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["description"],
+            "properties": {
+              "description": { "type": "string", "maxLength": 5000 },
+              "location": { "$ref": "common.schema.json#/$defs/location" },
+              "values": {}
+            }
+          }
+        },
+        "calculation_details": { "type": "object" },
+        "data_references": { "type": "array", "maxItems": 1000, "items": { "$ref": "common.schema.json#/$defs/location" } },
+        "limitations": { "type": "array", "maxItems": 100, "items": { "$ref": "common.schema.json#/$defs/long_text" } },
+        "additional_requirements": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "For NOT_VERIFIABLE: the data or method that would be needed.",
+          "items": { "$ref": "common.schema.json#/$defs/long_text" }
+        },
+        "questions": { "type": "array", "maxItems": 100, "items": { "$ref": "common.schema.json#/$defs/long_text" } },
+        "verified_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "decided_by": { "enum": ["system", "user"] }
+      }
+    }
+  }
+}

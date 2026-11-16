@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.workforge.invalid/wrp/1.0/common.schema.json",
+  "title": "WRP 1.0 common definitions",
+  "description": "Shared definitions for the WorkForge Review Protocol. The .invalid domain guarantees these identifiers are never resolvable over the network; validators must resolve them from the local registry only.",
+  "$defs": {
+    "protocol": { "const": "WRP" },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]{1,3}$",
+      "description": "Major.minor. Importers accept the same major version and known minor versions."
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]{0,127}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "RFC 3339 date-time, e.g. 2026-11-16T12:00:00Z"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "short_text": { "type": "string", "maxLength": 500 },
+    "long_text": { "type": "string", "maxLength": 20000 },
+    "severity": {
+      "enum": ["critical", "high", "medium", "low", "info"],
+      "description": "Closed vocabulary: WorkForge filters and prioritises on it."
+    },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "verification_status": {
+      "enum": ["CONFIRMED", "CONTRADICTED", "PARTIALLY_CONFIRMED", "NOT_VERIFIABLE", "REQUIRES_HUMAN_REVIEW", "PENDING"]
+    },
+    "location": {
+      "type": "object",
+      "description": "Where a finding applies. All fields optional; supply as many as are known.",
+      "properties": {
+        "source_id": { "$ref": "#/$defs/identifier" },
+        "file": { "type": "string", "maxLength": 260 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "sheet": { "type": "string", "maxLength": 255 },
+        "cell": { "type": "string", "maxLength": 32 },
+        "range": { "type": "string", "maxLength": 64 },
+        "table": { "type": "string", "maxLength": 255 },
+        "column": { "type": "string", "maxLength": 255 },
+        "row": { "type": "integer", "minimum": 0 },
+        "rule_id": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "evidence_item": {
+      "anyOf": [
+        { "type": "string", "maxLength": 5000 },
+        {
+          "type": "object",
+          "properties": {
+            "description": { "type": "string", "maxLength": 5000 },
+            "location": { "$ref": "#/$defs/location" },
+            "value": {}
+          }
+        }
+      ]
+    },
+    "verification_request": {
+      "description": "A reviewer's suggestion for how WorkForge could verify a claim. The method is a hint: WorkForge only runs methods in its catalogue.",
+      "anyOf": [
+        { "type": "string", "maxLength": 500 },
+        {
+          "type": "object",
+          "properties": {
+            "method": { "type": "string", "maxLength": 128 },
+            "method_version": { "type": "string", "maxLength": 32 },
+            "parameters": { "type": "object" },
+            "description": { "type": "string", "maxLength": 2000 }
+          }
+        }
+      ]
+    },
+    "method_descriptor": {
+      "type": "object",
+      "description": "An entry in WorkForge's verification method catalogue.",
+      "required": ["method_id", "version", "title", "description", "parameters_schema", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "method_id": { "$ref": "#/$defs/identifier" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+        "title": { "$ref": "#/$defs/short_text" },
+        "description": { "$ref": "#/$defs/long_text" },
+        "parameters_schema": { "type": "object", "description": "JSON Schema for the method's parameters" },
+        "applicable_categories": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "maxItems": 50 },
+        "status": { "enum": ["available", "planned"] }
+      }
+    }
+  }
+}

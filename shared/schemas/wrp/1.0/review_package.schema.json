@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.workforge.invalid/wrp/1.0/review_package.schema.json",
+  "title": "WRP 1.0 review package",
+  "description": "Authored by WorkForge for an external reviewer. Strict: WorkForge controls this format. Engine-specific payloads (workbook_structure, data_schemas, rules, data_extracts) are objects whose inner shape is versioned by each engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol", "protocol_version", "document_type", "review_id", "project_id", "round", "created_at",
+    "workforge_version", "export_profile", "sources", "findings", "methodology", "limitations",
+    "questions", "verification_methods", "response_format", "reviewer_instructions"
+  ],
+  "properties": {
+    "protocol": { "$ref": "common.schema.json#/$defs/protocol" },
+    "protocol_version": { "$ref": "common.schema.json#/$defs/protocol_version" },
+    "document_type": { "const": "review_package" },
+    "review_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "project_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "project_name": { "type": "string", "maxLength": 120 },
+    "round": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "workforge_version": { "type": "string", "maxLength": 32 },
+    "export_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "included", "excluded", "anonymization", "privacy_notice"],
+      "properties": {
+        "mode": { "enum": ["full_file", "selected_worksheets", "selected_tables", "metadata_only", "anonymized", "findings_only"] },
+        "included": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/short_text" }, "maxItems": 1000 },
+        "excluded": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/short_text" }, "maxItems": 1000 },
+        "anonymization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["applied"],
+          "properties": {
+            "applied": { "type": "boolean" },
+            "method": { "$ref": "common.schema.json#/$defs/short_text" },
+            "limitations": { "$ref": "common.schema.json#/$defs/long_text" }
+          }
+        },
+        "privacy_notice": { "$ref": "common.schema.json#/$defs/long_text" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "file_name", "extension", "size_bytes", "sha256"],
+        "properties": {
+          "source_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "file_name": { "type": "string", "maxLength": 260 },
+          "extension": { "type": "string", "maxLength": 16 },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+          "sheets": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string", "maxLength": 255 },
+                "state": { "enum": ["visible", "hidden", "veryHidden"] },
+                "dimensions": { "type": "string", "maxLength": 64 },
+                "max_row": { "type": "integer", "minimum": 0 },
+                "max_column": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workbook_structure": { "type": "object" },
+    "data_schemas": { "type": "object" },
+    "formula_inventory": {
+      "type": "array",
+      "maxItems": 200000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "sheet", "cell", "formula"],
+        "properties": {
+          "source_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "sheet": { "type": "string", "maxLength": 255 },
+          "cell": { "type": "string", "maxLength": 32 },
+          "formula": { "type": "string", "maxLength": 8192 },
+          "normalized": { "type": "string", "maxLength": 8192, "description": "Relative-reference (R1C1-style) normalisation used for pattern comparison" }
+        }
+      }
+    },
+    "rules": { "type": "array", "maxItems": 10000, "items": { "type": "object" } },
+    "data_extracts": {
+      "type": "array",
+      "maxItems": 1000,
+      "description": "User-selected data included in the package. Absent unless the export profile includes data.",
+      "items": { "type": "object" }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "category", "severity", "finding_class", "claim", "evidence"],
+        "properties": {
+          "finding_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "engine": { "type": "string", "maxLength": 64 },
+          "category": { "type": "string", "maxLength": 64 },
+          "severity": { "$ref": "common.schema.json#/$defs/severity" },
+          "finding_class": {
+            "enum": ["confirmed", "potential_problem", "heuristic", "assumption", "recommendation", "proven"],
+            "description": "Distinguishes confirmed findings, potential problems, heuristic observations, unverified assumptions, recommendations and mathematically proven results."
+          },
+          "location": { "$ref": "common.schema.json#/$defs/location" },
+          "claim": { "type": "string", "maxLength": 5000 },
+          "evidence": { "type": "array", "maxItems": 100, "items": { "$ref": "common.schema.json#/$defs/evidence_item" } },
+          "method": { "$ref": "common.schema.json#/$defs/short_text" }
+        }
+      }
+    },
+    "methodology": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "description"],
+        "properties": {
+          "title": { "$ref": "common.schema.json#/$defs/short_text" },
+          "description": { "$ref": "common.schema.json#/$defs/long_text" }
+        }
+      }
+    },
+    "limitations": { "type": "array", "maxItems": 500, "items": { "$ref": "common.schema.json#/$defs/long_text" } },
+    "questions": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question_id", "text"],
+        "properties": {
+          "question_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "text": { "$ref": "common.schema.json#/$defs/long_text" },
+          "related_finding_ids": { "type": "array", "maxItems": 100, "items": { "$ref": "common.schema.json#/$defs/identifier" } }
+        }
+      }
+    },
+    "verification_methods": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "WorkForge's verification method catalogue at export time, so reviewers can target methods that exist.",
+      "items": { "$ref": "common.schema.json#/$defs/method_descriptor" }
+    },
+    "response_format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "protocol_version", "document_type", "schema_file"],
+      "properties": {
+        "protocol": { "$ref": "common.schema.json#/$defs/protocol" },
+        "protocol_version": { "$ref": "common.schema.json#/$defs/protocol_version" },
+        "document_type": { "const": "review_response" },
+        "schema_file": { "type": "string", "maxLength": 260 },
+        "example_file": { "type": "string", "maxLength": 260 }
+      }
+    },
+    "reviewer_instructions": { "type": "string", "maxLength": 50000 },
+    "attachments": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "media_type", "sha256"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^[A-Za-z0-9_\\-]+(/[A-Za-z0-9_\\-.]+)*\\.[A-Za-z0-9]+$", "maxLength": 260 },
+          "media_type": { "type": "string", "maxLength": 100 },
+          "sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+          "description": { "$ref": "common.schema.json#/$defs/short_text" }
+        }
+      }
+    }
+  }
+}

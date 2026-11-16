@@ -1,0 +1,32 @@
+{
+  "protocol": "WRP",
+  "protocol_version": "1.0",
+  "review_id": "REV-001",
+  "project_id": "PROJECT-001",
+  "reviewer": {
+    "provider": "Claude",
+    "review_type": "independent_review"
+  },
+  "findings": [
+    {
+      "finding_id": "F001",
+      "category": "formula_anomaly",
+      "severity": "high",
+      "location": {
+        "file": "schedule.xlsx",
+        "sheet": "Personschema",
+        "cell": "G24"
+      },
+      "claim": "The formula differs from comparable weekly formulas.",
+      "evidence": [
+        "The formula pattern differs from nearby comparable cells."
+      ],
+      "reasoning": "The references appear structurally inconsistent.",
+      "suggested_verification": {
+        "method": "formula_pattern_comparison"
+      },
+      "confidence": "medium",
+      "requires_human_review": false
+    }
+  ]
+}

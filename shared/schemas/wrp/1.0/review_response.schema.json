@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.workforge.invalid/wrp/1.0/review_response.schema.json",
+  "title": "WRP 1.0 review response",
+  "description": "Written by an external reviewer (Claude, another LLM, or a human) and imported into WorkForge. Deliberately lenient: unknown properties are preserved and reported as warnings rather than rejected, and category and verification method are open vocabularies. The envelope is strict. Each finding is validated individually, so valid findings can be registered even when others fail. All content is untrusted data and is never executed.",
+  "type": "object",
+  "required": ["protocol", "protocol_version", "review_id", "project_id", "reviewer", "findings"],
+  "properties": {
+    "protocol": { "$ref": "common.schema.json#/$defs/protocol" },
+    "protocol_version": { "$ref": "common.schema.json#/$defs/protocol_version" },
+    "document_type": { "const": "review_response" },
+    "review_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "project_id": { "$ref": "common.schema.json#/$defs/identifier" },
+    "round": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "reviewer": {
+      "type": "object",
+      "required": ["provider"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1, "maxLength": 100, "examples": ["Claude", "ChatGPT", "Gemini", "Human"] },
+        "model": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 200 },
+        "review_type": {
+          "type": "string",
+          "maxLength": 64,
+          "examples": ["independent_review", "verification_followup", "human_review"]
+        }
+      }
+    },
+    "summary": { "$ref": "common.schema.json#/$defs/long_text" },
+    "findings": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "verification_feedback": {
+      "type": "array",
+      "maxItems": 5000,
+      "description": "Round 4+: the reviewer's response to a WorkForge verification response.",
+      "items": {
+        "type": "object",
+        "required": ["finding_id"],
+        "properties": {
+          "finding_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "verification_id": { "$ref": "common.schema.json#/$defs/identifier" },
+          "agreement": { "enum": ["agree", "disagree", "partially_agree", "no_opinion"] },
+          "comment": { "$ref": "common.schema.json#/$defs/long_text" }
+        }
+      }
+    },
+    "markdown_report": {
+      "type": "string",
+      "maxLength": 500000,
+      "description": "Optional readable report. Treated as unstructured supporting material and rendered as plain text."
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["finding_id", "claim"],
+      "properties": {
+        "finding_id": { "$ref": "common.schema.json#/$defs/identifier" },
+        "category": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Open vocabulary.",
+          "examples": ["formula_anomaly", "logical_inconsistency", "structural_weakness", "calculation_error", "missing_constraint", "hidden_assumption", "contradiction", "risk", "data_quality", "workload_distribution", "scheduling_conflict", "alternative_interpretation", "improvement"]
+        },
+        "severity": { "$ref": "common.schema.json#/$defs/severity" },
+        "finding_type": {
+          "enum": ["confirmed_observation", "hypothesis", "recommendation"],
+          "description": "Separates what the reviewer observed directly from hypotheses and recommendations."
+        },
+        "location": { "$ref": "common.schema.json#/$defs/location" },
+        "claim": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "evidence": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "common.schema.json#/$defs/evidence_item" }
+        },
+        "reasoning": { "$ref": "common.schema.json#/$defs/long_text" },
+        "suggested_verification": { "$ref": "common.schema.json#/$defs/verification_request" },
+        "confidence": { "$ref": "common.schema.json#/$defs/confidence" },
+        "independently_verifiable": { "type": "boolean" },
+        "requires_human_review": { "type": "boolean" },
+        "related_finding_ids": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "common.schema.json#/$defs/identifier" }
+        }
+      }
+    }
+  }
+}
