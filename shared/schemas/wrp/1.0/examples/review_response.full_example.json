@@ -1,0 +1,80 @@
+{
+  "protocol": "WRP",
+  "protocol_version": "1.0",
+  "document_type": "review_response",
+  "review_id": "REV-EXAMPLE",
+  "project_id": "PROJECT-EXAMPLE",
+  "round": 2,
+  "created_at": "2026-11-16T12:00:00Z",
+  "reviewer": {
+    "provider": "Claude",
+    "model": "example-model",
+    "name": "Example reviewer",
+    "review_type": "independent_review"
+  },
+  "summary": "Three findings: one formula anomaly that WorkForge can check with a catalogued method, one hypothesis about a hidden assumption, and one recommendation.",
+  "findings": [
+    {
+      "finding_id": "F001",
+      "category": "formula_anomaly",
+      "severity": "high",
+      "finding_type": "confirmed_observation",
+      "location": {
+        "source_id": "SRC-1",
+        "file": "schedule.xlsx",
+        "sheet": "Personschema",
+        "cell": "G24"
+      },
+      "claim": "The formula in Personschema!G24 differs from the comparable weekly formulas in G4:G23.",
+      "evidence": [
+        "The formula inventory lists a different normalised pattern for G24 than for G4:G23.",
+        {
+          "description": "Formula inventory entry for the cell.",
+          "location": { "sheet": "Personschema", "cell": "G24" }
+        }
+      ],
+      "reasoning": "Cells in the same column of a weekly block normally share one pattern; a single deviating cell is a common copy-paste error.",
+      "suggested_verification": {
+        "method": "formula_pattern_comparison",
+        "parameters": { "sheet": "Personschema", "cell": "G24" },
+        "description": "Compare G24 with the contiguous formula cells in its column."
+      },
+      "confidence": "medium",
+      "independently_verifiable": true,
+      "requires_human_review": false
+    },
+    {
+      "finding_id": "F002",
+      "category": "hidden_assumption",
+      "severity": "medium",
+      "finding_type": "hypothesis",
+      "location": {
+        "sheet": "Personschema",
+        "range": "B4:B23",
+        "description": "Weekly hours column"
+      },
+      "claim": "The schedule appears to assume a 40-hour week for every employee, but no constraint states this.",
+      "evidence": ["No rule or note in the package defines the expected weekly hours."],
+      "reasoning": "If part-time contracts exist, totals compared against 40 would misclassify them.",
+      "suggested_verification": "Ask the project owner which weekly hour limits apply per contract type.",
+      "confidence": "low",
+      "independently_verifiable": false,
+      "requires_human_review": true
+    },
+    {
+      "finding_id": "F003",
+      "category": "improvement",
+      "severity": "low",
+      "finding_type": "recommendation",
+      "claim": "Add a hard rule that every shift has exactly one assigned employee.",
+      "evidence": [],
+      "reasoning": "This would let WorkForge detect unassigned or double-assigned shifts automatically.",
+      "confidence": "medium",
+      "independently_verifiable": false,
+      "requires_human_review": true,
+      "related_finding_ids": ["F002"]
+    }
+  ],
+  "verification_feedback": [],
+  "markdown_report": "# Review report\n\n## Summary\n\nThree findings (F001-F003). See the JSON response for the structured details.\n"
+}
