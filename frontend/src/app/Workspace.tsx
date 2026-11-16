@@ -5,6 +5,7 @@ import { FileExplorerPage } from '@/pages/file-explorer/FileExplorerPage';
 import { PlannedPage } from '@/pages/planned/PlannedPage';
 import { ProjectsPage } from '@/pages/projects/ProjectsPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
 
 import { getSection, type SectionId } from './sections';
 
@@ -13,6 +14,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   dashboard: DashboardPage,
   projects: ProjectsPage,
   'file-explorer': FileExplorerPage,
+  'workbook-xray': WorkbookXRayPage,
   settings: SettingsPage,
 };
 

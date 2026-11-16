@@ -11,12 +11,18 @@ const META: Record<DiagnosticLevel, { label: string; tone: BadgeTone; icon: Luci
   info: { label: 'Info', tone: 'info', icon: Info, iconClass: 'text-info' },
 };
 
-export function DiagnosticsPanel({ diagnostics }: { diagnostics: readonly Diagnostic[] }) {
+export function DiagnosticsPanel({
+  diagnostics,
+  emptyDescription = 'The inspection reported no errors, warnings or notes.',
+}: {
+  diagnostics: readonly Diagnostic[];
+  emptyDescription?: string;
+}) {
   const groups = groupDiagnostics(diagnostics);
   return (
     <Panel title="Diagnostics" subtitle={`${diagnostics.length} total`}>
       {diagnostics.length === 0 ? (
-        <EmptyState compact title="No diagnostics" description="The inspection reported no errors, warnings or notes." />
+        <EmptyState compact title="No diagnostics" description={emptyDescription} />
       ) : (
         <div className="flex flex-col gap-3">
           {DIAGNOSTIC_LEVELS.filter((lvl) => groups[lvl].length > 0).map((lvl) => {

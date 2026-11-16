@@ -111,12 +111,12 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: ScanSearch,
     engines: ['workbook_xray'],
     phase: 3,
-    implemented: false,
-    summary: 'Structural analysis of Excel workbooks.',
+    implemented: true,
+    summary: 'Static analysis of Excel workbook formulas: sheet dependencies, formula patterns, cycles and broken references.',
     planned: [
-      'Sheet structure, named ranges and table inventory',
-      'Formula inventory and dependency analysis',
-      'Detection of broken references and hard-coded constants',
+      'Sheet dependency diagram, named range validity and function usage',
+      'Formula inventory, pattern groups and inconsistency detection',
+      'Cycle and broken-reference detection; formula-level workbook comparison',
     ],
   },
   {

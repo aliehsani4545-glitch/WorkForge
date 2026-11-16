@@ -282,3 +282,208 @@ export interface InspectJobResult {
   inspection_id: string;
   file_id: string;
 }
+
+// ---------------------------------------------------------------- workbook x-ray (Phase 3)
+// Mirrored from backend/app/models/xray.py. X-Ray analyses formula text statically;
+// formulas are never evaluated.
+
+export type ReferenceKind = 'cell' | 'range' | 'whole_column' | 'whole_row' | 'named' | 'structured' | 'external' | 'error';
+
+export interface Reference {
+  raw: string;
+  kind: ReferenceKind;
+  /** Target sheet; null means the formula's own sheet. */
+  sheet?: string | null;
+  /** Normalised A1 target without $, e.g. 'B4:F4'. */
+  target?: string | null;
+  external_workbook?: string | null;
+}
+
+export interface FormulaCell {
+  sheet: string;
+  cell: string;
+  row: number;
+  column: number;
+  formula: string;
+  /** Relative (R1C1-style) form used to compare formula patterns. */
+  normalized: string;
+  references: Reference[];
+  functions: string[];
+  is_volatile: boolean;
+  has_dynamic_reference: boolean;
+  has_error_literal: boolean;
+}
+
+export interface FormulaGroup {
+  group_id: string;
+  sheet: string;
+  normalized: string;
+  example_formula: string;
+  orientation: 'row' | 'column' | 'single';
+  range: string;
+  cell_count: number;
+}
+
+export interface FormulaInconsistency {
+  sheet: string;
+  cell: string;
+  formula: string;
+  normalized: string;
+  expected_normalized: string;
+  expected_example_cell: string;
+  expected_example_formula: string;
+  direction: 'row' | 'column';
+  region: string;
+  matching_neighbors: number;
+  differing_neighbors: number;
+  finding_class: 'potential_problem';
+  explanation: string;
+}
+
+export interface SheetSummary {
+  name: string;
+  state: SheetState;
+  dimensions: string | null;
+  formula_count: number;
+  constant_cell_count: number;
+  outgoing_reference_count: number;
+  incoming_reference_count: number;
+}
+
+export interface SheetEdge {
+  source_sheet: string;
+  /** May be an external workbook label like '[1]Sheet1'. */
+  target_sheet: string;
+  reference_count: number;
+  external: boolean;
+}
+
+export interface DependencyCycle {
+  /** Qualified addresses 'Sheet!A1' forming a cycle, in order. */
+  cells: string[];
+}
+
+export type BrokenReferenceReason = 'ref_error' | 'missing_sheet' | 'undefined_name' | 'external_reference' | 'out_of_bounds';
+
+export interface BrokenReference {
+  sheet: string;
+  cell: string;
+  formula: string;
+  reason: BrokenReferenceReason;
+  detail: string;
+}
+
+export interface NamedRangeCheck {
+  name: string;
+  value: string;
+  scope: string | null;
+  valid: boolean;
+  reason?: string | null;
+  referenced_by_count: number;
+}
+
+export interface DependencyGraphSummary {
+  node_count: number;
+  edge_count: number;
+  formula_nodes: number;
+  range_nodes: number;
+  complete: boolean;
+  incompleteness_reasons: string[];
+}
+
+export interface WorkbookXRay {
+  file_name: string;
+  sha256: string;
+  sheets: SheetSummary[];
+  formula_count: number;
+  formulas: FormulaCell[];
+  formulas_truncated: boolean;
+  groups: FormulaGroup[];
+  inconsistencies: FormulaInconsistency[];
+  sheet_edges: SheetEdge[];
+  dependency_graph: DependencyGraphSummary;
+  cycles: DependencyCycle[];
+  cycles_truncated: boolean;
+  broken_references: BrokenReference[];
+  named_ranges: NamedRangeCheck[];
+  volatile_cell_count: number;
+  dynamic_reference_cells: string[];
+  function_usage: Record<string, number>;
+  diagnostics: Diagnostic[];
+  elapsed_ms: number;
+  engine_version: string;
+}
+
+export interface FormulaPatternComparison {
+  sheet: string;
+  cell: string;
+  exists: boolean;
+  formula: string | null;
+  normalized: string | null;
+  column_run: string[];
+  row_run: string[];
+  column_majority_normalized?: string | null;
+  column_majority_count: number;
+  row_majority_normalized?: string | null;
+  row_majority_count: number;
+  differs_from_column_majority?: boolean | null;
+  differs_from_row_majority?: boolean | null;
+  flagged_inconsistency?: FormulaInconsistency | null;
+  /** [{cell, formula, normalized}] neighbours used as evidence (max 20). */
+  comparable_cells: Array<Record<string, string>>;
+}
+
+export interface FormulaChange {
+  sheet: string;
+  cell: string;
+  left: string | null;
+  right: string | null;
+  pattern_changed: boolean;
+}
+
+export interface WorkbookFormulaDiff {
+  left_file: string;
+  right_file: string;
+  left_sha256: string;
+  right_sha256: string;
+  sheets_added: string[];
+  sheets_removed: string[];
+  formulas_added: number;
+  formulas_removed: number;
+  formulas_changed: number;
+  changes: FormulaChange[];
+  changes_truncated: boolean;
+  diagnostics: Diagnostic[];
+}
+
+export interface XRayRequest {
+  max_formulas?: number;
+  min_neighbors?: number;
+}
+
+/** Validation bounds from XRayRequest Field constraints. */
+export const XRAY_PARAM_BOUNDS = {
+  max_formulas: { min: 0, max: 1_000_000, default: 100_000 },
+  min_neighbors: { min: 1, max: 100, default: 2 },
+} as const;
+
+export interface XRayRecord {
+  xray_id: string;
+  file_id: string;
+  project_id: string;
+  created_at: string;
+  sha256: string;
+  parameters: Required<XRayRequest>;
+  xray: WorkbookXRay;
+}
+
+export interface XRayDiffRequest {
+  left_file_id: string;
+  right_file_id: string;
+}
+
+/** `Job.result` of a succeeded X-Ray analysis job. Shape taken from the task brief. */
+export interface XRayJobResult {
+  xray_id: string;
+  file_id: string;
+}

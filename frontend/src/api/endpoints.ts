@@ -24,6 +24,10 @@ import type {
   ProjectUpdate,
   SelftestRequest,
   SystemInfo,
+  FormulaPatternComparison,
+  XRayDiffRequest,
+  XRayRecord,
+  XRayRequest,
 } from './types';
 
 /** Calls the bridge and converts thrown errors (no bridge, IPC failure) into an ApiResult. */
@@ -64,6 +68,15 @@ export const endpoints = {
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/inspect`), body),
   getInspection: (projectId: string, fileId: string) =>
     call<InspectionRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/inspection`)),
+
+  analyzeWorkbook: (projectId: string, fileId: string, body: XRayRequest = {}) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray`), body),
+  getXRay: (projectId: string, fileId: string) =>
+    call<XRayRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray`)),
+  getFormulaPattern: (projectId: string, fileId: string, sheet: string, cell: string) =>
+    call<FormulaPatternComparison>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray/pattern`, { sheet, cell })),
+  diffWorkbooks: (projectId: string, body: XRayDiffRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/xray/diff`), body),
 
   getSettings: () => call<AppSettings>('GET', apiPath('/settings')),
   updateSettings: (body: AppSettingsUpdate) => call<AppSettings>('PATCH', apiPath('/settings'), body),

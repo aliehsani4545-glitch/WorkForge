@@ -35,9 +35,9 @@ describe('section registry', () => {
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(16);
   });
 
-  it('marks only Dashboard, Projects, File Explorer and Settings as implemented, each with a page', () => {
+  it('marks only Dashboard, Projects, File Explorer, Workbook X-Ray and Settings as implemented, each with a page', () => {
     const implemented = SECTIONS.filter((s) => s.implemented).map((s) => s.id);
-    expect(implemented).toEqual(['dashboard', 'projects', 'file-explorer', 'settings']);
+    expect(implemented).toEqual(['dashboard', 'projects', 'file-explorer', 'workbook-xray', 'settings']);
     for (const id of implemented) expect(IMPLEMENTED_PAGES[id]).toBeDefined();
   });
 
