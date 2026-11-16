@@ -56,3 +56,12 @@ Each entry records the decision, the reasoning and the alternatives rejected.
 - **Why:** TypeScript 7 (the native port) is the registry's `latest`, but the
   surrounding tooling (openapi-typescript, vitest) declares TS 5 peer ranges.
   Revisit once the ecosystem catches up.
+
+### ADR-006 amendment (status as of Phase 6)
+The backend side is in place: `shared/contracts/openapi.json` is exported, and
+`test_contract_drift.py` fails on drift. The frontend side is **not yet**
+generated. `frontend/src/api/types.ts` is hand-mirrored from the Pydantic
+models, and each frontend worker reviews it against the models. Replacing it
+with `openapi-typescript` output (`npm run gen:api-types`) is planned for
+Phase 12 stabilization. Note that the rule expression models now emit
+`-Input`/`-Output` schema pairs, which the generator must handle.

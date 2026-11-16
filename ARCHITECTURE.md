@@ -71,7 +71,7 @@ deterministic computation.
 - `app/core/`: config (`Settings`), error envelope, auth middleware, logging.
 - `app/models/`: Pydantic contracts. The OpenAPI document derived from them is
   the API source of truth and is exported to `shared/contracts/openapi.json`.
-  TypeScript types are generated from it.
+  TypeScript types are currently hand-mirrored in `frontend/src/api/types.ts`; generation is planned (see the ADR-006 amendment).
 - `app/storage/`: stdlib `sqlite3` with a `PRAGMA user_version` migration runner,
   WAL mode and foreign keys on. There is a global catalog DB, plus one
   self-contained folder per project holding its own SQLite, DuckDB and assets.
