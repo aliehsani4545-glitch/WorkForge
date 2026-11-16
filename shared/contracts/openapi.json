@@ -1920,6 +1920,27 @@
         "title": "ErrorEnvelope",
         "type": "object"
       },
+      "ExportFormat": {
+        "enum": [
+          "json",
+          "markdown",
+          "zip"
+        ],
+        "title": "ExportFormat",
+        "type": "string"
+      },
+      "ExportMode": {
+        "enum": [
+          "full_file",
+          "selected_worksheets",
+          "selected_tables",
+          "metadata_only",
+          "anonymized",
+          "findings_only"
+        ],
+        "title": "ExportMode",
+        "type": "string"
+      },
       "FileFormat": {
         "enum": [
           "xlsx",
@@ -3061,6 +3082,57 @@
         "title": "Logical",
         "type": "object"
       },
+      "MethodDescriptor": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applicable Categories",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "method_id": {
+            "title": "Method Id",
+            "type": "string"
+          },
+          "parameters_schema": {
+            "additionalProperties": true,
+            "title": "Parameters Schema",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "planned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method_id",
+          "version",
+          "title",
+          "description",
+          "parameters_schema",
+          "status"
+        ],
+        "title": "MethodDescriptor",
+        "type": "object"
+      },
       "MissingPattern": {
         "additionalProperties": false,
         "properties": {
@@ -3745,6 +3817,222 @@
           "reference_columns"
         ],
         "title": "ReferenceRule",
+        "type": "object"
+      },
+      "ReviewExportPreview": {
+        "additionalProperties": false,
+        "description": "What the export will contain, shown to the user before confirming.",
+        "properties": {
+          "estimated_size_bytes": {
+            "title": "Estimated Size Bytes",
+            "type": "integer"
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "included": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Included",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExportMode"
+          },
+          "privacy_notice": {
+            "title": "Privacy Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "included",
+          "excluded",
+          "privacy_notice",
+          "estimated_size_bytes"
+        ],
+        "title": "ReviewExportPreview",
+        "type": "object"
+      },
+      "ReviewExportRecord": {
+        "additionalProperties": false,
+        "description": "A stored export (review package or verification response) with its provenance.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document_type": {
+            "enum": [
+              "review_package",
+              "verification_response"
+            ],
+            "title": "Document Type",
+            "type": "string"
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "file_name": {
+            "description": "Name of the package in the project's exports folder",
+            "title": "File Name",
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "included": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Included",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExportMode"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "related_import_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Import Id"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source_file_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source File Ids",
+            "type": "array"
+          },
+          "source_hashes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Source Hashes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "review_id",
+          "project_id",
+          "round",
+          "created_at",
+          "mode",
+          "format",
+          "file_name",
+          "sha256",
+          "size_bytes",
+          "document_type",
+          "source_file_ids",
+          "source_hashes",
+          "included",
+          "excluded"
+        ],
+        "title": "ReviewExportRecord",
+        "type": "object"
+      },
+      "ReviewExportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "anonymize_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Anonymize Columns",
+            "type": "array"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat",
+            "default": "zip"
+          },
+          "include_sheets": {
+            "description": "selected_worksheets mode",
+            "items": {
+              "type": "string"
+            },
+            "title": "Include Sheets",
+            "type": "array"
+          },
+          "include_tables": {
+            "description": "selected_tables mode (table_id)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Include Tables",
+            "type": "array"
+          },
+          "max_rows_per_table": {
+            "default": 200,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Rows Per Table",
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExportMode"
+          },
+          "project_file_ids": {
+            "description": "Sources to describe",
+            "items": {
+              "type": "string"
+            },
+            "title": "Project File Ids",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Questions",
+            "type": "array"
+          },
+          "user_confirmed_contents": {
+            "description": "Must be true: the user has reviewed the stated export contents",
+            "title": "User Confirmed Contents",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "user_confirmed_contents"
+        ],
+        "title": "ReviewExportRequest",
         "type": "object"
       },
       "RowRule-Input": {
@@ -6867,6 +7155,269 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/reviews/exports": {
+      "get": {
+        "operationId": "list_exports_api_v1_projects__project_id__reviews_exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewExportRecord"
+                  },
+                  "title": "Response List Exports Api V1 Projects  Project Id  Reviews Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Exported review packages and verification responses, newest first",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "operationId": "start_export_api_v1_projects__project_id__reviews_exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a review package export job (requires user_confirmed_contents)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/exports/preview": {
+      "post": {
+        "operationId": "preview_export_api_v1_projects__project_id__reviews_exports_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewExportPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Preview what a review package export will contain (nothing is written)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/exports/{export_id}": {
+      "get": {
+        "operationId": "get_export_api_v1_projects__project_id__reviews_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewExportRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One exported review package or verification response",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/exports/{export_id}/content": {
+      "get": {
+        "operationId": "export_content_api_v1_projects__project_id__reviews_exports__export_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The exported file, unchanged"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Download the exported file (desktop main process only)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/rules": {
       "get": {
         "operationId": "list_rules_api_v1_projects__project_id__rules_get",
@@ -7337,6 +7888,41 @@
         "summary": "Start a formula diff job between two attached workbooks",
         "tags": [
           "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/review/methods": {
+      "get": {
+        "operationId": "list_methods_api_v1_review_methods_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MethodDescriptor"
+                  },
+                  "title": "Response List Methods Api V1 Review Methods Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Verification method catalogue offered to reviewers",
+        "tags": [
+          "reviews"
         ]
       }
     },

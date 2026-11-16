@@ -35,6 +35,13 @@ CATALOG_MIGRATIONS: list[MigrationStep] = [
     ),
 ]
 
+
+def _append_only(table: str) -> list[str]:
+    """Triggers that make ``table`` permanent: rows can be inserted, never changed or removed."""
+    return [f"""CREATE TRIGGER trg_{table}_no_{op.lower()} BEFORE {op} ON {table}
+            BEGIN SELECT RAISE(ABORT, 'append-only'); END""" for op in ("UPDATE", "DELETE")]
+
+
 PROJECT_MIGRATIONS: list[MigrationStep] = [
     # v1: audit trail.
     (
@@ -124,5 +131,93 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
             rules_errored INTEGER NOT NULL,
             record TEXT NOT NULL
         )""",
+    ),
+    # v5: WorkForge Review Protocol (Phase 6). Exported packages, imported reviews, their
+    # findings, verification records and user decisions. None of these tables references
+    # project_files (no cascade path): detaching a file never touches review history; the
+    # files used are recorded by id and sha256 in JSON columns instead.
+    # Imports, findings, verification records and decisions are permanent: SQLite triggers
+    # abort every UPDATE and DELETE, so rows must be inserted with their final values. A
+    # finding's current status is derived from its latest verification record / decision
+    # (no mutable status column anywhere).
+    (
+        """CREATE TABLE review_exports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            document_type TEXT NOT NULL CHECK (document_type IN ('review_package', 'verification_response')),
+            round INTEGER NOT NULL,
+            related_import_id TEXT,
+            created_at TEXT NOT NULL,
+            mode TEXT NOT NULL,
+            format TEXT NOT NULL CHECK (format IN ('json', 'markdown', 'zip')),
+            file_name TEXT NOT NULL UNIQUE,
+            sha256 TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            source_file_ids TEXT NOT NULL DEFAULT '[]',
+            source_hashes TEXT NOT NULL DEFAULT '{}',
+            included TEXT NOT NULL DEFAULT '[]',
+            excluded TEXT NOT NULL DEFAULT '[]'
+        )""",
+        "CREATE INDEX ix_review_exports_type ON review_exports(document_type, seq)",
+        """CREATE TABLE review_imports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            review_id TEXT NOT NULL,
+            linked_export_id TEXT,
+            round INTEGER NOT NULL,
+            reviewer_provider TEXT NOT NULL,
+            reviewer TEXT NOT NULL DEFAULT '{}',
+            protocol_version TEXT NOT NULL,
+            imported_at TEXT NOT NULL,
+            raw_sha256 TEXT NOT NULL UNIQUE,
+            raw_file_name TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('structured', 'markdown_only')),
+            finding_count INTEGER NOT NULL DEFAULT 0,
+            rejected TEXT NOT NULL DEFAULT '[]',
+            warnings TEXT NOT NULL DEFAULT '[]',
+            ignored_members TEXT NOT NULL DEFAULT '[]',
+            project_mismatch_accepted INTEGER NOT NULL DEFAULT 0 CHECK (project_mismatch_accepted IN (0, 1)),
+            has_markdown INTEGER NOT NULL DEFAULT 0 CHECK (has_markdown IN (0, 1)),
+            markdown_text TEXT
+        )""",
+        "CREATE INDEX ix_review_imports_review ON review_imports(review_id, seq)",
+        """CREATE TABLE review_findings (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            import_id TEXT NOT NULL REFERENCES review_imports(id),
+            finding_id TEXT NOT NULL,
+            raw TEXT NOT NULL,
+            normalized TEXT NOT NULL,
+            category TEXT,
+            severity TEXT,
+            reviewer_provider TEXT,
+            round INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (import_id, finding_id)
+        )""",
+        "CREATE INDEX ix_review_findings_import ON review_findings(import_id, seq)",
+        """CREATE TABLE verification_records (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            finding_key TEXT NOT NULL REFERENCES review_findings(id),
+            record TEXT NOT NULL,
+            status TEXT NOT NULL,
+            decided_by TEXT NOT NULL CHECK (decided_by IN ('system', 'user')),
+            file_hashes TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_verification_records_finding ON verification_records(finding_key, seq)",
+        """CREATE TABLE user_decisions (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            finding_key TEXT NOT NULL REFERENCES review_findings(id),
+            decision TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_user_decisions_finding ON user_decisions(finding_key, seq)",
+        *_append_only("review_imports"),
+        *_append_only("review_findings"),
+        *_append_only("verification_records"),
+        *_append_only("user_decisions"),
     ),
 ]
