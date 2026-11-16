@@ -33,6 +33,12 @@ describe('validateApiRequest', () => {
     expect(validateApiRequest('GET', p, undefined).ok).toBe(false);
   });
 
+  it('still allows export metadata routes', () => {
+    expect(validateApiRequest('GET', '/api/v1/projects/p/reviews/exports', undefined).ok).toBe(true);
+    expect(validateApiRequest('GET', '/api/v1/projects/p/reviews/exports/REV-1', undefined).ok).toBe(true);
+    expect(validateApiRequest('GET', '/api/v1/projects/p/reviews/exports/REV-1/contents', undefined).ok).toBe(true);
+  });
+
   it('rejects a disallowed query', () => {
     expect(validateApiRequest('GET', '/api/v1/projects?a=<script>', undefined).ok).toBe(false);
   });
@@ -43,6 +49,9 @@ describe('validateApiRequest', () => {
     ['POST', '/api/v1/system/shutdown/'],
     ['POST', '/api/v1/files/grants'],
     ['POST', '/api/v1/files/grants/'],
+    ['GET', '/api/v1/projects/prj_0123456789abcdef/reviews/exports/REV-20261116-abcd1234/content'],
+    ['GET', '/api/v1/projects/prj_0123456789abcdef/reviews/exports/REV-20261116-abcd1234/content/'],
+    ['GET', '/api/v1/projects/x/reviews/exports/y/content?download=1'],
   ])('blocks main-only route %s %s', (m, p) => {
     const r = validateApiRequest(m, p, m === 'POST' ? {} : undefined);
     expect(r.ok).toBe(false);

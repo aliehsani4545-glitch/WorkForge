@@ -172,6 +172,31 @@ export class BackendManager extends EventEmitter {
     }
   }
 
+  /** Authenticated binary GET (main process only), capped at maxBytes. */
+  async download(apiPath: string, maxBytes = 512 * 1024 * 1024): Promise<{ ok: true; bytes: Buffer; fileName: string | null } | { ok: false; status: number; error: { code: string; message: string } }> {
+    if (this.port === null) {
+      return { ok: false, status: 503, error: { code: 'backend_unavailable', message: `Backend is ${this.status.state}` } };
+    }
+    try {
+      const res = await fetch(`http://127.0.0.1:${this.port}${apiPath}`, {
+        headers: { Authorization: `Bearer ${this.token}` },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!res.ok) {
+        let err = { code: 'http_error', message: `HTTP ${res.status}` };
+        try { err = (JSON.parse(buf.toString('utf8')) as { error: typeof err }).error ?? err; } catch { /* not JSON */ }
+        return { ok: false, status: res.status, error: err };
+      }
+      if (buf.byteLength > maxBytes) return { ok: false, status: 413, error: { code: 'download_too_large', message: 'Download exceeds limit' } };
+      const cd = res.headers.get('content-disposition') ?? '';
+      const m = /filename="?([^";]+)"?/i.exec(cd);
+      return { ok: true, bytes: buf, fileName: m ? m[1] : null };
+    } catch (e) {
+      return { ok: false, status: 0, error: { code: 'network_error', message: (e as Error).message } };
+    }
+  }
+
   async stop(): Promise<void> {
     const proc = this.proc;
     if (!proc) return;

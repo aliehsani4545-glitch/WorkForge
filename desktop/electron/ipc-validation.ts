@@ -16,10 +16,17 @@ const QUERY_RE = /^[A-Za-z0-9_\-.~%=&+,:]*$/;
  * shutdown controls the process lifecycle, and grants turn a raw path into
  * file access, so they must only come from a native dialog in main.
  */
-const MAIN_ONLY: ReadonlyArray<{ method: HttpMethod | '*'; path: string }> = [
-  { method: '*', path: '/api/v1/system/shutdown' },
-  { method: 'POST', path: '/api/v1/files/grants' },
+const MAIN_ONLY: ReadonlyArray<{ method: HttpMethod | '*'; pattern: RegExp }> = [
+  { method: '*', pattern: /^\/api\/v1\/system\/shutdown$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/files\/grants$/ },
+  // Raw export bytes are written to disk by main after a native Save dialog.
+  { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/reviews\/exports\/[^/]+\/content$/ },
 ];
+
+export function isMainOnlyRoute(method: string, pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '');
+  return MAIN_ONLY.some((r) => (r.method === '*' || r.method === method) && r.pattern.test(normalized));
+}
 
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
@@ -41,12 +48,7 @@ export function validateApiRequest(method: unknown, fullPath: unknown, body: unk
   if (pathname.split('/').some((seg) => seg === '..' || seg === '.')) return { ok: false, reason: 'path traversal' };
   if (pathname.includes('//')) return { ok: false, reason: 'path not allowed' };
   if (!QUERY_RE.test(query)) return { ok: false, reason: 'query not allowed' };
-  const normalized = pathname.replace(/\/+$/, '');
-  for (const rule of MAIN_ONLY) {
-    if (normalized === rule.path && (rule.method === '*' || rule.method === method)) {
-      return { ok: false, reason: 'route reserved for main process' };
-    }
-  }
+  if (isMainOnlyRoute(method, pathname)) return { ok: false, reason: 'route reserved for main process' };
   if (body !== undefined) {
     if (method === 'GET' || method === 'DELETE') return { ok: false, reason: 'body not allowed for method' };
     let size: number;
