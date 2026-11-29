@@ -22,6 +22,7 @@ from app.storage.layout import DataLayout
 from app.storage.project_files import ProjectFileService
 from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
+from app.storage.review_loop import ReviewLoopService
 from app.storage.reviews_store import ReviewService
 from app.storage.rules_store import RuleService
 from app.storage.settings_store import SettingsService
@@ -46,6 +47,7 @@ class Services:
     quality: QualityService
     rules: RuleService
     reviews: ReviewService
+    review_loop: ReviewLoopService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -60,6 +62,7 @@ def build_services(settings: Settings) -> Services:
     projects = ProjectService(catalog, project_dbs, audit)
     grants = GrantService(catalog, app_settings)
     jobs = JobManager()
+    reviews = ReviewService(layout, project_dbs, projects, grants, audit, jobs, app_version=settings.version)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
@@ -69,8 +72,9 @@ def build_services(settings: Settings) -> Services:
         xray=XRayService(project_dbs, projects, grants, audit, jobs),
         quality=QualityService(project_dbs, projects, grants, audit, jobs),
         rules=RuleService(project_dbs, projects, grants, audit, jobs),
-        reviews=ReviewService(layout, project_dbs, projects, grants, audit, jobs,
-                              app_version=settings.version),
+        reviews=reviews,
+        review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
+                                      app_version=settings.version),
     )
 
 

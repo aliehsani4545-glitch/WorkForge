@@ -1920,6 +1920,41 @@
         "title": "ErrorEnvelope",
         "type": "object"
       },
+      "EvidenceItem": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "values": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "EvidenceItem",
+        "type": "object"
+      },
       "ExportFormat": {
         "enum": [
           "json",
@@ -2094,6 +2129,224 @@
           "elapsed_ms"
         ],
         "title": "FileInspection",
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "claim": {
+            "description": "Verbatim",
+            "title": "Claim",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "current_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "evidence": {
+            "items": {},
+            "title": "Evidence",
+            "type": "array"
+          },
+          "finding_id": {
+            "description": "Reviewer's original ID, unchanged",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "finding_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Type"
+          },
+          "id": {
+            "description": "Internal key 'fnd_<hex>' for (import_id, finding_id)",
+            "title": "Id",
+            "type": "string"
+          },
+          "import_id": {
+            "title": "Import Id",
+            "type": "string"
+          },
+          "independently_verifiable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independently Verifiable"
+          },
+          "latest_verification_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Verification Id"
+          },
+          "location": {
+            "additionalProperties": true,
+            "title": "Location",
+            "type": "object"
+          },
+          "origin": {
+            "enum": [
+              "external",
+              "internal"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "description": "The finding exactly as imported",
+            "title": "Raw",
+            "type": "object"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
+          },
+          "requires_human_review": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requires Human Review"
+          },
+          "reviewer_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Provider"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "suggested_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Method"
+          },
+          "suggested_parameters": {
+            "additionalProperties": true,
+            "title": "Suggested Parameters",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "import_id",
+          "finding_id",
+          "origin",
+          "reviewer_provider",
+          "round",
+          "category",
+          "severity",
+          "finding_type",
+          "confidence",
+          "claim",
+          "raw",
+          "current_status"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "description": "Oldest first",
+            "items": {
+              "$ref": "#/components/schemas/UserDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "finding": {
+            "$ref": "#/components/schemas/Finding"
+          },
+          "verifications": {
+            "description": "Oldest first",
+            "items": {
+              "$ref": "#/components/schemas/VerificationRecord"
+            },
+            "title": "Verifications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "finding",
+          "verifications",
+          "decisions"
+        ],
+        "title": "FindingDetail",
         "type": "object"
       },
       "FormulaCell": {
@@ -2752,6 +3005,77 @@
           "inspection"
         ],
         "title": "InspectionRecord",
+        "type": "object"
+      },
+      "InternalFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {},
+            "title": "Evidence",
+            "type": "array"
+          },
+          "finding_class": {
+            "title": "Finding Class",
+            "type": "string"
+          },
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "location": {
+            "additionalProperties": true,
+            "title": "Location",
+            "type": "object"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "required": [
+          "finding_id",
+          "engine",
+          "category",
+          "severity",
+          "finding_class",
+          "claim"
+        ],
+        "title": "InternalFinding",
         "type": "object"
       },
       "Job": {
@@ -3819,6 +4143,40 @@
         "title": "ReferenceRule",
         "type": "object"
       },
+      "RejectedFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "finding_id",
+          "errors"
+        ],
+        "title": "RejectedFinding",
+        "type": "object"
+      },
       "ReviewExportPreview": {
         "additionalProperties": false,
         "description": "What the export will contain, shown to the user before confirming.",
@@ -4033,6 +4391,366 @@
           "user_confirmed_contents"
         ],
         "title": "ReviewExportRequest",
+        "type": "object"
+      },
+      "ReviewHistoryEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "export",
+              "import",
+              "verification",
+              "decision",
+              "verification_response"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "round",
+          "created_at"
+        ],
+        "title": "ReviewHistoryEvent",
+        "type": "object"
+      },
+      "ReviewImport": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_count": {
+            "title": "Finding Count",
+            "type": "integer"
+          },
+          "has_markdown_report": {
+            "default": false,
+            "title": "Has Markdown Report",
+            "type": "boolean"
+          },
+          "import_id": {
+            "description": "'imp_<hex>'",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "imported_at": {
+            "format": "date-time",
+            "title": "Imported At",
+            "type": "string"
+          },
+          "linked_export": {
+            "description": "review_id matches a package exported from this project",
+            "title": "Linked Export",
+            "type": "boolean"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_mismatch_accepted": {
+            "default": false,
+            "title": "Project Mismatch Accepted",
+            "type": "boolean"
+          },
+          "protocol_version": {
+            "title": "Protocol Version",
+            "type": "string"
+          },
+          "raw_file_name": {
+            "title": "Raw File Name",
+            "type": "string"
+          },
+          "raw_sha256": {
+            "title": "Raw Sha256",
+            "type": "string"
+          },
+          "rejected_findings": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedFinding"
+            },
+            "title": "Rejected Findings",
+            "type": "array"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "additionalProperties": true,
+            "title": "Reviewer",
+            "type": "object"
+          },
+          "reviewer_provider": {
+            "title": "Reviewer Provider",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "import_id",
+          "project_id",
+          "review_id",
+          "linked_export",
+          "reviewer_provider",
+          "reviewer",
+          "round",
+          "protocol_version",
+          "imported_at",
+          "raw_sha256",
+          "raw_file_name",
+          "finding_count",
+          "rejected_findings",
+          "warnings"
+        ],
+        "title": "ReviewImport",
+        "type": "object"
+      },
+      "ReviewImportDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_count": {
+            "title": "Finding Count",
+            "type": "integer"
+          },
+          "has_markdown_report": {
+            "default": false,
+            "title": "Has Markdown Report",
+            "type": "boolean"
+          },
+          "ignored_members": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Ignored Members",
+            "type": "array"
+          },
+          "import_id": {
+            "description": "'imp_<hex>'",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "imported_at": {
+            "format": "date-time",
+            "title": "Imported At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structured",
+              "markdown_only"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_export": {
+            "description": "review_id matches a package exported from this project",
+            "title": "Linked Export",
+            "type": "boolean"
+          },
+          "linked_export_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Export Id"
+          },
+          "markdown_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reviewer's markdown report, verbatim (plain text)",
+            "title": "Markdown Text"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_mismatch_accepted": {
+            "default": false,
+            "title": "Project Mismatch Accepted",
+            "type": "boolean"
+          },
+          "protocol_version": {
+            "title": "Protocol Version",
+            "type": "string"
+          },
+          "raw_file_name": {
+            "title": "Raw File Name",
+            "type": "string"
+          },
+          "raw_sha256": {
+            "title": "Raw Sha256",
+            "type": "string"
+          },
+          "rejected_findings": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedFinding"
+            },
+            "title": "Rejected Findings",
+            "type": "array"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "additionalProperties": true,
+            "title": "Reviewer",
+            "type": "object"
+          },
+          "reviewer_provider": {
+            "title": "Reviewer Provider",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "import_id",
+          "project_id",
+          "review_id",
+          "linked_export",
+          "reviewer_provider",
+          "reviewer",
+          "round",
+          "protocol_version",
+          "imported_at",
+          "raw_sha256",
+          "raw_file_name",
+          "finding_count",
+          "rejected_findings",
+          "warnings",
+          "kind"
+        ],
+        "title": "ReviewImportDetail",
+        "type": "object"
+      },
+      "ReviewImportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_project_mismatch": {
+            "default": false,
+            "description": "Import even though the document names another project and is not linked",
+            "title": "Accept Project Mismatch",
+            "type": "boolean"
+          },
+          "attach_to_review_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown-only files: review_id of an earlier import or id of an export in this project",
+            "title": "Attach To Review Id"
+          },
+          "grant_id": {
+            "description": "Grant of the reviewer's response file (.json, .zip or .md)",
+            "title": "Grant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grant_id"
+        ],
+        "title": "ReviewImportRequest",
+        "type": "object"
+      },
+      "ReviewRawContent": {
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The original file as UTF-8 text; null for ZIP archives",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "media_type",
+          "text",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "ReviewRawContent",
         "type": "object"
       },
       "RowRule-Input": {
@@ -5371,6 +6089,311 @@
           "columns"
         ],
         "title": "UniqueRule",
+        "type": "object"
+      },
+      "UserDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "accept",
+              "reject",
+              "defer",
+              "assign_method",
+              "override_status",
+              "note"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "finding_key": {
+            "title": "Finding Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "decision_id",
+          "finding_key",
+          "decision",
+          "created_at"
+        ],
+        "title": "UserDecision",
+        "type": "object"
+      },
+      "UserDecisionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "accept",
+              "reject",
+              "defer",
+              "assign_method",
+              "override_status",
+              "note"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "UserDecisionCreate",
+        "type": "object"
+      },
+      "VerificationRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "additional_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Additional Requirements",
+            "type": "array"
+          },
+          "calculation_details": {
+            "additionalProperties": true,
+            "title": "Calculation Details",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteria"
+          },
+          "data_references": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Data References",
+            "type": "array"
+          },
+          "decided_by": {
+            "enum": [
+              "system",
+              "user"
+            ],
+            "title": "Decided By",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "finding_key": {
+            "description": "Finding.id",
+            "title": "Finding Key",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Id"
+          },
+          "method_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Version"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "status_reason": {
+            "title": "Status Reason",
+            "type": "string"
+          },
+          "tested_proposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tested Proposition"
+          },
+          "verification_id": {
+            "description": "'ver_<hex>'",
+            "title": "Verification Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verification_id",
+          "finding_key",
+          "finding_id",
+          "method_id",
+          "method_version",
+          "tested_proposition",
+          "status",
+          "status_reason",
+          "decided_by",
+          "created_at"
+        ],
+        "title": "VerificationRecord",
+        "type": "object"
+      },
+      "VerificationResponseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_keys": {
+            "description": "Findings to include; empty = every finding of the import with at least one verification",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50000,
+            "title": "Finding Keys",
+            "type": "array"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat",
+            "default": "zip"
+          }
+        },
+        "title": "VerificationResponseRequest",
+        "type": "object"
+      },
+      "VerificationStatus": {
+        "enum": [
+          "CONFIRMED",
+          "CONTRADICTED",
+          "PARTIALLY_CONFIRMED",
+          "NOT_VERIFIABLE",
+          "REQUIRES_HUMAN_REVIEW",
+          "PENDING"
+        ],
+        "title": "VerificationStatus",
+        "type": "string"
+      },
+      "VerifyAllRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "only_pending": {
+            "default": true,
+            "title": "Only Pending",
+            "type": "boolean"
+          }
+        },
+        "title": "VerifyAllRequest",
+        "type": "object"
+      },
+      "VerifyRequest": {
+        "additionalProperties": false,
+        "description": "Run (or re-run) verification. Method and parameters override the reviewer's hint.",
+        "properties": {
+          "method_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Id"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
+          }
+        },
+        "title": "VerifyRequest",
         "type": "object"
       },
       "Violation": {
@@ -7413,6 +8436,756 @@
           }
         },
         "summary": "Download the exported file (desktop main process only)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings": {
+      "get": {
+        "operationId": "list_findings_api_v1_projects__project_id__reviews_findings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VerificationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "in": "query",
+            "name": "round",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Round"
+            }
+          },
+          {
+            "in": "query",
+            "name": "import_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Finding"
+                  },
+                  "title": "Response List Findings Api V1 Projects  Project Id  Reviews Findings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Imported findings with their current (derived) status",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}": {
+      "get": {
+        "operationId": "get_finding_api_v1_projects__project_id__reviews_findings__finding_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_key",
+            "required": true,
+            "schema": {
+              "title": "Finding Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One finding with its verification history and user decisions (oldest first)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/decisions": {
+      "post": {
+        "operationId": "create_decision_api_v1_projects__project_id__reviews_findings__finding_key__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_key",
+            "required": true,
+            "schema": {
+              "title": "Finding Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDecisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Record a user decision on a finding (never changes rules, files or models)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/verify": {
+      "post": {
+        "description": "A method or parameters given here are first recorded as an ``assign_method`` decision. Later\nverifications without an explicit method reuse the latest assignment; otherwise the reviewer's\nsuggestion (only catalogued methods) applies.",
+        "operationId": "verify_finding_api_v1_projects__project_id__reviews_findings__finding_key__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_key",
+            "required": true,
+            "schema": {
+              "title": "Finding Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VerifyRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job verifying one finding with WorkForge's deterministic methods",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/history": {
+      "get": {
+        "operationId": "review_history_api_v1_projects__project_id__reviews_history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewHistoryEvent"
+                  },
+                  "title": "Response Review History Api V1 Projects  Project Id  Reviews History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Chronological review timeline: exports, imports, verifications, decisions, responses",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/imports": {
+      "get": {
+        "operationId": "list_imports_api_v1_projects__project_id__reviews_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewImport"
+                  },
+                  "title": "Response List Imports Api V1 Projects  Project Id  Reviews Imports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Imported reviews, newest first",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "operationId": "import_review_api_v1_projects__project_id__reviews_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewImportDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Import a reviewer's response file (.json, .zip or .md); nothing is verified on import",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/imports/{import_id}": {
+      "get": {
+        "operationId": "get_import_api_v1_projects__project_id__reviews_imports__import_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewImportDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One imported review with its markdown report (plain text, verbatim)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/imports/{import_id}/raw": {
+      "get": {
+        "operationId": "get_import_raw_api_v1_projects__project_id__reviews_imports__import_id__raw_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewRawContent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "The original imported file exactly as received (text for JSON/Markdown, null for ZIP)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/imports/{import_id}/verification-response": {
+      "post": {
+        "description": "Writes ``VRS-<YYYYMMDD>-<8 hex>.<ext>`` into the project's exports folder and records it as a\n``verification_response`` export (download it through the export content route). The document\nholds the latest verification record of each selected finding, with round = import round + 1.\nThe export record's ``mode`` is always ``findings_only``; it carries no meaning for verification\nresponses.",
+        "operationId": "export_verification_response_api_v1_projects__project_id__reviews_imports__import_id__verification_response_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VerificationResponseRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job exporting WorkForge's verification response for an import",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/imports/{import_id}/verify-all": {
+      "post": {
+        "operationId": "verify_all_api_v1_projects__project_id__reviews_imports__import_id__verify_all_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VerifyAllRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job verifying the findings of an import (only PENDING ones by default)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/internal-findings": {
+      "get": {
+        "operationId": "internal_findings_api_v1_projects__project_id__reviews_internal_findings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InternalFinding"
+                  },
+                  "title": "Response Internal Findings Api V1 Projects  Project Id  Reviews Internal Findings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "WorkForge's own current findings for the inspected project files (not stored)",
         "tags": [
           "reviews"
         ]

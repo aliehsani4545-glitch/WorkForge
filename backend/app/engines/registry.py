@@ -67,9 +67,18 @@ ENGINES: list[EngineInfo] = [
                description="File-based exchange of review packages with external reviewers.",
                capabilities=["method_catalogue", "export_preview", "review_package_export", "export_modes",
                              "export_json", "export_markdown", "export_zip", "anonymized_export",
-                             "export_history", "export_download", "review_rounds"]),
-    EngineInfo(id="cross_validation", number=14, name="Cross-Validation Engine", phase=6, status=_P,
-               description="Deterministic verification of external reviewer claims."),
+                             "export_history", "export_download", "review_rounds", "review_import",
+                             "zip_review_import", "markdown_review_import", "import_validation",
+                             "project_mismatch_check", "findings", "verification_jobs", "user_decisions",
+                             "status_override", "verification_response_export", "review_history",
+                             "internal_findings"]),
+    EngineInfo(id="cross_validation", number=14, name="Cross-Validation Engine", phase=6,
+               status=EngineStatus.available,
+               description="Deterministic verification of external reviewer claims.",
+               capabilities=["formula_pattern_comparison", "workload_distribution", "interval_overlap",
+                             "duplicate_records", "missing_values", "outlier_presence", "rule_check",
+                             "cell_value_check", "method_selection", "parameter_validation",
+                             "append_only_verification_records", "source_hash_tracking"]),
 ]
 
 

@@ -1,5 +1,10 @@
-"""WorkForge Review Protocol endpoints (export side): method catalogue, export preview,
-export jobs, export history and package download.
+"""WorkForge Review Protocol endpoints: method catalogue, export preview, export jobs,
+export history and package download (export side); review import, findings,
+verification jobs, user decisions, verification-response export, review history
+and WorkForge's internal findings (import side, :mod:`app.storage.review_loop`).
+
+Imported review content is untrusted data. Import never verifies; verification
+and decisions never change project rules, files or models.
 
 WorkForge never sends anything to an AI service: the package is a file the user
 hands to a reviewer manually. Preview and export derive their contents from the
@@ -12,11 +17,31 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.services import Services, get_services
 from app.models.common import Job
-from app.models.reviews import MethodDescriptor, ReviewExportPreview, ReviewExportRequest
+from app.models.reviews import (
+    Finding,
+    MethodDescriptor,
+    ReviewExportPreview,
+    ReviewExportRequest,
+    ReviewImport,
+    UserDecision,
+    UserDecisionCreate,
+    VerificationStatus,
+    VerifyRequest,
+)
+from app.storage.review_loop import (
+    FindingDetail,
+    InternalFinding,
+    ReviewHistoryEvent,
+    ReviewImportDetail,
+    ReviewImportRequest,
+    ReviewRawContent,
+    VerificationResponseRequest,
+    VerifyAllRequest,
+)
 from app.storage.reviews_store import ReviewExportRecord
 
 router = APIRouter(tags=["reviews"])
@@ -67,3 +92,98 @@ def export_content(project_id: str, export_id: str, svc: Svc) -> Response:
     return Response(content=data, media_type=media_type,
                     headers={"Content-Disposition": f'attachment; filename="{file_name}"',
                              "X-Content-Type-Options": "nosniff"})
+
+
+# ---------------------------------------------------------------- import
+@router.post("/projects/{project_id}/reviews/imports", response_model=ReviewImportDetail,
+             status_code=status.HTTP_201_CREATED,
+             summary="Import a reviewer's response file (.json, .zip or .md); nothing is verified on import")
+def import_review(project_id: str, body: ReviewImportRequest, svc: Svc) -> ReviewImportDetail:
+    return svc.review_loop.import_review(project_id, body)
+
+
+@router.get("/projects/{project_id}/reviews/imports", response_model=list[ReviewImport],
+            summary="Imported reviews, newest first")
+def list_imports(project_id: str, svc: Svc) -> list[ReviewImport]:
+    return svc.review_loop.list_imports(project_id)
+
+
+@router.get("/projects/{project_id}/reviews/imports/{import_id}", response_model=ReviewImportDetail,
+            summary="One imported review with its markdown report (plain text, verbatim)")
+def get_import(project_id: str, import_id: str, svc: Svc) -> ReviewImportDetail:
+    return svc.review_loop.get_import(project_id, import_id)
+
+
+@router.get("/projects/{project_id}/reviews/imports/{import_id}/raw", response_model=ReviewRawContent,
+            summary="The original imported file exactly as received (text for JSON/Markdown, null for ZIP)")
+def get_import_raw(project_id: str, import_id: str, svc: Svc) -> ReviewRawContent:
+    return svc.review_loop.import_raw(project_id, import_id)
+
+
+@router.post("/projects/{project_id}/reviews/imports/{import_id}/verify-all", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a job verifying the findings of an import (only PENDING ones by default)")
+def verify_all(project_id: str, import_id: str, svc: Svc, body: VerifyAllRequest | None = None) -> Job:
+    return svc.review_loop.start_verify_all(project_id, import_id, body or VerifyAllRequest())
+
+
+@router.post("/projects/{project_id}/reviews/imports/{import_id}/verification-response", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a job exporting WorkForge's verification response for an import")
+def export_verification_response(project_id: str, import_id: str, svc: Svc,
+                                 body: VerificationResponseRequest | None = None) -> Job:
+    """Writes ``VRS-<YYYYMMDD>-<8 hex>.<ext>`` into the project's exports folder and records it as a
+    ``verification_response`` export (download it through the export content route). The document
+    holds the latest verification record of each selected finding, with round = import round + 1.
+    The export record's ``mode`` is always ``findings_only``; it carries no meaning for verification
+    responses."""
+    return svc.review_loop.start_verification_response(project_id, import_id,
+                                                       body or VerificationResponseRequest())
+
+
+# ---------------------------------------------------------------- findings
+@router.get("/projects/{project_id}/reviews/findings", response_model=list[Finding],
+            summary="Imported findings with their current (derived) status")
+def list_findings(project_id: str, svc: Svc,
+                  status_: Annotated[VerificationStatus | None, Query(alias="status")] = None,
+                  severity: str | None = None, category: str | None = None, provider: str | None = None,
+                  round_: Annotated[int | None, Query(alias="round")] = None,
+                  import_id: str | None = None) -> list[Finding]:
+    return svc.review_loop.list_findings(project_id, status=status_, severity=severity, category=category,
+                                         provider=provider, round=round_, import_id=import_id)
+
+
+@router.get("/projects/{project_id}/reviews/findings/{finding_key}", response_model=FindingDetail,
+            summary="One finding with its verification history and user decisions (oldest first)")
+def get_finding(project_id: str, finding_key: str, svc: Svc) -> FindingDetail:
+    return svc.review_loop.get_finding(project_id, finding_key)
+
+
+@router.post("/projects/{project_id}/reviews/findings/{finding_key}/verify", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a job verifying one finding with WorkForge's deterministic methods")
+def verify_finding(project_id: str, finding_key: str, svc: Svc, body: VerifyRequest | None = None) -> Job:
+    """A method or parameters given here are first recorded as an ``assign_method`` decision. Later
+    verifications without an explicit method reuse the latest assignment; otherwise the reviewer's
+    suggestion (only catalogued methods) applies."""
+    return svc.review_loop.start_verify(project_id, finding_key, body or VerifyRequest())
+
+
+@router.post("/projects/{project_id}/reviews/findings/{finding_key}/decisions", response_model=UserDecision,
+             status_code=status.HTTP_201_CREATED,
+             summary="Record a user decision on a finding (never changes rules, files or models)")
+def create_decision(project_id: str, finding_key: str, body: UserDecisionCreate, svc: Svc) -> UserDecision:
+    return svc.review_loop.create_decision(project_id, finding_key, body)
+
+
+# ---------------------------------------------------------------- history / internal findings
+@router.get("/projects/{project_id}/reviews/history", response_model=list[ReviewHistoryEvent],
+            summary="Chronological review timeline: exports, imports, verifications, decisions, responses")
+def review_history(project_id: str, svc: Svc) -> list[ReviewHistoryEvent]:
+    return svc.review_loop.history(project_id)
+
+
+@router.get("/projects/{project_id}/reviews/internal-findings", response_model=list[InternalFinding],
+            summary="WorkForge's own current findings for the inspected project files (not stored)")
+def internal_findings(project_id: str, svc: Svc) -> list[InternalFinding]:
+    return svc.review_loop.internal_findings(project_id)
