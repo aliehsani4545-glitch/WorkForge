@@ -8,17 +8,19 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 |---|---|---|
 | 0 | Foundation: Electron, React, Vite, FastAPI, secure IPC, backend lifecycle, tests | ✅ |
 | 1 | Core: projects, storage, logging, errors, jobs, module registry, settings, backup foundation | ✅ (restore: ⏳) |
-| 2 | File Intelligence | 🔄 engine ✅, API + UI in progress |
-| 3 | Workbook X-Ray | 🔄 engine in progress |
-| 4 | Data Intelligence | ⏳ |
-| 5 | Rule Engine | ⏳ |
-| 6 | Review Protocol (WRP) + Cross-Validation + Review Center (**priority**) | ⏳ |
+| 2 | File Intelligence | ✅ engine, API, UI, e2e |
+| 3 | Workbook X-Ray | ✅ engine, API, UI |
+| 4 | Data Intelligence | ✅ engine, API, Data Studio UI |
+| 5 | Rule Engine | ✅ engine, API, Rule Builder UI |
+| 6 | Review Protocol (WRP) + Cross-Validation + Review Center | ✅ export, import, findings, verification, decisions, verification response, history |
 | 7 | Statistics + Graph Intelligence | ⏳ |
 | 8 | Simulation Lab | ⏳ |
-| 9 | Optimization Engine | ⏳ |
-| 10 | Scheduling + Comparison | ⏳ |
+| 9 | Optimization Engine (generic) | ⏳ (CP-SAT is in use inside Scheduling) |
+| 10 | Scheduling | ✅ engine, API, Scheduling Lab UI · Comparison Studio ⏳ |
 | 11 | Model Studio + Report Studio | ⏳ |
 | 12 | Stabilization, packaging, installer, code signing | ⏳ |
+
+See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for the verified state as of 2026-11-29.
 
 ## Task board
 
@@ -40,13 +42,22 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | P2-03 | File Explorer UI | worker | 🔄 |
 | P3-01 | Workbook X-Ray engine | worker | 🔄 |
 | P6-00 | WRP 1.0 schemas + review data contracts | lead | ✅ |
+| P2-02/03, P3-01 | Project files API, File Explorer UI, X-Ray engine | worker | ✅ |
+| P6-01 | WRP import, findings, verification jobs, decisions, verification response, history (backend) | lead | ✅ |
+| P10-01 | Scheduling engine: CP-SAT, hard rules, fairness, infeasibility core, validation, scenarios, resilience | lead | ✅ |
+| P10-02 | Scheduling API + storage (models, append-only runs) | lead | ✅ |
+| P10-03 | Scheduling Lab UI | lead | ✅ |
+| P10-04 | Import scheduling model from attached XLSX/CSV; export schedule to new XLSX | — | ⏳ |
+| P10-05 | Scheduling runs in WRP packages; verify reviewer-proposed schedules | — | ⏳ |
+| P10-06 | Scheduling Lab e2e test (example → pre-check → solve → results) | lead | ✅ |
 
 ## Known risks
 - ⚠️ Windows Smart App Control blocks new native wheels (ADR-004). Distribution needs code signing.
 - Excel formula values are never recalculated by openpyxl. The UI must state this honestly (Phase 2/3).
+- OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008). Re-check on upgrade.
 
 ## Next action
-Integrate P2-02/P2-03/P3-01; then X-Ray API + UI, then Phase 4.
+P10-04 (import a scheduling model from attached files), then P10-05 (scheduling in the review loop).
 
 ## Known risks (added)
 - Backup restore not implemented yet.

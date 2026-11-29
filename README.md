@@ -39,4 +39,5 @@ See [TESTING.md](TESTING.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md): processes, security model, storage
 - [docs/decisions.md](docs/decisions.md): architecture decision record
 - [ROADMAP.md](ROADMAP.md): phases and task board
+- [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md): verified project state and next priorities
 - [CHANGELOG.md](CHANGELOG.md)

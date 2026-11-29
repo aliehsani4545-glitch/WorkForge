@@ -10,3 +10,9 @@
 
 Rules: a test is reported as passing only after it has been executed. Never
 hide a failing test. Every fixed defect gets a regression test.
+
+## Known timing-sensitive tests
+- `backend/tests/engines/review_protocol/test_importer.py::test_large_document_parses_quickly`
+  has a 5 s wall-clock bound and can fail under heavy machine load; it passes in isolation.
+- Scheduling tests use short solver time limits; status assertions accept `optimal` or `feasible`,
+  never assume optimality, and check hard rules through the independent validator.

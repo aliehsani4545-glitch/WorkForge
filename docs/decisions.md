@@ -65,3 +65,19 @@ models, and each frontend worker reviews it against the models. Replacing it
 with `openapi-typescript` output (`npm run gen:api-types`) is planned for
 Phase 12 stabilization. Note that the rule expression models now emit
 `-Input`/`-Output` schema pairs, which the generator must handle.
+
+## ADR-008: Scheduling on CP-SAT with honest status, determinism and an abs workaround
+- **Decision:** Scheduling uses OR-Tools CP-SAT (already pinned, ADR-004) in-process inside a job.
+  One worker, a fixed seed and `max_deterministic_time` make time-limited runs reproducible on the
+  same build; a wall-clock limit of 3x is only a safety net. Status maps directly from the solver,
+  and a time-limited result is never called optimal.
+- **Fairness:** the solver targets the *required* workload (minimum staffing) shared by
+  FTE x available days; reported metrics share the load *actually assigned*. Tying the target to
+  the variable total is exact but made CP-SAT unable to find a first solution in 10 s on the
+  20-person example. The overstaffing penalty keeps both close.
+- **Workaround:** OR-Tools 9.12 `add_abs_equality(target, expr)` with a compound expression that
+  has a constant offset produced a `lin_max` whose negated branch kept the original offset
+  (observed in the model proto), making feasible models infeasible. Balance terms use an explicit
+  integer difference variable; `test_tag_balance_regression_ortools_abs_offset` guards it.
+- **Rejected:** PuLP/HiGHS MIP (an extra dependency for no gain here); weakening hard rules to
+  obtain a result (forbidden; infeasibility is explained instead).
