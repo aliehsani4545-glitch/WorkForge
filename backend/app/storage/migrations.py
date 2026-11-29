@@ -220,4 +220,27 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         *_append_only("verification_records"),
         *_append_only("user_decisions"),
     ),
+    # v6: scheduling models (editable user configuration) and schedule runs (append-only results).
+    (
+        """CREATE TABLE schedule_models (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        """CREATE TABLE schedule_runs (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            problem_name TEXT NOT NULL,
+            problem_fingerprint TEXT NOT NULL,
+            status TEXT NOT NULL,
+            scenario_count INTEGER NOT NULL,
+            max_abs_deviation REAL,
+            record TEXT NOT NULL
+        )""",
+        *_append_only("schedule_runs"),
+    ),
 ]

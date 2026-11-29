@@ -1,6 +1,60 @@
 {
   "components": {
     "schemas": {
+      "AbsenceChange": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "from_day": {
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "From Day",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "absence",
+            "default": "absence",
+            "title": "Kind",
+            "type": "string"
+          },
+          "to_day": {
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "To Day",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id",
+          "from_day",
+          "to_day"
+        ],
+        "title": "AbsenceChange",
+        "type": "object"
+      },
+      "AddEmployeeChange": {
+        "additionalProperties": false,
+        "properties": {
+          "employee": {
+            "$ref": "#/components/schemas/Employee"
+          },
+          "kind": {
+            "const": "add_employee",
+            "default": "add_employee",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee"
+        ],
+        "title": "AddEmployeeChange",
+        "type": "object"
+      },
       "AggregateRule-Input": {
         "additionalProperties": false,
         "description": "For each group, aggregate(column) must satisfy the comparison against ``value``.",
@@ -495,6 +549,34 @@
           "right"
         ],
         "title": "Arithmetic",
+        "type": "object"
+      },
+      "Assignment": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "shift_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Shift Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "day",
+          "shift_id"
+        ],
+        "title": "Assignment",
         "type": "object"
       },
       "AuditEvent": {
@@ -1292,6 +1374,68 @@
         "title": "Comparison",
         "type": "object"
       },
+      "Conflict": {
+        "additionalProperties": false,
+        "description": "A reason the hard rules cannot all be met (pre-check or solver core).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "source": {
+            "enum": [
+              "precheck",
+              "solver_core"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "source"
+        ],
+        "title": "Conflict",
+        "type": "object"
+      },
       "CorrelationMatrix": {
         "additionalProperties": false,
         "properties": {
@@ -1347,6 +1491,53 @@
           "pair_counts"
         ],
         "title": "CorrelationMatrix",
+        "type": "object"
+      },
+      "CoverageCell": {
+        "additionalProperties": false,
+        "properties": {
+          "assigned": {
+            "title": "Assigned",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "eligible": {
+            "description": "Available and qualified employees for this cell",
+            "title": "Eligible",
+            "type": "integer"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "required": {
+            "title": "Required",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "shift_id",
+          "required",
+          "maximum",
+          "assigned",
+          "eligible"
+        ],
+        "title": "CoverageCell",
         "type": "object"
       },
       "DataQualityRecord": {
@@ -1596,6 +1787,30 @@
         "title": "DatasetCompareRequest",
         "type": "object"
       },
+      "DayRange": {
+        "additionalProperties": false,
+        "properties": {
+          "from_day": {
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "From Day",
+            "type": "integer"
+          },
+          "to_day": {
+            "description": "Inclusive",
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "To Day",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_day",
+          "to_day"
+        ],
+        "title": "DayRange",
+        "type": "object"
+      },
       "DefinedName": {
         "additionalProperties": false,
         "properties": {
@@ -1631,6 +1846,111 @@
           "value"
         ],
         "title": "DefinedName",
+        "type": "object"
+      },
+      "Demand": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMaximum": 371.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Restrict to these day indices; overrides weekdays when given",
+            "title": "Days"
+          },
+          "max_staff": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Staff"
+          },
+          "min_staff": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Min Staff",
+            "type": "integer"
+          },
+          "shift_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Shift Id",
+            "type": "string"
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 6.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Restrict to these weekdays (0 = Monday); null = every day",
+            "title": "Weekdays"
+          }
+        },
+        "required": [
+          "shift_id",
+          "min_staff"
+        ],
+        "title": "Demand",
+        "type": "object"
+      },
+      "DemandDeltaChange": {
+        "additionalProperties": false,
+        "properties": {
+          "delta": {
+            "description": "Added to min_staff (floored at 0)",
+            "maximum": 500.0,
+            "minimum": -500.0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "demand_delta",
+            "default": "demand_delta",
+            "title": "Kind",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = every shift",
+            "title": "Shift Id"
+          }
+        },
+        "required": [
+          "delta"
+        ],
+        "title": "DemandDeltaChange",
         "type": "object"
       },
       "DependencyCycle": {
@@ -1817,6 +2137,233 @@
         "title": "DuplicateReport",
         "type": "object"
       },
+      "Employee": {
+        "additionalProperties": false,
+        "properties": {
+          "absences": {
+            "items": {
+              "$ref": "#/components/schemas/DayRange"
+            },
+            "maxItems": 200,
+            "title": "Absences",
+            "type": "array"
+          },
+          "avoid_shift_ids": {
+            "description": "Soft preference",
+            "items": {
+              "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+              "type": "string"
+            },
+            "title": "Avoid Shift Ids",
+            "type": "array"
+          },
+          "fte": {
+            "default": 1.0,
+            "description": "Working-time fraction; fairness targets scale with it",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.5,
+            "title": "Fte",
+            "type": "number"
+          },
+          "historical_load": {
+            "default": 0.0,
+            "description": "Weighted load carried over from earlier periods (hours x weight)",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Historical Load",
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_consecutive_days": {
+            "anyOf": [
+              {
+                "maximum": 371.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Consecutive Days"
+          },
+          "max_shifts": {
+            "anyOf": [
+              {
+                "maximum": 371.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Shifts"
+          },
+          "min_shifts": {
+            "anyOf": [
+              {
+                "maximum": 371.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Shifts"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "qualifications": {
+            "items": {
+              "pattern": "^[a-z0-9_\\-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Qualifications",
+            "type": "array"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Employee",
+        "type": "object"
+      },
+      "EmployeeMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "available_days": {
+            "title": "Available Days",
+            "type": "integer"
+          },
+          "avoided_assignments": {
+            "title": "Avoided Assignments",
+            "type": "integer"
+          },
+          "changed_from_baseline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed From Baseline"
+          },
+          "deviation": {
+            "description": "weighted_load + counted history - target",
+            "title": "Deviation",
+            "type": "number"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "fte": {
+            "title": "Fte",
+            "type": "number"
+          },
+          "historical_load": {
+            "title": "Historical Load",
+            "type": "number"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "longest_run": {
+            "title": "Longest Run",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "shifts": {
+            "title": "Shifts",
+            "type": "integer"
+          },
+          "tag_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Tag Counts",
+            "type": "object"
+          },
+          "target_load": {
+            "title": "Target Load",
+            "type": "number"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "weekend_shifts": {
+            "title": "Weekend Shifts",
+            "type": "integer"
+          },
+          "weekend_target": {
+            "title": "Weekend Target",
+            "type": "number"
+          },
+          "weighted_load": {
+            "title": "Weighted Load",
+            "type": "number"
+          }
+        },
+        "required": [
+          "employee_id",
+          "name",
+          "team",
+          "fte",
+          "available_days",
+          "shifts",
+          "hours",
+          "weighted_load",
+          "historical_load",
+          "target_load",
+          "deviation",
+          "weekend_shifts",
+          "weekend_target",
+          "tag_counts",
+          "avoided_assignments",
+          "longest_run",
+          "changed_from_baseline"
+        ],
+        "title": "EmployeeMetrics",
+        "type": "object"
+      },
       "EngineInfo": {
         "additionalProperties": false,
         "properties": {
@@ -1920,6 +2467,79 @@
         "title": "ErrorEnvelope",
         "type": "object"
       },
+      "EvaluateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            },
+            "maxItems": 200000,
+            "title": "Assignments",
+            "type": "array"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SchedulingProblem"
+          }
+        },
+        "required": [
+          "problem",
+          "assignments"
+        ],
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "Evaluation": {
+        "additionalProperties": false,
+        "description": "Independent check of a given schedule (manual or imported) against the problem.",
+        "properties": {
+          "coverage_shortfalls": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageCell"
+            },
+            "title": "Coverage Shortfalls",
+            "type": "array"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeeMetrics"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "fairness": {
+            "$ref": "#/components/schemas/FairnessSummary"
+          },
+          "hard_violations": {
+            "items": {
+              "$ref": "#/components/schemas/HardViolation"
+            },
+            "title": "Hard Violations",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "hard_violations",
+          "coverage_shortfalls",
+          "employees",
+          "fairness",
+          "risks"
+        ],
+        "title": "Evaluation",
+        "type": "object"
+      },
       "EvidenceItem": {
         "additionalProperties": false,
         "properties": {
@@ -1975,6 +2595,146 @@
         ],
         "title": "ExportMode",
         "type": "string"
+      },
+      "FairnessPolicy": {
+        "additionalProperties": false,
+        "description": "Integer weights of the soft objective (0 disables a term). At weight 1, one weighted hour of\nload deviation, one shift of weekend/tag imbalance, one avoided assignment, one changed baseline\nassignment and one assignment above minimum staffing cost the same. Fairness targets share the\nassigned load in proportion to FTE x available days, so absences and part-time are accounted for.",
+        "properties": {
+          "include_history": {
+            "default": true,
+            "description": "Count historical_load towards targets",
+            "title": "Include History",
+            "type": "boolean"
+          },
+          "load_balance": {
+            "default": 10,
+            "description": "Deviation of weighted workload from target",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Load Balance",
+            "type": "integer"
+          },
+          "max_deviation": {
+            "default": 5,
+            "description": "Largest individual deviation (worst-off person)",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Deviation",
+            "type": "integer"
+          },
+          "overstaffing": {
+            "default": 10,
+            "description": "Penalty per assignment above a cell's minimum",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Overstaffing",
+            "type": "integer"
+          },
+          "preferences": {
+            "default": 2,
+            "description": "Penalty per assignment to an avoided shift",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Preferences",
+            "type": "integer"
+          },
+          "stability": {
+            "default": 0,
+            "description": "Penalty per baseline assignment that is changed",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Stability",
+            "type": "integer"
+          },
+          "tag_balance": {
+            "description": "Balance the count of shifts carrying each tag, e.g. {'night': 3}",
+            "patternProperties": {
+              "^[a-z0-9_\\-]{1,32}$": {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            },
+            "title": "Tag Balance",
+            "type": "object"
+          },
+          "weekend_balance": {
+            "default": 3,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Weekend Balance",
+            "type": "integer"
+          }
+        },
+        "title": "FairnessPolicy",
+        "type": "object"
+      },
+      "FairnessSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "changes_from_baseline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes From Baseline"
+          },
+          "gini": {
+            "description": "Gini coefficient of load per capacity unit; 0 = perfectly proportional",
+            "title": "Gini",
+            "type": "number"
+          },
+          "load_per_fte_gap": {
+            "description": "Max - min of load (incl. history) per capacity share, in weighted hours per average employee",
+            "title": "Load Per Fte Gap",
+            "type": "number"
+          },
+          "max_abs_deviation": {
+            "title": "Max Abs Deviation",
+            "type": "number"
+          },
+          "mean_abs_deviation": {
+            "title": "Mean Abs Deviation",
+            "type": "number"
+          },
+          "preference_violations": {
+            "title": "Preference Violations",
+            "type": "integer"
+          },
+          "tag_gaps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Tag Gaps",
+            "type": "object"
+          },
+          "total_weighted_load": {
+            "title": "Total Weighted Load",
+            "type": "number"
+          },
+          "weekend_gap": {
+            "description": "Max - min of weekend shifts relative to target",
+            "title": "Weekend Gap",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_weighted_load",
+          "mean_abs_deviation",
+          "max_abs_deviation",
+          "load_per_fte_gap",
+          "gini",
+          "weekend_gap",
+          "tag_gaps",
+          "preference_violations",
+          "changes_from_baseline"
+        ],
+        "title": "FairnessSummary",
+        "type": "object"
       },
       "FileFormat": {
         "enum": [
@@ -2857,6 +3617,58 @@
         "title": "FunctionCall",
         "type": "object"
       },
+      "HardViolation": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "HardViolation",
+        "type": "object"
+      },
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -3274,6 +4086,41 @@
           "value"
         ],
         "title": "Literal_",
+        "type": "object"
+      },
+      "Lock": {
+        "additionalProperties": false,
+        "description": "A protected cell. ``shift_id`` null means the employee is locked off that day.",
+        "properties": {
+          "day": {
+            "exclusiveMaximum": 371.0,
+            "minimum": 0.0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          }
+        },
+        "required": [
+          "employee_id",
+          "day"
+        ],
+        "title": "Lock",
         "type": "object"
       },
       "Logical-Input": {
@@ -3695,6 +4542,46 @@
           "threshold"
         ],
         "title": "OutlierMethod",
+        "type": "object"
+      },
+      "PrecheckReport": {
+        "additionalProperties": false,
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "tight_cells": {
+            "title": "Tight Cells",
+            "type": "integer"
+          },
+          "total_available_shift_capacity": {
+            "title": "Total Available Shift Capacity",
+            "type": "integer"
+          },
+          "total_required_shifts": {
+            "title": "Total Required Shifts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conflicts",
+          "total_required_shifts",
+          "total_available_shift_capacity",
+          "tight_cells",
+          "risks"
+        ],
+        "title": "PrecheckReport",
         "type": "object"
       },
       "Project": {
@@ -4175,6 +5062,63 @@
           "errors"
         ],
         "title": "RejectedFinding",
+        "type": "object"
+      },
+      "RemoveEmployeeChange": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "remove_employee",
+            "default": "remove_employee",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "RemoveEmployeeChange",
+        "type": "object"
+      },
+      "ResilienceEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "feasible_without": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = undecided within the time limit",
+            "title": "Feasible Without"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SolveStatus"
+          }
+        },
+        "required": [
+          "employee_id",
+          "name",
+          "feasible_without",
+          "status"
+        ],
+        "title": "ResilienceEntry",
         "type": "object"
       },
       "ReviewExportPreview": {
@@ -4751,6 +5695,76 @@
           "sha256"
         ],
         "title": "ReviewRawContent",
+        "type": "object"
+      },
+      "RiskItem": {
+        "additionalProperties": false,
+        "properties": {
+          "affected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected",
+            "type": "array"
+          },
+          "category": {
+            "enum": [
+              "feasibility",
+              "capacity",
+              "fairness",
+              "dependency",
+              "resilience",
+              "data"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "existing_defect",
+              "potential_risk"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mitigation": {
+            "title": "Mitigation",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "kind",
+          "title",
+          "description",
+          "evidence",
+          "mitigation"
+        ],
+        "title": "RiskItem",
         "type": "object"
       },
       "RowRule-Input": {
@@ -5715,6 +6729,656 @@
         "title": "RuleUpdate",
         "type": "object"
       },
+      "Scenario": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "absence": "#/components/schemas/AbsenceChange",
+                  "add_employee": "#/components/schemas/AddEmployeeChange",
+                  "demand_delta": "#/components/schemas/DemandDeltaChange",
+                  "remove_employee": "#/components/schemas/RemoveEmployeeChange",
+                  "set_fte": "#/components/schemas/SetFteChange"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AbsenceChange"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/AddEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/DemandDeltaChange"
+                },
+                {
+                  "$ref": "#/components/schemas/SetFteChange"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "changes"
+        ],
+        "title": "Scenario",
+        "type": "object"
+      },
+      "ScenarioResult": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "absence": "#/components/schemas/AbsenceChange",
+                  "add_employee": "#/components/schemas/AddEmployeeChange",
+                  "demand_delta": "#/components/schemas/DemandDeltaChange",
+                  "remove_employee": "#/components/schemas/RemoveEmployeeChange",
+                  "set_fte": "#/components/schemas/SetFteChange"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AbsenceChange"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/AddEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/DemandDeltaChange"
+                },
+                {
+                  "$ref": "#/components/schemas/SetFteChange"
+                }
+              ]
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ScheduleResult"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "name",
+          "changes",
+          "warnings",
+          "result"
+        ],
+        "title": "ScenarioResult",
+        "type": "object"
+      },
+      "ScheduleModel": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SchedulingProblem"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/Scenario"
+            },
+            "maxItems": 20,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "problem",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ScheduleModel",
+        "type": "object"
+      },
+      "ScheduleModelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SchedulingProblem"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/Scenario"
+            },
+            "maxItems": 20,
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "problem"
+        ],
+        "title": "ScheduleModelBody",
+        "type": "object"
+      },
+      "ScheduleModelDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "ScheduleModelDeleted",
+        "type": "object"
+      },
+      "ScheduleModelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "employees": {
+            "title": "Employees",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "shifts": {
+            "title": "Shifts",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "updated_at",
+          "employees",
+          "shifts",
+          "days"
+        ],
+        "title": "ScheduleModelSummary",
+        "type": "object"
+      },
+      "ScheduleResult": {
+        "additionalProperties": false,
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            },
+            "title": "Assignments",
+            "type": "array"
+          },
+          "best_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Bound"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "coverage_shortfalls": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageCell"
+            },
+            "title": "Coverage Shortfalls",
+            "type": "array"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeeMetrics"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "fairness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FairnessSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hard_violations": {
+            "description": "Independent re-check of the returned assignments; must be empty for solver output",
+            "items": {
+              "$ref": "#/components/schemas/HardViolation"
+            },
+            "title": "Hard Violations",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SolveStatus"
+          },
+          "status_explanation": {
+            "title": "Status Explanation",
+            "type": "string"
+          },
+          "tight_cells": {
+            "description": "Cells where eligible staff equals the minimum (no slack)",
+            "title": "Tight Cells",
+            "type": "integer"
+          },
+          "wall_time_seconds": {
+            "title": "Wall Time Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "status_explanation",
+          "objective",
+          "best_bound",
+          "wall_time_seconds",
+          "assignments",
+          "employees",
+          "fairness",
+          "coverage_shortfalls",
+          "tight_cells",
+          "conflicts",
+          "hard_violations",
+          "risks",
+          "notes"
+        ],
+        "title": "ScheduleResult",
+        "type": "object"
+      },
+      "ScheduleRun": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/ScheduleResult"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "problem_fingerprint": {
+            "description": "SHA-256 of the canonical problem JSON",
+            "title": "Problem Fingerprint",
+            "type": "string"
+          },
+          "problem_name": {
+            "title": "Problem Name",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/ScheduleRunRequest"
+          },
+          "resilience": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ResilienceEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resilience"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioResult"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "created_at",
+          "problem_name",
+          "problem_fingerprint",
+          "request",
+          "baseline",
+          "scenarios",
+          "resilience"
+        ],
+        "title": "ScheduleRun",
+        "type": "object"
+      },
+      "ScheduleRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "analyze_resilience": {
+            "default": false,
+            "description": "Re-solve without each employee (feasibility only)",
+            "title": "Analyze Resilience",
+            "type": "boolean"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SchedulingProblem"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/Scenario"
+            },
+            "maxItems": 20,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "solver": {
+            "$ref": "#/components/schemas/SolverOptions"
+          }
+        },
+        "required": [
+          "problem"
+        ],
+        "title": "ScheduleRunRequest",
+        "type": "object"
+      },
+      "ScheduleRunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_abs_deviation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Abs Deviation"
+          },
+          "problem_fingerprint": {
+            "title": "Problem Fingerprint",
+            "type": "string"
+          },
+          "problem_name": {
+            "title": "Problem Name",
+            "type": "string"
+          },
+          "scenario_count": {
+            "title": "Scenario Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SolveStatus"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "problem_name",
+          "problem_fingerprint",
+          "status",
+          "scenario_count",
+          "max_abs_deviation"
+        ],
+        "title": "ScheduleRunSummary",
+        "type": "object"
+      },
+      "SchedulingProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Assignment"
+                },
+                "maxItems": 200000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current schedule; used for stability and change counts",
+            "title": "Baseline"
+          },
+          "days": {
+            "maximum": 371.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "demand": {
+            "items": {
+              "$ref": "#/components/schemas/Demand"
+            },
+            "maxItems": 2000,
+            "title": "Demand",
+            "type": "array"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/Employee"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Employees",
+            "type": "array"
+          },
+          "fairness": {
+            "$ref": "#/components/schemas/FairnessPolicy"
+          },
+          "locks": {
+            "items": {
+              "$ref": "#/components/schemas/Lock"
+            },
+            "maxItems": 20000,
+            "title": "Locks",
+            "type": "array"
+          },
+          "name": {
+            "default": "Schedule",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SchedulingRules"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftType"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Shifts",
+            "type": "array"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_date",
+          "days",
+          "shifts",
+          "employees"
+        ],
+        "title": "SchedulingProblem",
+        "type": "object"
+      },
+      "SchedulingRules": {
+        "additionalProperties": false,
+        "properties": {
+          "max_consecutive_days": {
+            "default": 6,
+            "maximum": 371.0,
+            "minimum": 1.0,
+            "title": "Max Consecutive Days",
+            "type": "integer"
+          },
+          "min_rest_hours": {
+            "default": 11.0,
+            "maximum": 48.0,
+            "minimum": 0.0,
+            "title": "Min Rest Hours",
+            "type": "number"
+          },
+          "weekend_days": {
+            "items": {
+              "maximum": 6.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "title": "Weekend Days",
+            "type": "array"
+          }
+        },
+        "title": "SchedulingRules",
+        "type": "object"
+      },
       "SelftestRequest": {
         "additionalProperties": false,
         "description": "Parameters of the diagnostic self-test job (no analytical work is done).",
@@ -5738,6 +7402,45 @@
         ],
         "title": "SelftestRequest",
         "type": "object"
+      },
+      "SetFteChange": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "fte": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.5,
+            "title": "Fte",
+            "type": "number"
+          },
+          "kind": {
+            "const": "set_fte",
+            "default": "set_fte",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "fte"
+        ],
+        "title": "SetFteChange",
+        "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "informational"
+        ],
+        "title": "Severity",
+        "type": "string"
       },
       "SheetEdge": {
         "additionalProperties": false,
@@ -5825,6 +7528,114 @@
           "incoming_reference_count"
         ],
         "title": "SheetSummary",
+        "type": "object"
+      },
+      "ShiftType": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "description": "End time; an end at or before start means the shift crosses midnight",
+            "examples": [
+              "07:00"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "required_qualifications": {
+            "items": {
+              "pattern": "^[a-z0-9_\\-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Required Qualifications",
+            "type": "array"
+          },
+          "start": {
+            "examples": [
+              "07:00"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start",
+            "type": "string"
+          },
+          "tags": {
+            "description": "Free labels such as 'night' or 'demanding', usable in fairness balancing",
+            "items": {
+              "pattern": "^[a-z0-9_\\-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Tags",
+            "type": "array"
+          },
+          "workload_weight": {
+            "default": 1.0,
+            "description": "Intensity multiplier; workload = hours x weight",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Workload Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start",
+          "end"
+        ],
+        "title": "ShiftType",
+        "type": "object"
+      },
+      "SolveStatus": {
+        "enum": [
+          "optimal",
+          "feasible",
+          "infeasible",
+          "unknown",
+          "cancelled"
+        ],
+        "title": "SolveStatus",
+        "type": "string"
+      },
+      "SolverOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "random_seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random Seed",
+            "type": "integer"
+          },
+          "time_limit_seconds": {
+            "default": 10.0,
+            "maximum": 600.0,
+            "minimum": 0.1,
+            "title": "Time Limit Seconds",
+            "type": "number"
+          },
+          "workers": {
+            "default": 1,
+            "description": "1 = deterministic; more workers are faster but not reproducible",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Workers",
+            "type": "integer"
+          }
+        },
+        "title": "SolverOptions",
         "type": "object"
       },
       "SystemInfo": {
@@ -9612,6 +11423,438 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/scheduling/models": {
+      "get": {
+        "operationId": "list_models_api_v1_projects__project_id__scheduling_models_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleModelSummary"
+                  },
+                  "title": "Response List Models Api V1 Projects  Project Id  Scheduling Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Saved scheduling models, most recently updated first",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "operationId": "create_model_api_v1_projects__project_id__scheduling_models_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Save a scheduling model",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/models/{model_id}": {
+      "delete": {
+        "operationId": "delete_model_api_v1_projects__project_id__scheduling_models__model_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleModelDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete a scheduling model (runs keep their own snapshot)",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "get": {
+        "operationId": "get_model_api_v1_projects__project_id__scheduling_models__model_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One scheduling model",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "put": {
+        "operationId": "update_model_api_v1_projects__project_id__scheduling_models__model_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Replace a scheduling model (optimistic concurrency with expected_version)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_projects__project_id__scheduling_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleRunSummary"
+                  },
+                  "title": "Response List Runs Api V1 Projects  Project Id  Scheduling Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Schedule run summaries, newest first",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "description": "The job result is ``{run_id, status}``. Status semantics: ``optimal`` only when proven,\n``feasible`` when the time limit stopped the search, ``infeasible`` with the conflicting rules,\n``unknown`` when neither a schedule nor a proof was found.",
+        "operationId": "start_run_api_v1_projects__project_id__scheduling_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a solve job: baseline, scenarios and optional resilience analysis",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_v1_projects__project_id__scheduling_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One schedule run with all results",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/xray/diff": {
       "post": {
         "operationId": "start_diff_api_v1_projects__project_id__xray_diff_post",
@@ -9731,6 +11974,119 @@
         "summary": "Built-in rule templates",
         "tags": [
           "rules"
+        ]
+      }
+    },
+    "/api/v1/scheduling/evaluate": {
+      "post": {
+        "operationId": "post_evaluate_api_v1_scheduling_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Independently check a given schedule against the problem's hard rules and fairness policy",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/scheduling/example": {
+      "get": {
+        "operationId": "get_example_api_v1_scheduling_example_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulingProblem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "A deterministic example problem (20 employees, 4 teams, 4 weeks; no real data)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/scheduling/precheck": {
+      "post": {
+        "operationId": "post_precheck_api_v1_scheduling_precheck_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulingProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecheckReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Deterministic necessary-condition checks and structural risks (no solving)",
+        "tags": [
+          "scheduling"
         ]
       }
     },

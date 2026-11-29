@@ -25,6 +25,7 @@ from app.storage.quality_store import QualityService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.reviews_store import ReviewService
 from app.storage.rules_store import RuleService
+from app.storage.schedule_store import ScheduleService
 from app.storage.settings_store import SettingsService
 from app.storage.xray_store import XRayService
 
@@ -48,6 +49,7 @@ class Services:
     rules: RuleService
     reviews: ReviewService
     review_loop: ReviewLoopService
+    scheduling: ScheduleService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -75,6 +77,7 @@ def build_services(settings: Settings) -> Services:
         reviews=reviews,
         review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
                                       app_version=settings.version),
+        scheduling=ScheduleService(project_dbs, projects, audit, jobs),
     )
 
 
