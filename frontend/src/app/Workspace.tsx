@@ -7,6 +7,7 @@ import { PlannedPage } from '@/pages/planned/PlannedPage';
 import { ProjectsPage } from '@/pages/projects/ProjectsPage';
 import { ReviewCenterPage } from '@/pages/review-center/ReviewCenterPage';
 import { RuleBuilderPage } from '@/pages/rule-builder/RuleBuilderPage';
+import { SchedulingLabPage } from '@/pages/scheduling-lab/SchedulingLabPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
 
@@ -21,6 +22,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'workbook-xray': WorkbookXRayPage,
   'rule-builder': RuleBuilderPage,
   'review-center': ReviewCenterPage,
+  'scheduling-lab': SchedulingLabPage,
   settings: SettingsPage,
 };
 

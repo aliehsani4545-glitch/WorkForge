@@ -191,9 +191,8 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: CalendarClock,
     engines: ['scheduling'],
     phase: 10,
-    implemented: false,
-    summary: 'Shifts, availability, conflicts and schedule validation.',
-    planned: ['Shift and availability modelling', 'Conflict detection and schedule validation'],
+    implemented: true,
+    summary: 'Fair staff schedules: hard rules, capacity-proportional fairness, scenarios, risks and resilience.',
   },
   {
     id: 'comparison-studio',

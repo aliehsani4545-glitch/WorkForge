@@ -7,6 +7,16 @@ import type { ApiResult, HttpMethod } from '@shared/contracts/bridge';
 import { api } from './bridge';
 import { apiPath, seg } from './paths';
 import type {
+  PrecheckReport,
+  ScheduleModel,
+  ScheduleModelBody,
+  ScheduleModelSummary,
+  ScheduleRun,
+  ScheduleRunRequest,
+  ScheduleRunSummary,
+  SchedulingProblem,
+} from './schedulingTypes';
+import type {
   AppSettings,
   AppSettingsUpdate,
   AuditEvent,
@@ -160,6 +170,29 @@ export const endpoints = {
     call<ReviewHistoryEvent[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/history`)),
   internalFindings: (projectId: string) =>
     call<InternalFinding[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/internal-findings`)),
+
+  schedulingExample: () => call<SchedulingProblem>('GET', apiPath('/scheduling/example')),
+  schedulingPrecheck: (problem: SchedulingProblem) => call<PrecheckReport>('POST', apiPath('/scheduling/precheck'), problem),
+  listScheduleModels: (projectId: string) =>
+    call<ScheduleModelSummary[]>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/models`)),
+  getScheduleModel: (projectId: string, modelId: string) =>
+    call<ScheduleModel>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/models/${seg(modelId)}`)),
+  createScheduleModel: (projectId: string, body: ScheduleModelBody) =>
+    call<ScheduleModel>('POST', apiPath(`/projects/${seg(projectId)}/scheduling/models`), body),
+  updateScheduleModel: (projectId: string, modelId: string, body: ScheduleModelBody, expectedVersion?: number) =>
+    call<ScheduleModel>(
+      'PUT',
+      apiPath(`/projects/${seg(projectId)}/scheduling/models/${seg(modelId)}`, { expected_version: expectedVersion }),
+      body,
+    ),
+  deleteScheduleModel: (projectId: string, modelId: string) =>
+    call<{ status: 'deleted' }>('DELETE', apiPath(`/projects/${seg(projectId)}/scheduling/models/${seg(modelId)}`)),
+  startScheduleRun: (projectId: string, body: ScheduleRunRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/scheduling/runs`), body),
+  listScheduleRuns: (projectId: string) =>
+    call<ScheduleRunSummary[]>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/runs`)),
+  getScheduleRun: (projectId: string, runId: string) =>
+    call<ScheduleRun>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/runs/${seg(runId)}`)),
 
   getSettings: () => call<AppSettings>('GET', apiPath('/settings')),
   updateSettings: (body: AppSettingsUpdate) => call<AppSettings>('PATCH', apiPath('/settings'), body),
