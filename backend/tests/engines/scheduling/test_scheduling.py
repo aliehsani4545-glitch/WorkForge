@@ -60,7 +60,17 @@ def test_status_is_never_optimal_without_proof():
     r = solve(example_problem(), SolverOptions(time_limit_seconds=0.2))
     if r.status == SolveStatus.optimal:
         assert r.objective == pytest.approx(r.best_bound)
-    assert "optimal" not in r.status_explanation.lower() or r.status == SolveStatus.optimal
+    assert r.status_explanation.startswith("Optimal:") == (r.status == SolveStatus.optimal)
+
+
+def test_fallback_returns_valid_unoptimised_schedule_deterministically():
+    """A time limit too short for the fairness search falls back to a hard-rule-valid schedule."""
+    from app.engines.scheduling.solver import FALLBACK_NOTE
+    a = solve(example_problem(), SolverOptions(time_limit_seconds=0.2))
+    b = solve(example_problem(), SolverOptions(time_limit_seconds=0.2))
+    assert a.status == SolveStatus.feasible and a.hard_violations == [] and a.coverage_shortfalls == []
+    assert FALLBACK_NOTE in a.notes
+    assert a.assignments == b.assignments
 
 
 def test_single_worker_runs_are_reproducible():

@@ -81,3 +81,23 @@ Phase 12 stabilization. Note that the rule expression models now emit
   integer difference variable; `test_tag_balance_regression_ortools_abs_offset` guards it.
 - **Rejected:** PuLP/HiGHS MIP (an extra dependency for no gain here); weakening hard rules to
   obtain a result (forbidden; infeasibility is explained instead).
+
+### ADR-008 addendum: scale (measured 2026-11-30)
+- Plain single-worker CP-SAT found **no schedule** (status `unknown`) for a generated 60-employee x
+  56-day roster within 20 s, or a 200 x 84 roster within 60 s, even without the fairness objective.
+- CP-SAT `interleave_search` (8 subsolvers, run deterministically) found a valid schedule for the
+  feasibility model in about 1 s (60 x 56) and 10 s (200 x 84). Plain parallel search (8 workers)
+  found scored schedules at both sizes in about 20 s but is not reproducible.
+- **Decision:** keep the single-phase classic solve (best fairness at example size: worst
+  deviation 9.3 weighted hours on the 20-person example). Only when it returns `unknown`, run the
+  feasibility model with the interleaved portfolio and return a hard-rule-valid schedule labelled
+  "fairness not optimised". Resilience checks use the portfolio too; assumption cores keep classic
+  search.
+- **Tried and reverted:** a two-phase solve (portfolio feasibility, then optimisation from a hint,
+  including a complete hint). It regressed fairness (worst deviation 9 -> 71 on the example)
+  because the optimisation phase did not improve on the hint within the budget.
+- A watchdog thread now calls `stop_search()` at 3x the time limit (wall clock) per solver call,
+  because the solver's own wall limit was overrun (137 s against a 30 s cap) on a large model.
+- Measurement caveat: two runs reported about 20,400 s of elapsed time for jobs that take seconds.
+  An unrelated test run in parallel reported the same span, so the machine was suspended. These
+  figures are not solver timings.

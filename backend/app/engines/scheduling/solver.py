@@ -31,6 +31,9 @@ from app.models.scheduling import (Assignment, Conflict, ResilienceEntry, Schedu
                                    SolverOptions, SolveStatus)
 
 StopCheck = Callable[[], bool]
+FALLBACK_NOTE = ("The fairness optimisation found no schedule within the time limit, so a schedule that "
+                 "satisfies every hard rule was found without optimising fairness. Allow more time for a "
+                 "balanced schedule.")
 SHARE_SCALE = 1000
 # One penalty unit = one weighted hour of deviation (or one shift of count imbalance) at weight 1.
 PENALTY_UNIT = LOAD_SCALE * SHARE_SCALE
@@ -250,19 +253,25 @@ class _Stopper:
         self._should_stop = should_stop
         self._done = threading.Event()
         self.stopped = False
+        self.deadline_hit = False
         self._thread: threading.Thread | None = None
+        # Hard wall-clock deadline enforced from outside the solver (its own limits are not always
+        # honoured promptly on large models).
+        self._deadline = time.monotonic() + float(solver.parameters.max_time_in_seconds)
 
     def __enter__(self) -> _Stopper:
-        if self._should_stop is not None:
-            self._thread = threading.Thread(target=self._watch, daemon=True)
-            self._thread.start()
+        self._thread = threading.Thread(target=self._watch, daemon=True)
+        self._thread.start()
         return self
 
     def _watch(self) -> None:
-        assert self._should_stop is not None
         while not self._done.wait(0.1):
-            if self._should_stop():
+            if self._should_stop is not None and self._should_stop():
                 self.stopped = True
+                self._solver.stop_search()
+                return
+            if time.monotonic() > self._deadline:
+                self.deadline_hit = True
                 self._solver.stop_search()
                 return
 
@@ -272,9 +281,19 @@ class _Stopper:
             self._thread.join(timeout=2)
 
 
-def _solver(opts: SolverOptions, time_limit: float | None = None) -> cp_model.CpSolver:
+def _solver(opts: SolverOptions, time_limit: float | None = None, *, portfolio: bool = False) -> cp_model.CpSolver:
+    """``portfolio``: in deterministic mode, use CP-SAT's interleaved subsolver portfolio, which is
+    reproducible and includes the local-search feasibility finders that large rosters need (plain
+    single-worker search found no schedule at all for 60+ employees over 8+ weeks)."""
     solver = cp_model.CpSolver()
     limit = time_limit if time_limit is not None else opts.time_limit_seconds
+    if opts.workers == 1 and portfolio:
+        solver.parameters.max_deterministic_time = limit
+        solver.parameters.max_time_in_seconds = limit * 3
+        solver.parameters.random_seed = opts.random_seed
+        solver.parameters.num_workers = 8
+        solver.parameters.interleave_search = True
+        return solver
     if opts.workers == 1:
         # Deterministic time makes a time-limited run reproducible on the same build; the wall-clock
         # limit is only a safety net for slow machines.
@@ -339,6 +358,22 @@ def solve(problem: SchedulingProblem, opts: SolverOptions | None = None, *,
         if model.m.has_objective():
             objective = float(solver.objective_value)
             best_bound = float(solver.best_objective_bound)
+    if status == SolveStatus.unknown:
+        # Fallback: find any schedule that satisfies every hard rule (or prove there is none).
+        feas = _Model(idx, feasibility_only=True)
+        s2 = _solver(opts, portfolio=True)
+        with _Stopper(s2, should_stop) as st2:
+            code2 = s2.solve(feas.m)
+        status2 = _map_status(code2, st2.stopped)
+        if status2 in (SolveStatus.optimal, SolveStatus.feasible):
+            status = SolveStatus.feasible
+            for (e, d, s), v in sorted(feas.x.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
+                if s2.value(v):
+                    assignments.append(Assignment(employee_id=idx.employees[e].id, day=d, shift_id=idx.shifts[s].id))
+            notes.append(FALLBACK_NOTE)
+        elif status2 in (SolveStatus.infeasible, SolveStatus.cancelled):
+            status = status2
+
     if status == SolveStatus.infeasible and explain_infeasibility:
         core = _core(idx, opts)
         conflicts = conflicts + core
@@ -376,7 +411,7 @@ def feasible_without(problem: SchedulingProblem, employee_id: str, opts: SolverO
         return ResilienceEntry(employee_id=emp.id, name=emp.name, feasible_without=False,
                                status=SolveStatus.infeasible)
     model = _Model(build_index(reduced), feasibility_only=True)
-    solver = _solver(opts)
+    solver = _solver(opts, portfolio=True)
     with _Stopper(solver, should_stop) as stopper:
         code = solver.solve(model.m)
     status = _map_status(code, stopper.stopped)

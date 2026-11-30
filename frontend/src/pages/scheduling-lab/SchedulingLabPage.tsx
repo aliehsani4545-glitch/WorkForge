@@ -235,7 +235,7 @@ function SchedulingProjectView({ project }: { project: Project }) {
               {jobState?.error && !solving && <ErrorState compact title={jobState.error.title} code={jobState.error.code} message={errorDetails(jobState.error)} status={jobState.error.status} />}
               {jobState?.job?.status === 'cancelled' && !jobState.error && <p className="text-xs text-warning">Solve cancelled; nothing was stored.</p>}
               {precheck && <PrecheckView report={precheck} />}
-              <p className="text-[11px] text-fg-subtle">Deterministic: 1 worker, fixed seed. “Optimal” is shown only when proven; a time-limited result is “feasible”. Solving never changes your files.</p>
+              <p className="text-[11px] text-fg-subtle">Deterministic: 1 worker, fixed seed. The time limit is the solver's deterministic time per solve (baseline and each scenario); wall-clock time per solver call is capped at 3× the limit. If the fairness search finds no schedule in time, a fallback search with the same budget looks for any schedule that meets every hard rule (labelled as not fairness-optimised). “Optimal” is shown only when proven; a time-limited result is “feasible”. Solving never changes your files.</p>
             </div>
           </Panel>
         )}
