@@ -111,11 +111,14 @@ describe('Scheduling Lab page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posted.model).toBeTruthy());
     expect((posted.model as { name: string }).name).toBe('Tiny');
+    fireEvent.change(screen.getByLabelText('Time limit'), { target: { value: '30' } });
+    fireEvent.click(screen.getByLabelText(/Resilience/));
     fireEvent.click(screen.getByRole('button', { name: /^Solve/ }));
     await waitFor(() => expect(posted.run).toBeTruthy());
-    const req = posted.run as { problem: SchedulingProblem; solver: { workers: number; random_seed: number } };
+    const req = posted.run as { problem: SchedulingProblem; analyze_resilience: boolean; solver: { workers: number; random_seed: number; time_limit_seconds: number } };
     expect(req.problem.employees.map((e) => e.id)).toEqual(['E1', 'E2']);
-    expect(req.solver).toMatchObject({ workers: 1, random_seed: 0 });
+    expect(req.solver).toEqual({ workers: 1, random_seed: 0, time_limit_seconds: 30 });
+    expect(req.analyze_resilience).toBe(true);
     expect(await screen.findByTestId('solve-progress')).toBeTruthy();
   });
 });
