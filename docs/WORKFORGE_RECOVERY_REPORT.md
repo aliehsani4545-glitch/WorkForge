@@ -85,6 +85,23 @@ These were checked, not assumed:
    - The run view shows status and explanation, conflicts, risk register, fairness metrics, a per-person table, the schedule grid, a scenario comparison and resilience.
 5. **Scheduling Lab e2e** (`e2e/scheduling-lab.e2e.ts`): in the real Electron app it loads the example, pre-checks, solves through a backend job and checks the validated schedule, fairness table and persisted run.
 
+### Defects found and fixed after the first implementation
+
+- **Ready-line handshake broke.** `tests/test_server_process.py` failed (2 tests) after the scheduling router started importing OR-Tools at backend startup. On Windows, `ortools/__init__.py` prints `load <dll>...` to stdout, which polluted the single JSON ready line (ADR-002). The desktop parser skips non-JSON lines, so the e2e tests still passed. Fixed in `backend/app/__main__.py`: all app imports run with stdout redirected to stderr.
+- **Large rosters got no schedule.** Single-worker search returned `unknown` for 60 people × 8 weeks and 200 × 12 weeks. Fixed with a deterministic fallback, and the solver's wall-clock limit is now enforced by a watchdog (ADR-008 addendum).
+
+### Scale check (generated rosters, 3 shift types, nights need a qualification; deterministic mode)
+
+| Roster | Limit | Wall time | Status | Hard violations | Fairness (mean / worst deviation, w·h) |
+|---|---|---|---|---|---|
+| Example, 20 people × 28 days | 8 s | about 10 s* | feasible, optimised | 0 | 3.75 / 9.31; night gap 1 |
+| 60 × 56 days | 20 s | 65 s | feasible, **fairness not optimised** (fallback) | 0 | 55.4 / 126.7 |
+| 200 × 84 days | 60 s | 203 s | feasible, **fairness not optimised** (fallback) | 0 | 74.6 / 188.1 |
+
+\*This run's own timer read 20,381 s because the machine was suspended during it; earlier runs of the same solve took about 10 s.
+
+Model build and pre-check are not the bottleneck (0.02 s and 0.08 s). For rosters of 60+ people, fairness optimisation needs either much more time or the non-reproducible parallel mode (`workers > 1`, available in the API but not yet in the UI). That is the top next priority.
+
 ## 6. How the master directive maps onto the existing design
 
 | Directive concept | Existing WorkForge element (not duplicated) |
@@ -109,7 +126,20 @@ These were checked, not assumed:
 
 ## 8. Recommended next steps
 
+0. Fairness at scale: expose the parallel mode ("faster, not reproducible") in the UI and/or add large-neighbourhood search seeded by the fallback schedule; re-measure the 60/200-person rosters.
 1. Import a scheduling model from an attached workbook or CSV: column mapping for staff, absences and demand, reusing the File Intelligence loaders.
 2. Feed scheduling runs into WRP packages, and let Cross-Validation verify reviewer-proposed schedules or weights through `scheduling/evaluate`.
 3. Export a schedule to a new XLSX, never overwriting the original, with X-Ray-style preservation warnings.
 4. Generate frontend types from `openapi.json` (Phase 12 item, now more valuable).
+
+## 9. Final verification (2026-11-30, branch head)
+
+| Suite | Result |
+|---|---|
+| Backend `pytest` | **757 passed, 1 skipped** |
+| `npm run typecheck` | clean |
+| Frontend `vitest` | **160 passed** (16 files) |
+| Desktop `vitest` | 47 passed (baseline; desktop code unchanged this session) |
+| `npm run test:e2e` | **4 passed**, including the new Scheduling Lab test |
+
+Claude exchange (WRP export, import, verification) is covered by backend API tests (`test_review_exports_api.py`, `test_review_import_api.py`, `test_review_verification_api.py`) and Review Center component tests. There is no e2e round-trip test for it.
