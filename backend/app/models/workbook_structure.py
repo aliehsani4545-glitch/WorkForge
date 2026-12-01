@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, TypedDict
 
 from pydantic import Field
 
@@ -196,13 +196,20 @@ class MissingCacheImpact(ApiModel):
     recalculation: str = Field(description="Why WorkForge does not recalculate, and what a user can do")
 
 
+
+class AffectedRange(TypedDict):
+    """A highlighted location: sheet name and A1 range (may be empty when unknown)."""
+
+    sheet: str
+    range: str
+
 class StructureRisk(ApiModel):
     risk_id: str
     kind: Literal["confirmed_issue", "potential_risk", "information"]
     severity: Literal["critical", "high", "medium", "low", "informational"]
     title: str
     evidence: list[str]
-    affected: list[dict[str, str]] = Field(description="[{sheet, range}] to highlight")
+    affected: list[AffectedRange] = Field(description="Cells or ranges to highlight")
     consequence: str
     count: int = 1
 

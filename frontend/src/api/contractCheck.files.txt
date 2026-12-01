@@ -1,0 +1,8 @@
+# Hand-written API type modules checked against the generated OpenAPI schema (first definition wins)
+types
+resultsTypes
+schedulingTypes
+scheduleImportTypes
+scheduleExportTypes
+scheduleImpactTypes
+structureTypes

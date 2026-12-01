@@ -60,7 +60,7 @@ import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 from pydantic import Field
 
@@ -144,11 +144,18 @@ class ReviewImportRequest(ApiModel):
         description="Markdown-only files: review_id of an earlier import or id of an export in this project")
 
 
+class IgnoredMember(TypedDict):
+    """An archive member that was not imported, and why."""
+
+    member: str
+    reason: str
+
+
 class ReviewImportDetail(ReviewImport):
     kind: Literal["structured", "markdown_only"]
     linked_export_id: str | None = None
     markdown_text: str | None = Field(default=None, description="Reviewer's markdown report, verbatim (plain text)")
-    ignored_members: list[dict[str, str]] = Field(default_factory=list)
+    ignored_members: list[IgnoredMember] = Field(default_factory=list)
 
 
 class ReviewRawContent(ApiModel):

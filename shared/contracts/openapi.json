@@ -55,6 +55,26 @@
         "title": "AddEmployeeChange",
         "type": "object"
       },
+      "AffectedRange": {
+        "additionalProperties": false,
+        "description": "A highlighted location: sheet name and A1 range (may be empty when unknown).",
+        "properties": {
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "range"
+        ],
+        "title": "AffectedRange",
+        "type": "object"
+      },
       "AggregateRule-Input": {
         "additionalProperties": false,
         "description": "For each group, aggregate(column) must satisfy the comparison against ``value``.",
@@ -5213,6 +5233,26 @@
         "title": "HistogramBin",
         "type": "object"
       },
+      "IgnoredMember": {
+        "additionalProperties": false,
+        "description": "An archive member that was not imported, and why.",
+        "properties": {
+          "member": {
+            "title": "Member",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member",
+          "reason"
+        ],
+        "title": "IgnoredMember",
+        "type": "object"
+      },
       "ImportProvenance": {
         "additionalProperties": false,
         "properties": {
@@ -7977,10 +8017,7 @@
           },
           "ignored_members": {
             "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/IgnoredMember"
             },
             "title": "Ignored Members",
             "type": "array"
@@ -11362,12 +11399,9 @@
         "additionalProperties": false,
         "properties": {
           "affected": {
-            "description": "[{sheet, range}] to highlight",
+            "description": "Cells or ranges to highlight",
             "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/AffectedRange"
             },
             "title": "Affected",
             "type": "array"
