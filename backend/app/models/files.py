@@ -28,6 +28,12 @@ class FileFormat(StrEnum):
     json = "json"
     ndjson = "ndjson"
     parquet = "parquet"
+    # Documents (read for text and structure; they contain no data tables)
+    txt = "txt"
+    md = "md"
+    xml = "xml"
+    docx = "docx"
+    pdf = "pdf"
 
 
 class InferredType(StrEnum):
@@ -114,6 +120,35 @@ class WorkbookMetadata(ApiModel):
     properties: dict[str, Any] = Field(default_factory=dict, description="Core document properties (creator, modified, ...)")
 
 
+class DocumentHeading(ApiModel):
+    level: int = Field(ge=1, le=9)
+    text: str
+
+
+class DocumentInspection(ApiModel):
+    """Text and structure of a document file. Only counts and a capped preview are kept: the full text is
+    never stored in the inspection record."""
+
+    kind: Literal["text", "markdown", "xml", "docx", "pdf"]
+    extraction: Literal["complete", "partial", "none"] = Field(
+        description="complete: all text was read; partial: some content could not be decoded (see "
+                    "diagnostics); none: no text could be extracted (e.g. a scanned PDF; OCR is not available)")
+    char_count: int = Field(ge=0)
+    word_count: int = Field(ge=0)
+    line_count: int = Field(ge=0)
+    paragraph_count: int = Field(ge=0)
+    headings: list[DocumentHeading] = Field(default_factory=list, description="First 200 headings")
+    headings_truncated: bool = False
+    table_count: int = Field(default=0, ge=0, description="Markdown pipe tables, DOCX tables")
+    page_count: int | None = Field(default=None, description="PDF only")
+    pages_with_text: int | None = Field(default=None, description="PDF only")
+    xml_root: str | None = Field(default=None, description="XML only: root element name")
+    xml_element_counts: dict[str, int] = Field(default_factory=dict,
+                                               description="XML only: the 50 most frequent element names")
+    preview: str = Field(description="First characters of the extracted text")
+    preview_truncated: bool
+
+
 class FileInspection(ApiModel):
     format: FileFormat
     file_name: str
@@ -123,6 +158,7 @@ class FileInspection(ApiModel):
     delimiter: str | None = Field(default=None, description="CSV/TSV: detected delimiter")
     tables: list[TableInspection]
     workbook: WorkbookMetadata | None = None
+    document: DocumentInspection | None = Field(default=None, description="Document formats only")
     diagnostics: list[Diagnostic]
     elapsed_ms: float
     engine_version: str = "1.0"

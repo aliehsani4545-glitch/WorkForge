@@ -62,7 +62,7 @@ from app.engines.file_intelligence.delimited import (
     repair_header,
     sniff_delimiter,
 )
-from app.engines.file_intelligence.engine import SUPPORTED_EXTENSIONS
+from app.engines.file_intelligence.engine import DOCUMENT_EXTENSIONS, SUPPORTED_EXTENSIONS
 from app.engines.file_intelligence.excel import (
     _header_names,
     _load as _load_workbook,
@@ -216,6 +216,9 @@ def _drop_empty_frame_rows(df: pl.DataFrame, location: dict[str, Any],
 # ---------------------------------------------------------------- formats
 def _check_path(path: Path) -> str:
     suffix = path.suffix.lower()
+    if suffix in DOCUMENT_EXTENSIONS:
+        raise ValidationFailed(f"'{suffix}' is a document, not a table; it can be inspected but not analysed as "
+                               "a dataset.", code="not_tabular", details={"extension": suffix})
     if suffix not in SUPPORTED_EXTENSIONS:
         raise ValidationFailed(f"Unsupported file format '{suffix or '(none)'}'.",
                                code="unsupported_format", details={"extension": suffix})

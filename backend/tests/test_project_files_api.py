@@ -308,14 +308,27 @@ def test_inspect_failure_marks_failed_and_keeps_previous_result(client, tmp_path
 
 def test_unsupported_format_fails_job(client, tmp_path):
     project = _project(client)
-    path = tmp_path / "notes.md"
-    path.write_text("# notes\n", encoding="utf-8")
+    path = tmp_path / "bundle.zip"  # allowed as a grant (review packages), but not an inspectable format
+    path.write_bytes(b"PK\x05\x06" + b"\x00" * 18)
     f = _attach(client, project["id"], _grant(client, path)["grant_id"]).json()
     job = _inspect(client, project["id"], f["id"])
     assert job["status"] == "failed" and job["error"]["code"] == "unsupported_format"
     assert client.get(f"{P}/{project['id']}/files/{f['id']}").json()["status"] == "failed"
     r = client.get(f"{P}/{project['id']}/files/{f['id']}/inspection")
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_inspected"
+
+
+def test_document_file_is_inspected_as_a_document(client, tmp_path):
+    project = _project(client)
+    path = tmp_path / "notes.md"
+    path.write_text("# Notes\n\nSome text here.\n", encoding="utf-8")
+    f = _attach(client, project["id"], _grant(client, path)["grant_id"]).json()
+    job = _inspect(client, project["id"], f["id"])
+    assert job["status"] == "succeeded", job
+    insp = client.get(f"{P}/{project['id']}/files/{f['id']}/inspection").json()["inspection"]
+    assert insp["format"] == "md" and insp["tables"] == []
+    assert insp["document"]["headings"] == [{"level": 1, "text": "Notes"}]
+    assert insp["document"]["word_count"] == 4
 
 
 def test_max_import_size_applies(client, tmp_path):

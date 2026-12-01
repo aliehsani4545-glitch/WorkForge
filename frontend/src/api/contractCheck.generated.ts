@@ -37,6 +37,8 @@ export const res_TableInspection: Fits<Out<S['TableInspection']>, types.TableIns
 export const res_DefinedName: Fits<Out<S['DefinedName']>, types.DefinedName> = true;
 export const res_WorkbookMetadata: Fits<Out<S['WorkbookMetadata']>, types.WorkbookMetadata> = true;
 export const res_FileInspection: Fits<Out<S['FileInspection']>, types.FileInspection> = true;
+export const res_DocumentHeading: Fits<Out<S['DocumentHeading']>, types.DocumentHeading> = true;
+export const res_DocumentInspection: Fits<Out<S['DocumentInspection']>, types.DocumentInspection> = true;
 export const req_ProjectFileAttach: Fits<types.ProjectFileAttach, In<S['ProjectFileAttach']>> = true;
 export const res_ProjectFile: Fits<Out<S['ProjectFile']>, types.ProjectFile> = true;
 export const req_InspectRequest: Fits<types.InspectRequest, In<S['InspectRequest']>> = true;

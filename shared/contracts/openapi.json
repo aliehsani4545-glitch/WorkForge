@@ -2729,6 +2729,159 @@
         "title": "Direction",
         "type": "string"
       },
+      "DocumentHeading": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "text"
+        ],
+        "title": "DocumentHeading",
+        "type": "object"
+      },
+      "DocumentInspection": {
+        "additionalProperties": false,
+        "description": "Text and structure of a document file. Only counts and a capped preview are kept: the full text is\nnever stored in the inspection record.",
+        "properties": {
+          "char_count": {
+            "minimum": 0.0,
+            "title": "Char Count",
+            "type": "integer"
+          },
+          "extraction": {
+            "description": "complete: all text was read; partial: some content could not be decoded (see diagnostics); none: no text could be extracted (e.g. a scanned PDF; OCR is not available)",
+            "enum": [
+              "complete",
+              "partial",
+              "none"
+            ],
+            "title": "Extraction",
+            "type": "string"
+          },
+          "headings": {
+            "description": "First 200 headings",
+            "items": {
+              "$ref": "#/components/schemas/DocumentHeading"
+            },
+            "title": "Headings",
+            "type": "array"
+          },
+          "headings_truncated": {
+            "default": false,
+            "title": "Headings Truncated",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "markdown",
+              "xml",
+              "docx",
+              "pdf"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line_count": {
+            "minimum": 0.0,
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PDF only",
+            "title": "Page Count"
+          },
+          "pages_with_text": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PDF only",
+            "title": "Pages With Text"
+          },
+          "paragraph_count": {
+            "minimum": 0.0,
+            "title": "Paragraph Count",
+            "type": "integer"
+          },
+          "preview": {
+            "description": "First characters of the extracted text",
+            "title": "Preview",
+            "type": "string"
+          },
+          "preview_truncated": {
+            "title": "Preview Truncated",
+            "type": "boolean"
+          },
+          "table_count": {
+            "default": 0,
+            "description": "Markdown pipe tables, DOCX tables",
+            "minimum": 0.0,
+            "title": "Table Count",
+            "type": "integer"
+          },
+          "word_count": {
+            "minimum": 0.0,
+            "title": "Word Count",
+            "type": "integer"
+          },
+          "xml_element_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "XML only: the 50 most frequent element names",
+            "title": "Xml Element Counts",
+            "type": "object"
+          },
+          "xml_root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "XML only: root element name",
+            "title": "Xml Root"
+          }
+        },
+        "required": [
+          "kind",
+          "extraction",
+          "char_count",
+          "word_count",
+          "line_count",
+          "paragraph_count",
+          "preview",
+          "preview_truncated"
+        ],
+        "title": "DocumentInspection",
+        "type": "object"
+      },
       "DuplicateGroup": {
         "additionalProperties": false,
         "properties": {
@@ -3953,7 +4106,12 @@
           "tsv",
           "json",
           "ndjson",
-          "parquet"
+          "parquet",
+          "txt",
+          "md",
+          "xml",
+          "docx",
+          "pdf"
         ],
         "title": "FileFormat",
         "type": "string"
@@ -4033,6 +4191,17 @@
             },
             "title": "Diagnostics",
             "type": "array"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentInspection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Document formats only"
           },
           "elapsed_ms": {
             "title": "Elapsed Ms",

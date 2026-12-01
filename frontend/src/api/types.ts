@@ -142,7 +142,7 @@ export interface BackupInfo {
 // ---------------------------------------------------------------- files (Phase 2)
 // Mirrored from backend/app/models/files.py.
 
-export type FileFormat = 'xlsx' | 'xlsm' | 'csv' | 'tsv' | 'json' | 'ndjson' | 'parquet';
+export type FileFormat = 'xlsx' | 'xlsm' | 'csv' | 'tsv' | 'json' | 'ndjson' | 'parquet' | 'txt' | 'md' | 'xml' | 'docx' | 'pdf';
 
 export type InferredType =
   | 'integer'
@@ -232,9 +232,35 @@ export interface FileInspection {
   delimiter?: string | null;
   tables: TableInspection[];
   workbook?: WorkbookMetadata | null;
+  /** Document formats only (txt, md, xml, docx, pdf). */
+  document?: DocumentInspection | null;
   diagnostics: Diagnostic[];
   elapsed_ms: number;
   engine_version: string;
+}
+
+export interface DocumentHeading {
+  level: number;
+  text: string;
+}
+
+/** Text and structure of a document: counts and a capped preview only (the full text is never stored). */
+export interface DocumentInspection {
+  kind: 'text' | 'markdown' | 'xml' | 'docx' | 'pdf';
+  extraction: 'complete' | 'partial' | 'none';
+  char_count: number;
+  word_count: number;
+  line_count: number;
+  paragraph_count: number;
+  headings: DocumentHeading[];
+  headings_truncated: boolean;
+  table_count: number;
+  page_count?: number | null;
+  pages_with_text?: number | null;
+  xml_root?: string | null;
+  xml_element_counts: Record<string, number>;
+  preview: string;
+  preview_truncated: boolean;
 }
 
 export type ProjectFileStatus = 'attached' | 'inspected' | 'missing' | 'failed';

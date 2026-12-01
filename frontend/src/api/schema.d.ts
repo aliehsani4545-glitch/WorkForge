@@ -2210,6 +2210,84 @@ export interface components {
          * @enum {string}
          */
         Direction: "higher_is_better" | "lower_is_better" | "neutral";
+        /** DocumentHeading */
+        DocumentHeading: {
+            /** Level */
+            level: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * DocumentInspection
+         * @description Text and structure of a document file. Only counts and a capped preview are kept: the full text is
+         *     never stored in the inspection record.
+         */
+        DocumentInspection: {
+            /** Char Count */
+            char_count: number;
+            /**
+             * Extraction
+             * @description complete: all text was read; partial: some content could not be decoded (see diagnostics); none: no text could be extracted (e.g. a scanned PDF; OCR is not available)
+             * @enum {string}
+             */
+            extraction: "complete" | "partial" | "none";
+            /**
+             * Headings
+             * @description First 200 headings
+             */
+            headings?: components["schemas"]["DocumentHeading"][];
+            /**
+             * Headings Truncated
+             * @default false
+             */
+            headings_truncated: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "markdown" | "xml" | "docx" | "pdf";
+            /** Line Count */
+            line_count: number;
+            /**
+             * Page Count
+             * @description PDF only
+             */
+            page_count?: number | null;
+            /**
+             * Pages With Text
+             * @description PDF only
+             */
+            pages_with_text?: number | null;
+            /** Paragraph Count */
+            paragraph_count: number;
+            /**
+             * Preview
+             * @description First characters of the extracted text
+             */
+            preview: string;
+            /** Preview Truncated */
+            preview_truncated: boolean;
+            /**
+             * Table Count
+             * @description Markdown pipe tables, DOCX tables
+             * @default 0
+             */
+            table_count: number;
+            /** Word Count */
+            word_count: number;
+            /**
+             * Xml Element Counts
+             * @description XML only: the 50 most frequent element names
+             */
+            xml_element_counts?: {
+                [key: string]: number;
+            };
+            /**
+             * Xml Root
+             * @description XML only: root element name
+             */
+            xml_root?: string | null;
+        };
         /** DuplicateGroup */
         DuplicateGroup: {
             /** Count */
@@ -2762,7 +2840,7 @@ export interface components {
          * FileFormat
          * @enum {string}
          */
-        FileFormat: "xlsx" | "xlsm" | "csv" | "tsv" | "json" | "ndjson" | "parquet";
+        FileFormat: "xlsx" | "xlsm" | "csv" | "tsv" | "json" | "ndjson" | "parquet" | "txt" | "md" | "xml" | "docx" | "pdf";
         /** FileGrant */
         FileGrant: {
             /**
@@ -2802,6 +2880,8 @@ export interface components {
             delimiter?: string | null;
             /** Diagnostics */
             diagnostics: components["schemas"]["Diagnostic"][];
+            /** @description Document formats only */
+            document?: components["schemas"]["DocumentInspection"] | null;
             /** Elapsed Ms */
             elapsed_ms: number;
             /**

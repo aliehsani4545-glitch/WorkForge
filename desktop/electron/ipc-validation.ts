@@ -111,6 +111,7 @@ export function isTrustedSenderUrl(senderUrl: string | undefined, appUrl: string
 export const FILE_FILTERS: Record<PickFilesOptions['kind'], FileFilter[]> = {
   data: [
     { name: 'Data files', extensions: ['xlsx', 'xlsm', 'csv', 'tsv', 'json', 'parquet'] },
+    { name: 'Documents', extensions: ['txt', 'md', 'xml', 'docx', 'pdf'] },
     { name: 'All files', extensions: ['*'] },
   ],
   review: [

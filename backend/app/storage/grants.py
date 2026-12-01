@@ -22,7 +22,7 @@ from app.storage.settings_store import SettingsService
 from app.storage.timeutil import from_db, to_db, utcnow
 
 ALLOWED_EXTENSIONS: frozenset[str] = frozenset(
-    {"xlsx", "xlsm", "csv", "tsv", "json", "parquet", "zip", "md"})
+    {"xlsx", "xlsm", "csv", "tsv", "json", "parquet", "zip", "md", "txt", "xml", "docx", "pdf"})
 
 
 def _reject(code: str, message: str) -> ValidationFailed:

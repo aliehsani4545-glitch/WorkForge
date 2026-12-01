@@ -59,7 +59,7 @@ def test_every_format_is_json_serializable_and_read_only(tmp_path: Path) -> None
         ["w.xlsx", "c.csv", "t.tsv", "j.json", "l.json", "p.parquet"])  # no temp files left
 
 
-@pytest.mark.parametrize("name", ["legacy.xls", "notes.txt", "noext"])
+@pytest.mark.parametrize("name", ["legacy.xls", "notes.rtf", "noext"])
 def test_unsupported_extension(tmp_path: Path, name: str) -> None:
     path = write_bytes(tmp_path / name, b"whatever")
     with pytest.raises(ValidationFailed) as ei:

@@ -79,7 +79,7 @@ def test_unknown_table_id() -> None:
 
 def test_unsupported_and_missing_files(tmp_path: Path) -> None:
     with pytest.raises(ValidationFailed) as exc:
-        load_table(tmp_path / "x.txt", "data")
+        load_table(tmp_path / "x.rtf", "data")
     assert exc.value.code == "unsupported_format"
     with pytest.raises(ValidationFailed) as exc:
         load_table(tmp_path / "missing.csv", "data")

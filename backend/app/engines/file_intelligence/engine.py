@@ -10,6 +10,7 @@ from app.core.errors import ValidationFailed
 from app.models.files import FileInspection
 
 from .delimited import inspect_delimited
+from .documents import inspect_docx, inspect_markdown, inspect_pdf, inspect_text, inspect_xml
 from .excel import inspect_excel
 from .hashing import sha256_file
 from .jsonfile import inspect_json
@@ -28,6 +29,17 @@ _READERS: dict[str, Callable[..., FormatResult]] = {
 }
 
 SUPPORTED_EXTENSIONS = tuple(_READERS)
+"""Tabular formats: the only ones the dataset loader (data quality, rules, comparison) accepts."""
+
+_DOCUMENT_READERS: dict[str, Callable[..., FormatResult]] = {
+    ".txt": inspect_text,
+    ".md": inspect_markdown,
+    ".xml": inspect_xml,
+    ".docx": inspect_docx,
+    ".pdf": inspect_pdf,
+}
+DOCUMENT_EXTENSIONS = tuple(_DOCUMENT_READERS)
+"""Document formats: inspected for text and structure, never loaded as datasets."""
 
 
 def inspect_file(
@@ -38,7 +50,7 @@ def inspect_file(
     cancel_check: Callable[[], None] | None = None,
     progress: Callable[[float | None, str | None], None] | None = None,
 ) -> FileInspection:
-    """Inspect a tabular file read-only and return a :class:`FileInspection`.
+    """Inspect a tabular or document file read-only and return a :class:`FileInspection`.
 
     Dispatches on the (case-insensitive) extension. Raises
     :class:`~app.core.errors.ValidationFailed` with code ``unsupported_format``,
@@ -51,13 +63,13 @@ def inspect_file(
     if cancel_check is not None:
         cancel_check()
     suffix = path.suffix.lower()
-    reader = _READERS.get(suffix)
+    reader = _READERS.get(suffix) or _DOCUMENT_READERS.get(suffix)
     if reader is None:
         hint = (" Legacy .xls workbooks are not supported yet; support is planned separately."
                 if suffix == ".xls" else "")
         raise ValidationFailed(
             f"Unsupported file format '{suffix or '(none)'}'. Supported: "
-            f"{', '.join(SUPPORTED_EXTENSIONS)}.{hint}",
+            f"{', '.join(SUPPORTED_EXTENSIONS + DOCUMENT_EXTENSIONS)}.{hint}",
             code="unsupported_format", details={"extension": suffix})
     if not path.is_file():
         raise ValidationFailed(f"File not found: {path.name}", code="file_not_found")
@@ -77,5 +89,5 @@ def inspect_file(
     return FileInspection(
         format=result.format, file_name=path.name, size_bytes=size, sha256=digest,
         encoding=result.encoding, delimiter=result.delimiter, tables=result.tables,
-        workbook=result.workbook, diagnostics=result.diagnostics,
+        workbook=result.workbook, document=result.document, diagnostics=result.diagnostics,
         elapsed_ms=(time.perf_counter() - started) * 1000.0, engine_version=ENGINE_VERSION)

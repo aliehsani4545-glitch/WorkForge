@@ -11,6 +11,7 @@ import { HonestyBanners } from './HonestyBanners';
 import { SchedulingLinks } from './SchedulingLinks';
 import { describeDelimiter, formatElapsedMs } from './inspectionModel';
 import { TablesPanel } from './TablesPanel';
+import { DocumentPanel } from './DocumentPanel';
 import { WorkbookPanel } from './WorkbookPanel';
 
 export interface InspectionViewerProps {
@@ -76,7 +77,7 @@ export function InspectionViewer({ projectId, file, inspecting, onInspect }: Ins
     <div className="flex flex-col gap-3" data-testid="inspection-viewer">
       <InspectionHeader record={record} />
       <HonestyBanners inspection={ins} />
-      <TablesPanel key={record.inspection_id} tables={ins.tables} />
+      {ins.document ? <DocumentPanel document={ins.document} /> : <TablesPanel key={record.inspection_id} tables={ins.tables} />}
       {ins.workbook && <WorkbookPanel workbook={ins.workbook} />}
       {ins.workbook && <SchedulingLinks projectId={projectId} fileId={file.id} inspectionId={record.inspection_id} />}
       <DiagnosticsPanel diagnostics={ins.diagnostics} />
