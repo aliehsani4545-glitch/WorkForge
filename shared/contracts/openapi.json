@@ -466,6 +466,25 @@
         "title": "AnalysisResultWithPayload",
         "type": "object"
       },
+      "AnalysisType": {
+        "enum": [
+          "descriptive",
+          "distribution",
+          "frequency",
+          "aggregate",
+          "outliers",
+          "correlation",
+          "trend",
+          "timeseries",
+          "group_comparison",
+          "missing",
+          "quality_indicators",
+          "hypothesis_test",
+          "regression"
+        ],
+        "title": "AnalysisType",
+        "type": "string"
+      },
       "AppSettings": {
         "additionalProperties": false,
         "properties": {
@@ -11337,6 +11356,281 @@
         "title": "SolverOptions",
         "type": "object"
       },
+      "StatColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "distinct_count": {
+            "title": "Distinct Count",
+            "type": "integer"
+          },
+          "inferred_type": {
+            "$ref": "#/components/schemas/InferredType"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "null_count": {
+            "title": "Null Count",
+            "type": "integer"
+          },
+          "numeric_count": {
+            "description": "Non-null values usable as numbers (numeric dtype, or text that parses as a number)",
+            "title": "Numeric Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "inferred_type",
+          "null_count",
+          "numeric_count",
+          "distinct_count"
+        ],
+        "title": "StatColumn",
+        "type": "object"
+      },
+      "StatisticsOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregations": {
+            "items": {
+              "enum": [
+                "count",
+                "mean",
+                "median",
+                "sum",
+                "min",
+                "max",
+                "std"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Aggregations",
+            "type": "array"
+          },
+          "alpha": {
+            "default": 0.05,
+            "description": "Significance level for tests",
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bins": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Histogram / numeric frequency bins (None = Freedman-Diaconis)",
+            "title": "Bins"
+          },
+          "confidence": {
+            "default": 0.95,
+            "description": "Confidence level for intervals",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.5,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "correlation_method": {
+            "default": "pearson",
+            "enum": [
+              "pearson",
+              "spearman",
+              "kendall"
+            ],
+            "title": "Correlation Method",
+            "type": "string"
+          },
+          "distributions": {
+            "items": {
+              "enum": [
+                "norm",
+                "lognorm",
+                "expon",
+                "gamma",
+                "weibull_min",
+                "uniform"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Distributions",
+            "type": "array"
+          },
+          "max_categories": {
+            "default": 50,
+            "description": "Frequency tables: categories shown before 'other'",
+            "maximum": 500.0,
+            "minimum": 2.0,
+            "title": "Max Categories",
+            "type": "integer"
+          },
+          "mu0": {
+            "default": 0.0,
+            "description": "Hypothesised mean / median for the one-sample test",
+            "title": "Mu0",
+            "type": "number"
+          },
+          "multiple_comparison": {
+            "default": "holm",
+            "enum": [
+              "holm",
+              "fdr_bh",
+              "bonferroni",
+              "none"
+            ],
+            "title": "Multiple Comparison",
+            "type": "string"
+          },
+          "outlier_method": {
+            "default": "iqr",
+            "enum": [
+              "iqr",
+              "mad",
+              "zscore"
+            ],
+            "title": "Outlier Method",
+            "type": "string"
+          },
+          "outlier_threshold": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IQR k (1.5), modified z cutoff (3.5) or |z| cutoff (3)",
+            "title": "Outlier Threshold"
+          },
+          "period": {
+            "default": "month",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "period_aggregation": {
+            "default": "mean",
+            "enum": [
+              "mean",
+              "sum",
+              "count",
+              "median",
+              "min",
+              "max"
+            ],
+            "title": "Period Aggregation",
+            "type": "string"
+          },
+          "robust_se": {
+            "default": false,
+            "description": "OLS: heteroscedasticity-robust (HC3) standard errors",
+            "title": "Robust Se",
+            "type": "boolean"
+          },
+          "test": {
+            "default": "one_sample",
+            "enum": [
+              "one_sample",
+              "paired",
+              "chi_square",
+              "normality"
+            ],
+            "title": "Test",
+            "type": "string"
+          }
+        },
+        "title": "StatisticsOptions",
+        "type": "object"
+      },
+      "StatisticsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/AnalysisType"
+          },
+          "file_id": {
+            "pattern": "^pfl_[0-9a-f]{16}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "group_by": {
+            "description": "Grouping columns (aggregate) or the group column (group comparison)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Group By",
+            "type": "array"
+          },
+          "options": {
+            "$ref": "#/components/schemas/StatisticsOptions"
+          },
+          "predictors": {
+            "description": "Regression predictors",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Predictors",
+            "type": "array"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Analysed columns (the outcome for trend, group comparison and regression)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Variables",
+            "type": "array"
+          },
+          "x_column": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time column (timeseries, required) or x axis (trend, optional: row order when absent)",
+            "title": "X Column"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "analysis"
+        ],
+        "title": "StatisticsRequest",
+        "type": "object"
+      },
       "StructureRisk": {
         "additionalProperties": false,
         "properties": {
@@ -11631,6 +11925,46 @@
           "table_id"
         ],
         "title": "TableRef",
+        "type": "object"
+      },
+      "TableSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/StatColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "row_count",
+          "columns",
+          "diagnostics"
+        ],
+        "title": "TableSchema",
         "type": "object"
       },
       "TeamCount": {
@@ -14556,6 +14890,68 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/files/{file_id}/statistics/columns": {
+      "get": {
+        "operationId": "table_columns_api_v1_projects__project_id__files__file_id__statistics_columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSchema"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Columns of one table with types and usable-number counts (for variable selection)",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/files/{file_id}/structure": {
       "get": {
         "operationId": "latest_structure_api_v1_projects__project_id__files__file_id__structure_get",
@@ -17423,6 +17819,58 @@
         "summary": "One schedule run with all results",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/statistics/runs": {
+      "post": {
+        "operationId": "start_run_api_v1_projects__project_id__statistics_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatisticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a statistical analysis job; the result is stored in the results index",
+        "tags": [
+          "statistics"
         ]
       }
     },
