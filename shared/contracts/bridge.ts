@@ -74,6 +74,9 @@ export interface WorkForgeBridge {
     saveExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
     /** Save a stored schedule export (.xlsx / .xlsm) through a native Save dialog; same guarantees. */
     saveScheduleExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
+    /** Save a stored report (Report Studio) rendered in one format through a native Save dialog; same guarantees.
+     *  Content comes from GET /api/v1/projects/{projectId}/reports/{reportId}/content?format={format}. */
+    saveReport(projectId: string, reportId: string, format: ReportFormat): Promise<ApiResult<SaveExportResult>>;
   };
   app: {
     version: string;
@@ -90,4 +93,9 @@ export const IPC = {
   filesPick: 'wf:files:pick',
   filesSaveExport: 'wf:files:save-export',
   filesSaveScheduleExport: 'wf:files:save-schedule-export',
+  filesSaveReport: 'wf:files:save-report',
 } as const;
+
+/** Formats a stored report can be rendered in (Report Studio). */
+export const REPORT_FORMATS = ['pdf', 'docx', 'xlsx', 'html', 'md', 'json', 'csv'] as const;
+export type ReportFormat = (typeof REPORT_FORMATS)[number];

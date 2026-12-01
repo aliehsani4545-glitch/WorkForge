@@ -3,7 +3,7 @@
  */
 import type { FileFilter } from 'electron';
 
-import type { HttpMethod, PickFilesOptions } from '../../shared/contracts/bridge';
+import { REPORT_FORMATS, type HttpMethod, type PickFilesOptions, type ReportFormat } from '../../shared/contracts/bridge';
 
 const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -66,6 +66,7 @@ export function validateApiRequest(method: unknown, fullPath: unknown, body: unk
 const PROJECT_ID_RE = /^prj_[0-9a-f]{16}$/;
 const EXPORT_ID_RE = /^(REV|VRS)-[0-9]{8}-[0-9a-f]{8}$/;
 const SCHEDULE_EXPORT_ID_RE = /^SCX-[0-9]{8}-[0-9a-f]{8}$/;
+const REPORT_ID_RE = /^rpt_[0-9a-f]{16}$/;
 
 export function validateSaveExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
   if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
@@ -79,10 +80,17 @@ export function validateSaveScheduleExportArgs(projectId: unknown, exportId: unk
   return { ok: true, value: { projectId, exportId } };
 }
 
+export function validateSaveReportArgs(projectId: unknown, reportId: unknown, format: unknown): Validation<{ projectId: string; reportId: string; format: ReportFormat }> {
+  if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
+  if (typeof reportId !== 'string' || !REPORT_ID_RE.test(reportId)) return { ok: false, reason: 'invalid report id' };
+  if (typeof format !== 'string' || !(REPORT_FORMATS as readonly string[]).includes(format)) return { ok: false, reason: 'invalid report format' };
+  return { ok: true, value: { projectId, reportId, format: format as ReportFormat } };
+}
+
 /** Keep only a safe base name for the Save dialog default. */
 export function safeDefaultFileName(name: string | null, fallback: string): string {
   const base = (name ?? '').split(/[\\/]/).pop() ?? '';
-  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md|xlsx|xlsm)$/.test(base) ? base : fallback;
+  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md|xlsx|xlsm|pdf|docx|html|csv)$/.test(base) ? base : fallback;
 }
 
 export function validatePickOptions(raw: unknown): Validation<PickFilesOptions> {

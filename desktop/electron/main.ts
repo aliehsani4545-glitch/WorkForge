@@ -9,7 +9,7 @@ import path from 'node:path';
 import { IPC, type ApiResult, type FileGrant, type SaveExportResult } from '../../shared/contracts/bridge';
 import { BackendManager, resolveLaunchCommand } from './backend';
 import { APP_HOST, APP_SCHEME, contentTypeFor, resolveAppAsset } from './app-protocol';
-import { FILE_FILTERS, isTrustedSenderUrl, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs, validateSaveScheduleExportArgs } from './ipc-validation';
+import { FILE_FILTERS, isTrustedSenderUrl, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs, validateSaveReportArgs, validateSaveScheduleExportArgs } from './ipc-validation';
 
 // desktop/dist/main.cjs -> repo root is two levels up.
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -136,6 +136,14 @@ function registerIpc(be: BackendManager): void {
     const { projectId, exportId } = v.value;
     // Exports are new files in the project's export folder; the user picks where the copy is saved.
     return saveDownloaded(event, `/api/v1/projects/${projectId}/scheduling/exports/${exportId}/content`, `${exportId}.xlsx`);
+  });
+
+  ipcMain.handle(IPC.filesSaveReport, async (event, rawProject: unknown, rawReport: unknown, rawFormat: unknown): Promise<ApiResult<SaveExportResult>> => {
+    if (!assertTrusted(event)) return forbidden('untrusted sender');
+    const v = validateSaveReportArgs(rawProject, rawReport, rawFormat);
+    if (!v.ok) return forbidden(v.reason);
+    const { projectId, reportId, format } = v.value;
+    return saveDownloaded(event, `/api/v1/projects/${projectId}/reports/${reportId}/content?format=${format}`, `${reportId}.${format}`);
   });
 
   be.on('status', (status) => {

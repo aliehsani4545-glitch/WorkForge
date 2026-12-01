@@ -135,3 +135,13 @@ describe('validateSaveExportArgs / safeDefaultFileName', () => {
     expect(safeDefaultFileName('.hidden', 'x.zip')).toBe('x.zip');
   });
 });
+
+describe('validateSaveReportArgs', () => {
+  it('accepts a report id and a known format only', async () => {
+    const { validateSaveReportArgs } = await import('../electron/ipc-validation');
+    expect(validateSaveReportArgs('prj_0123456789abcdef', 'rpt_0123456789abcdef', 'pdf').ok).toBe(true);
+    expect(validateSaveReportArgs('prj_0123456789abcdef', 'rpt_0123456789abcdef', 'exe').ok).toBe(false);
+    expect(validateSaveReportArgs('prj_0123456789abcdef', '../x', 'pdf').ok).toBe(false);
+    expect(validateSaveReportArgs('nope', 'rpt_0123456789abcdef', 'docx').ok).toBe(false);
+  });
+});
