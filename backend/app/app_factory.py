@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from app import API_PREFIX
 from app.api import data_quality, files, jobs, project_files, projects, results, reviews, rules, scheduling, system, xray
 from app.api import settings as settings_api
+from app.api import graph as graph_api
 from app.core.config import Settings
 from app.core.errors import install_error_handlers
 from app.core.security import LocalAuthMiddleware
@@ -55,6 +56,7 @@ def create_app(settings: Settings, *, request_shutdown: Callable[[], None] | Non
     app.include_router(reviews.router, prefix=API_PREFIX)
     app.include_router(scheduling.router, prefix=API_PREFIX)
     app.include_router(results.router, prefix=API_PREFIX)
+    app.include_router(graph_api.router, prefix=API_PREFIX)
     app.include_router(settings_api.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
 
