@@ -7,3 +7,4 @@ scheduleExportTypes
 scheduleImpactTypes
 structureTypes
 graphTypes
+statisticsTypes

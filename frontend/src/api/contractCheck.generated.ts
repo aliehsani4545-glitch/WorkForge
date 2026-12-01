@@ -9,6 +9,7 @@ import type * as scheduleExportTypes from './scheduleExportTypes';
 import type * as scheduleImpactTypes from './scheduleImpactTypes';
 import type * as structureTypes from './structureTypes';
 import type * as graphTypes from './graphTypes';
+import type * as statisticsTypes from './statisticsTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -207,3 +208,7 @@ export const res_NodeDetail: Fits<Out<S['NodeDetail']>, graphTypes.NodeDetail> =
 export const res_NodeSearchHit: Fits<Out<S['NodeSearchHit']>, graphTypes.NodeSearchHit> = true;
 export const res_GraphBuildInfo: Fits<Out<S['GraphBuildInfo']>, graphTypes.GraphBuildInfo> = true;
 export const res_TableColumn: Fits<Out<S['TableColumn']>, graphTypes.TableColumn> = true;
+export const res_StatisticsOptions: Fits<Out<S['StatisticsOptions']>, statisticsTypes.StatisticsOptions> = true;
+export const req_StatisticsRequest: Fits<statisticsTypes.StatisticsRequest, In<S['StatisticsRequest']>> = true;
+export const res_StatColumn: Fits<Out<S['StatColumn']>, statisticsTypes.StatColumn> = true;
+export const res_TableSchema: Fits<Out<S['TableSchema']>, statisticsTypes.TableSchema> = true;

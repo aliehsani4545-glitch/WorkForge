@@ -369,6 +369,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/files/{file_id}/statistics/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Columns of one table with types and usable-number counts (for variable selection) */
+        get: operations["table_columns_api_v1_projects__project_id__files__file_id__statistics_columns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/files/{file_id}/structure": {
         parameters: {
             query?: never;
@@ -1167,6 +1184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/statistics/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a statistical analysis job; the result is stored in the results index */
+        post: operations["start_run_api_v1_projects__project_id__statistics_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/xray/diff": {
         parameters: {
             query?: never;
@@ -1520,6 +1554,11 @@ export interface components {
             };
             result: components["schemas"]["AnalysisResult"];
         };
+        /**
+         * AnalysisType
+         * @enum {string}
+         */
+        AnalysisType: "descriptive" | "distribution" | "frequency" | "aggregate" | "outliers" | "correlation" | "trend" | "timeseries" | "group_comparison" | "missing" | "quality_indicators" | "hypothesis_test" | "regression";
         /** AppSettings */
         AppSettings: {
             /**
@@ -6422,6 +6461,133 @@ export interface components {
              */
             workers: number;
         };
+        /** StatColumn */
+        StatColumn: {
+            /** Distinct Count */
+            distinct_count: number;
+            inferred_type: components["schemas"]["InferredType"];
+            /** Name */
+            name: string;
+            /** Null Count */
+            null_count: number;
+            /**
+             * Numeric Count
+             * @description Non-null values usable as numbers (numeric dtype, or text that parses as a number)
+             */
+            numeric_count: number;
+        };
+        /** StatisticsOptions */
+        StatisticsOptions: {
+            /** Aggregations */
+            aggregations?: ("count" | "mean" | "median" | "sum" | "min" | "max" | "std")[];
+            /**
+             * Alpha
+             * @description Significance level for tests
+             * @default 0.05
+             */
+            alpha: number;
+            /**
+             * Bins
+             * @description Histogram / numeric frequency bins (None = Freedman-Diaconis)
+             */
+            bins?: number | null;
+            /**
+             * Confidence
+             * @description Confidence level for intervals
+             * @default 0.95
+             */
+            confidence: number;
+            /**
+             * Correlation Method
+             * @default pearson
+             * @enum {string}
+             */
+            correlation_method: "pearson" | "spearman" | "kendall";
+            /** Distributions */
+            distributions?: ("norm" | "lognorm" | "expon" | "gamma" | "weibull_min" | "uniform")[];
+            /**
+             * Max Categories
+             * @description Frequency tables: categories shown before 'other'
+             * @default 50
+             */
+            max_categories: number;
+            /**
+             * Mu0
+             * @description Hypothesised mean / median for the one-sample test
+             * @default 0
+             */
+            mu0: number;
+            /**
+             * Multiple Comparison
+             * @default holm
+             * @enum {string}
+             */
+            multiple_comparison: "holm" | "fdr_bh" | "bonferroni" | "none";
+            /**
+             * Outlier Method
+             * @default iqr
+             * @enum {string}
+             */
+            outlier_method: "iqr" | "mad" | "zscore";
+            /**
+             * Outlier Threshold
+             * @description IQR k (1.5), modified z cutoff (3.5) or |z| cutoff (3)
+             */
+            outlier_threshold?: number | null;
+            /**
+             * Period
+             * @default month
+             * @enum {string}
+             */
+            period: "day" | "week" | "month" | "quarter" | "year";
+            /**
+             * Period Aggregation
+             * @default mean
+             * @enum {string}
+             */
+            period_aggregation: "mean" | "sum" | "count" | "median" | "min" | "max";
+            /**
+             * Robust Se
+             * @description OLS: heteroscedasticity-robust (HC3) standard errors
+             * @default false
+             */
+            robust_se: boolean;
+            /**
+             * Test
+             * @default one_sample
+             * @enum {string}
+             */
+            test: "one_sample" | "paired" | "chi_square" | "normality";
+        };
+        /** StatisticsRequest */
+        StatisticsRequest: {
+            analysis: components["schemas"]["AnalysisType"];
+            /** File Id */
+            file_id: string;
+            /**
+             * Group By
+             * @description Grouping columns (aggregate) or the group column (group comparison)
+             */
+            group_by?: string[];
+            options?: components["schemas"]["StatisticsOptions"];
+            /**
+             * Predictors
+             * @description Regression predictors
+             */
+            predictors?: string[];
+            /** Table Id */
+            table_id: string;
+            /**
+             * Variables
+             * @description Analysed columns (the outcome for trend, group comparison and regression)
+             */
+            variables?: string[];
+            /**
+             * X Column
+             * @description Time column (timeseries, required) or x axis (trend, optional: row order when absent)
+             */
+            x_column?: string | null;
+        };
         /** StructureRisk */
         StructureRisk: {
             /**
@@ -6604,6 +6770,19 @@ export interface components {
         TableRef: {
             /** File Id */
             file_id: string;
+            /** Table Id */
+            table_id: string;
+        };
+        /** TableSchema */
+        TableSchema: {
+            /** Columns */
+            columns: components["schemas"]["StatColumn"][];
+            /** Diagnostics */
+            diagnostics: components["schemas"]["Diagnostic"][];
+            /** File Id */
+            file_id: string;
+            /** Row Count */
+            row_count: number;
             /** Table Id */
             table_id: string;
         };
@@ -8254,6 +8433,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleFileLink"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    table_columns_api_v1_projects__project_id__files__file_id__statistics_columns_get: {
+        parameters: {
+            query: {
+                table_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSchema"];
                 };
             };
             /** @description Error envelope */
@@ -10212,6 +10425,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleRun"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_projects__project_id__statistics_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatisticsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
             /** @description Error envelope */
