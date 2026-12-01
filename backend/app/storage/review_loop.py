@@ -66,6 +66,7 @@ from pydantic import Field
 
 from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.engines.cross_validation import CATALOGUE, CATALOGUE_BY_ID, verify
+from app.engines.review_protocol.compare import ReviewComparison, compare_reviews
 from app.engines.review_protocol.importer import ParsedReview, parse_review
 from app.engines.review_protocol.package_builder import PackageContext, build_review_package
 from app.engines.review_protocol.safe_json import truncate
@@ -595,6 +596,15 @@ class ReviewLoopService:
                 continue
             out.append(f)
         return out
+
+    def compare_imports(self, project_id: str, import_a: str, import_b: str) -> ReviewComparison:
+        """Pair the findings of two imported reviews (see :mod:`app.engines.review_protocol.compare`)."""
+        if import_a == import_b:
+            raise ValidationFailed("Choose two different reviews to compare", code="same_import")
+        self.get_import(project_id, import_a)
+        self.get_import(project_id, import_b)
+        return compare_reviews(import_a, import_b, self.list_findings(project_id, import_id=import_a),
+                               self.list_findings(project_id, import_id=import_b))
 
     def _finding(self, conn: sqlite3.Connection, finding_key: str) -> Finding:
         if not FINDING_KEY_RE.fullmatch(finding_key):

@@ -97,6 +97,9 @@ export const res_RejectedFinding: Fits<Out<S['RejectedFinding']>, types.Rejected
 export const res_IgnoredMember: Fits<Out<S['IgnoredMember']>, types.IgnoredMember> = true;
 export const res_ReviewImport: Fits<Out<S['ReviewImport']>, types.ReviewImport> = true;
 export const res_ReviewImportDetail: Fits<Out<S['ReviewImportDetail']>, types.ReviewImportDetail> = true;
+export const res_FindingRef: Fits<Out<S['FindingRef']>, types.FindingRef> = true;
+export const res_FindingPair: Fits<Out<S['FindingPair']>, types.FindingPair> = true;
+export const res_ReviewComparison: Fits<Out<S['ReviewComparison']>, types.ReviewComparison> = true;
 export const req_ReviewImportRequest: Fits<types.ReviewImportRequest, In<S['ReviewImportRequest']>> = true;
 export const res_EvidenceItem: Fits<Out<S['EvidenceItem']>, types.EvidenceItem> = true;
 export const res_VerificationRecord: Fits<Out<S['VerificationRecord']>, types.VerificationRecord> = true;

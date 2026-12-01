@@ -64,6 +64,7 @@ import type {
   ReviewHistoryEvent,
   ReviewImport,
   ReviewImportDetail,
+  ReviewComparison,
   ReviewImportRaw,
   ReviewImportRequest,
   UserDecision,
@@ -165,6 +166,8 @@ export const endpoints = {
     call<ReviewImportDetail>('GET', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}`)),
   getReviewImportRaw: (projectId: string, importId: string) =>
     call<ReviewImportRaw>('GET', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/raw`)),
+  compareReviews: (projectId: string, a: string, b: string) =>
+    call<ReviewComparison>('GET', apiPath(`/projects/${seg(projectId)}/reviews/compare`, { a, b })),
   listFindings: (projectId: string, filters: FindingFilters = {}) =>
     call<Finding[]>('GET', apiPath(`/projects/${seg(projectId)}/reviews/findings`, { ...filters })),
   getFinding: (projectId: string, key: string) =>

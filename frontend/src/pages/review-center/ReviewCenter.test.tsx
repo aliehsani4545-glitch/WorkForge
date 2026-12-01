@@ -472,6 +472,40 @@ describe('Review Center - history and reports', () => {
   });
 });
 
+describe('Review Center - compare reviews', () => {
+  it('pairs two reviews, shows verdict badges and keeps reviewer text literal', async () => {
+    const a = reviewImport({ import_id: 'imp_aaaaaaaaaaaaaaaa', review_id: 'REV-A' });
+    const b = reviewImport({ import_id: 'imp_bbbbbbbbbbbbbbbb', review_id: 'REV-B' });
+    const ref = (key: string, claim: string, status: VerificationStatus) => ({ key, finding_id: key, claim, category: 'risk', severity: 'high', status });
+    setup((m, p) => {
+      if (m === 'GET' && p === `${BASE}/reviews/imports`) return ok([a, b]);
+      if (m === 'GET' && p.startsWith(`${BASE}/reviews/compare?`)) {
+        return ok({
+          import_a: a.import_id, import_b: b.import_id, provider_a: 'Claude', provider_b: 'Claude',
+          pairs: [{ a: ref('F1', XSS, 'CONFIRMED'), b: ref('G1', 'Same issue', 'CONTRADICTED'), basis: 'same_location', similarity: null, status: 'conflict', explanation: 'They disagree.' }],
+          only_in_a: [], only_in_b: [ref('G2', 'Only B', 'PENDING')],
+          counts: { pairs: 1, agreement: 0, conflict: 1, severity_differs: 0, unresolved: 0, only_in_a: 0, only_in_b: 1 },
+          limitations: ['Pairing is rule-based.'],
+        });
+      }
+      return undefined;
+    });
+    await openTab('Compare reviews');
+    const result = await screen.findByTestId('review-comparison');
+    expect(within(result).getByText('conflict')).toBeTruthy();
+    expect(within(result).getByText(/matched by same location/)).toBeTruthy();
+    expect(within(result).getByText(XSS)).toBeTruthy();
+    expect(within(result).getByText('Only B')).toBeTruthy();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('asks for two reviews when fewer exist', async () => {
+    setup((m, p) => (m === 'GET' && p === `${BASE}/reviews/imports` ? ok([reviewImport()]) : undefined));
+    await openTab('Compare reviews');
+    expect(await screen.findByText('Import two reviews to compare them')).toBeTruthy();
+  });
+});
+
 describe('reviewModel', () => {
   it('derives field kinds from a JSON schema', () => {
     const fields = schemaFields(METHOD_WITH_SCHEMA.parameters_schema);

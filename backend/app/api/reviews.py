@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import Field
 
 from app.core.services import Services, get_services
+from app.engines.review_protocol.compare import ReviewComparison
 from app.models.common import ApiModel, Job
 from app.models.reviews import (
     Finding,
@@ -108,6 +109,14 @@ def import_review(project_id: str, body: ReviewImportRequest, svc: Svc) -> Revie
             summary="Imported reviews, newest first")
 def list_imports(project_id: str, svc: Svc) -> list[ReviewImport]:
     return svc.review_loop.list_imports(project_id)
+
+
+@router.get("/projects/{project_id}/reviews/compare", response_model=ReviewComparison,
+            summary="Compare the findings of two imported reviews (alternative analyses); rule-based pairing, "
+                    "agreement decided only by independent verification")
+def compare_reviews(project_id: str, svc: Svc, a: Annotated[str, Query(max_length=64)],
+                    b: Annotated[str, Query(max_length=64)]) -> ReviewComparison:
+    return svc.review_loop.compare_imports(project_id, a, b)
 
 
 @router.get("/projects/{project_id}/reviews/imports/{import_id}", response_model=ReviewImportDetail,

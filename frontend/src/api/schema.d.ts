@@ -473,6 +473,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/reviews/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare the findings of two imported reviews (alternative analyses); rule-based pairing, agreement decided only by independent verification */
+        get: operations["compare_reviews_api_v1_projects__project_id__reviews_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/reviews/exports": {
         parameters: {
             query?: never;
@@ -2924,6 +2941,45 @@ export interface components {
              */
             verifications: components["schemas"]["VerificationRecord"][];
         };
+        /** FindingPair */
+        FindingPair: {
+            a: components["schemas"]["FindingRef"];
+            b: components["schemas"]["FindingRef"];
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "same_location" | "same_method" | "similar_wording";
+            /** Explanation */
+            explanation: string;
+            /**
+             * Similarity
+             * @description similar_wording only: word overlap 0..1
+             */
+            similarity?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "agreement" | "conflict" | "severity_differs" | "unresolved";
+        };
+        /** FindingRef */
+        FindingRef: {
+            /** Category */
+            category: string | null;
+            /** Claim */
+            claim: string;
+            /** Finding Id */
+            finding_id: string;
+            /**
+             * Key
+             * @description Finding.id
+             */
+            key: string;
+            /** Severity */
+            severity: string | null;
+            status: components["schemas"]["VerificationStatus"];
+        };
         /** FormulaCell */
         FormulaCell: {
             /**
@@ -4328,6 +4384,29 @@ export interface components {
          * @enum {string}
          */
         ResultStatus: "completed" | "partial" | "infeasible" | "not_computable" | "failed" | "cancelled";
+        /** ReviewComparison */
+        ReviewComparison: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Import A */
+            import_a: string;
+            /** Import B */
+            import_b: string;
+            /** Limitations */
+            limitations: string[];
+            /** Only In A */
+            only_in_a: components["schemas"]["FindingRef"][];
+            /** Only In B */
+            only_in_b: components["schemas"]["FindingRef"][];
+            /** Pairs */
+            pairs: components["schemas"]["FindingPair"][];
+            /** Provider A */
+            provider_a: string | null;
+            /** Provider B */
+            provider_b: string | null;
+        };
         /**
          * ReviewExportPreview
          * @description What the export will contain, shown to the user before confirming.
@@ -7756,6 +7835,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisResultWithPayload"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    compare_reviews_api_v1_projects__project_id__reviews_compare_get: {
+        parameters: {
+            query: {
+                a: string;
+                b: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewComparison"];
                 };
             };
             /** @description Error envelope */

@@ -4313,6 +4313,114 @@
         "title": "FindingDetail",
         "type": "object"
       },
+      "FindingPair": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/FindingRef"
+          },
+          "b": {
+            "$ref": "#/components/schemas/FindingRef"
+          },
+          "basis": {
+            "enum": [
+              "same_location",
+              "same_method",
+              "similar_wording"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "similar_wording only: word overlap 0..1",
+            "title": "Similarity"
+          },
+          "status": {
+            "enum": [
+              "agreement",
+              "conflict",
+              "severity_differs",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "basis",
+          "status",
+          "explanation"
+        ],
+        "title": "FindingPair",
+        "type": "object"
+      },
+      "FindingRef": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "key": {
+            "description": "Finding.id",
+            "title": "Key",
+            "type": "string"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          }
+        },
+        "required": [
+          "key",
+          "finding_id",
+          "claim",
+          "category",
+          "severity",
+          "status"
+        ],
+        "title": "FindingRef",
+        "type": "object"
+      },
       "FormulaCell": {
         "additionalProperties": false,
         "properties": {
@@ -7798,6 +7906,89 @@
         ],
         "title": "ResultStatus",
         "type": "string"
+      },
+      "ReviewComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "import_a": {
+            "title": "Import A",
+            "type": "string"
+          },
+          "import_b": {
+            "title": "Import B",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "only_in_a": {
+            "items": {
+              "$ref": "#/components/schemas/FindingRef"
+            },
+            "title": "Only In A",
+            "type": "array"
+          },
+          "only_in_b": {
+            "items": {
+              "$ref": "#/components/schemas/FindingRef"
+            },
+            "title": "Only In B",
+            "type": "array"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/FindingPair"
+            },
+            "title": "Pairs",
+            "type": "array"
+          },
+          "provider_a": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider A"
+          },
+          "provider_b": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider B"
+          }
+        },
+        "required": [
+          "import_a",
+          "import_b",
+          "provider_a",
+          "provider_b",
+          "pairs",
+          "only_in_a",
+          "only_in_b",
+          "counts",
+          "limitations"
+        ],
+        "title": "ReviewComparison",
+        "type": "object"
       },
       "ReviewExportPreview": {
         "additionalProperties": false,
@@ -15360,6 +15551,68 @@
         "summary": "One stored analysis result with its module payload",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/compare": {
+      "get": {
+        "operationId": "compare_reviews_api_v1_projects__project_id__reviews_compare_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Compare the findings of two imported reviews (alternative analyses); rule-based pairing, agreement decided only by independent verification",
+        "tags": [
+          "reviews"
         ]
       }
     },

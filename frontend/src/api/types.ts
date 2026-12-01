@@ -1105,6 +1105,37 @@ export interface ReviewImportDetail extends ReviewImport {
   ignored_members: IgnoredMember[];
 }
 
+/** GET /reviews/compare (review_protocol/compare.py): two alternative analyses side by side. */
+export interface FindingRef {
+  key: string;
+  finding_id: string;
+  claim: string;
+  category: string | null;
+  severity: string | null;
+  status: VerificationStatus;
+}
+
+export interface FindingPair {
+  a: FindingRef;
+  b: FindingRef;
+  basis: 'same_location' | 'same_method' | 'similar_wording';
+  similarity?: number | null;
+  status: 'agreement' | 'conflict' | 'severity_differs' | 'unresolved';
+  explanation: string;
+}
+
+export interface ReviewComparison {
+  import_a: string;
+  import_b: string;
+  provider_a: string | null;
+  provider_b: string | null;
+  pairs: FindingPair[];
+  only_in_a: FindingRef[];
+  only_in_b: FindingRef[];
+  counts: Record<string, number>;
+  limitations: string[];
+}
+
 /** Body of POST /reviews/imports (review_loop.ReviewImportRequest). */
 export interface ReviewImportRequest {
   grant_id: string;

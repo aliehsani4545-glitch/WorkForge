@@ -5,6 +5,7 @@ import type { Job, Project, ReviewExportRecord, ReviewExportRequest, ReviewImpor
 import { Tabs } from '@/components/ui';
 import { useKeyedJobs, type JobTitles, type KeyedJobs } from '@/hooks/useKeyedJobs';
 
+import { CompareTab } from './CompareTab';
 import { ExportTab } from './ExportTab';
 import { FindingsTab } from './FindingsTab';
 import { HistoryTab } from './HistoryTab';
@@ -13,12 +14,13 @@ import { MarkdownReportsTab } from './MarkdownReportsTab';
 import { exportRecordFromJob, verifyAllResultFromJob } from './reviewModel';
 import { VerificationResponseTab } from './VerificationResponseTab';
 
-export type ReviewTab = 'export' | 'import' | 'findings' | 'response' | 'history' | 'markdown';
+export type ReviewTab = 'export' | 'import' | 'findings' | 'compare' | 'response' | 'history' | 'markdown';
 
 const TABS: ReadonlyArray<{ value: ReviewTab; label: string }> = [
   { value: 'export', label: 'Export for review' },
   { value: 'import', label: 'Import review' },
   { value: 'findings', label: 'Findings & verification' },
+  { value: 'compare', label: 'Compare reviews' },
   { value: 'response', label: 'Verification response' },
   { value: 'history', label: 'History' },
   { value: 'markdown', label: 'Reviewer reports' },
@@ -193,6 +195,7 @@ export function ReviewCenterProjectView({ project }: { project: Project }) {
           {tab === 'export' && <ExportTab />}
           {tab === 'import' && <ImportTab />}
           {tab === 'findings' && <FindingsTab />}
+          {tab === 'compare' && <CompareTab />}
           {tab === 'response' && <VerificationResponseTab />}
           {tab === 'history' && <HistoryTab />}
           {tab === 'markdown' && <MarkdownReportsTab />}
