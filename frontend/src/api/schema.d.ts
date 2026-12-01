@@ -439,6 +439,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/graph/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a job that runs one analysis on a stored graph build */
+        post: operations["start_analysis_api_v1_projects__project_id__graph_analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a job that builds a graph from a workbook, a table edge list or a scheduling model */
+        post: operations["start_build_api_v1_projects__project_id__graph_builds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A stored graph build's result envelope and graph metadata, without nodes and edges */
+        get: operations["build_info_api_v1_projects__project_id__graph_builds__result_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/node": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One node of a stored graph with its evidence and neighbours */
+        post: operations["graph_node_api_v1_projects__project_id__graph_builds__result_id__node_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search the nodes of a stored graph by id or label */
+        post: operations["graph_search_api_v1_projects__project_id__graph_builds__result_id__search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Filtered, capped and laid-out view of a stored graph build */
+        post: operations["graph_view_api_v1_projects__project_id__graph_builds__result_id__view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph/files/{file_id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Columns of one table of an attached file (for edge-list graphs) */
+        get: operations["table_columns_api_v1_projects__project_id__graph_files__file_id__columns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/results": {
         parameters: {
             query?: never;
@@ -1693,6 +1812,30 @@ export interface components {
              */
             literal: number;
         };
+        /** CentralityParams */
+        CentralityParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "centrality";
+            /**
+             * Seed
+             * @description Used only when betweenness is sampled on large graphs
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Top N
+             * @default 25
+             */
+            top_n: number;
+            /**
+             * Use Weights
+             * @default false
+             */
+            use_weights: boolean;
+        };
         /** Classification */
         Classification: {
             /** Category */
@@ -1831,6 +1974,29 @@ export interface components {
              */
             type: "column";
         };
+        /** CommunitiesParams */
+        CommunitiesParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "communities";
+            /**
+             * Resolution
+             * @default 1
+             */
+            resolution: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Use Weights
+             * @default true
+             */
+            use_weights: boolean;
+        };
         /** Comparison */
         "Comparison-Input": {
             /**
@@ -1890,6 +2056,14 @@ export interface components {
              * @description Upper bound for 'between' (inclusive)
              */
             upper?: (components["schemas"]["ColumnRef"] | components["schemas"]["Literal_"] | components["schemas"]["FunctionCall-Output"] | components["schemas"]["Arithmetic-Output"] | components["schemas"]["Comparison-Output"] | components["schemas"]["Logical-Output"]) | null;
+        };
+        /** ComponentsParams */
+        ComponentsParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "components";
         };
         /** CompositionImpact */
         CompositionImpact: {
@@ -1965,6 +2139,21 @@ export interface components {
             required: number;
             /** Shift Id */
             shift_id: string;
+        };
+        /** CyclesParams */
+        CyclesParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "cycles";
+            /**
+             * Max Cycles
+             * @default 100
+             */
+            max_cycles: number;
+            /** Max Length */
+            max_length?: number | null;
         };
         /** DataQualityRecord */
         DataQualityRecord: {
@@ -2196,6 +2385,18 @@ export interface components {
              * @description Ranges kept as single nodes (not expanded) above the expansion limit
              */
             range_nodes: number;
+        };
+        /** DependencyParams */
+        DependencyParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "dependency";
+            /** Max Depth */
+            max_depth?: number | null;
+            /** Node */
+            node: string;
         };
         /** Diagnostic */
         Diagnostic: {
@@ -3270,6 +3471,241 @@ export interface components {
              */
             type: "function";
         };
+        /** GraphAnalysisRequest */
+        GraphAnalysisRequest: {
+            /** Graph Result Id */
+            graph_result_id: string;
+            /** Params */
+            params: components["schemas"]["ComponentsParams"] | components["schemas"]["PathsParams"] | components["schemas"]["CentralityParams"] | components["schemas"]["CyclesParams"] | components["schemas"]["CommunitiesParams"] | components["schemas"]["DependencyParams"] | components["schemas"]["LongestChainParams"];
+        };
+        /**
+         * GraphBuildInfo
+         * @description A stored graph build without its nodes and edges (for page headers on large graphs).
+         */
+        GraphBuildInfo: {
+            /** Complete */
+            complete: boolean;
+            /** Directed */
+            directed: boolean;
+            /** Edge Count */
+            edge_count: number;
+            /** Edge Semantics */
+            edge_semantics: string;
+            /** Limitations */
+            limitations: string[];
+            /** Node Count */
+            node_count: number;
+            result: components["schemas"]["AnalysisResult"];
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "workbook" | "table" | "schedule";
+            /** Stats */
+            stats: {
+                [key: string]: string | number | boolean | null;
+            };
+            /**
+             * Weight Meaning
+             * @enum {string}
+             */
+            weight_meaning: "distance" | "strength" | "none";
+        };
+        /** GraphBuildRequest */
+        GraphBuildRequest: {
+            /** Spec */
+            spec: components["schemas"]["WorkbookGraphSource"] | components["schemas"]["TableGraphSource"] | components["schemas"]["ScheduleGraphSource"];
+            /** Title */
+            title?: string | null;
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Attrs */
+            attrs?: {
+                [key: string]: string | number | boolean | null;
+            };
+            /**
+             * Count
+             * @description Source records (references, rows, ...) merged into this edge
+             * @default 1
+             */
+            count: number;
+            /**
+             * Evidence
+             * @description At most 10 items
+             */
+            evidence?: components["schemas"]["GraphEvidence"][];
+            /**
+             * Evidence Total
+             * @default 0
+             */
+            evidence_total: number;
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Weight
+             * @description Relationship weight; null when the source has no weights
+             */
+            weight?: number | null;
+        };
+        /** GraphEvidence */
+        GraphEvidence: {
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cell" | "range" | "sheet" | "formula" | "name" | "external" | "row" | "table" | "file" | "model_element";
+            /**
+             * Ref
+             * @description Cell address, sheet, data row, model element, ...
+             */
+            ref: string;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Attrs */
+            attrs?: {
+                [key: string]: string | number | boolean | null;
+            };
+            /**
+             * Evidence
+             * @description At most 10 items
+             */
+            evidence?: components["schemas"]["GraphEvidence"][];
+            /**
+             * Evidence Total
+             * @description Evidence items found (may exceed the listed ones)
+             * @default 0
+             */
+            evidence_total: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @description formula, cell, range, sheet, name, structured, external, entity, employee, qualification, shift, team
+             */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** GraphView */
+        GraphView: {
+            /**
+             * Component Sizes
+             * @description Sizes of the largest weakly connected components (at most 50)
+             */
+            component_sizes: number[];
+            /** Directed */
+            directed: boolean;
+            /** Edge Semantics */
+            edge_semantics: string;
+            /** Edges */
+            edges: components["schemas"]["ViewEdge"][];
+            /** Filters Applied */
+            filters_applied: string[];
+            /**
+             * Kinds
+             * @description Node kinds in the whole graph
+             */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Layout */
+            layout: string;
+            /**
+             * Matched Nodes
+             * @description Nodes passing every filter
+             */
+            matched_nodes: number;
+            /** Nodes */
+            nodes: components["schemas"]["ViewNode"][];
+            /** Omitted By Kind */
+            omitted_by_kind: {
+                [key: string]: number;
+            };
+            /**
+             * Omitted Edges
+             * @description Edges between shown nodes left out by the edge cap
+             */
+            omitted_edges: number;
+            /**
+             * Omitted Nodes
+             * @description Matched nodes left out by the node cap
+             */
+            omitted_nodes: number;
+            /** Selection Rule */
+            selection_rule: string;
+            /** Shown Nodes */
+            shown_nodes: number;
+            /** Total Edges */
+            total_edges: number;
+            /** Total Nodes */
+            total_nodes: number;
+        };
+        /** GraphViewRequest */
+        GraphViewRequest: {
+            /**
+             * Centrality
+             * @default degree
+             * @enum {string}
+             */
+            centrality: "degree" | "pagerank";
+            /**
+             * Component
+             * @description Index of a weakly connected component, largest first
+             */
+            component?: number | null;
+            /** Focus */
+            focus?: string | null;
+            /**
+             * Hops
+             * @default 1
+             */
+            hops: number;
+            /**
+             * Include Nodes
+             * @description Always shown when present (for example a highlighted path)
+             */
+            include_nodes?: string[];
+            /**
+             * Layout
+             * @default spring
+             * @enum {string}
+             */
+            layout: "spring" | "layered" | "circular";
+            /**
+             * Max Edges
+             * @default 3000
+             */
+            max_edges: number;
+            /**
+             * Max Nodes
+             * @default 150
+             */
+            max_nodes: number;
+            /** Min Centrality */
+            min_centrality?: number | null;
+            /**
+             * Min Degree
+             * @default 0
+             */
+            min_degree: number;
+            /** Node Kinds */
+            node_kinds?: string[] | null;
+            /** Search */
+            search?: string | null;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
         /** GridAxis */
         GridAxis: {
             /**
@@ -3685,6 +4121,19 @@ export interface components {
              */
             type: "logical";
         };
+        /** LongestChainParams */
+        LongestChainParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "longest_chain";
+            /**
+             * Use Weights
+             * @default false
+             */
+            use_weights: boolean;
+        };
         /** MethodDescriptor */
         MethodDescriptor: {
             /** Applicable Categories */
@@ -3795,6 +4244,71 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** Neighbour */
+        Neighbour: {
+            edge: components["schemas"]["GraphEdge"];
+            node: components["schemas"]["NodeRef"];
+        };
+        /** NodeDetail */
+        NodeDetail: {
+            /** In Degree */
+            in_degree: number;
+            node: components["schemas"]["GraphNode"];
+            /** Out Degree */
+            out_degree: number;
+            /**
+             * Predecessors
+             * @description At most 200 listed
+             */
+            predecessors: components["schemas"]["Neighbour"][];
+            /** Predecessors Truncated */
+            predecessors_truncated: boolean;
+            /**
+             * Successors
+             * @description At most 200 listed
+             */
+            successors: components["schemas"]["Neighbour"][];
+            /** Successors Truncated */
+            successors_truncated: boolean;
+        };
+        /** NodeDetailRequest */
+        NodeDetailRequest: {
+            /** Node */
+            node: string;
+        };
+        /** NodeRef */
+        NodeRef: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** NodeSearchHit */
+        NodeSearchHit: {
+            /** Degree */
+            degree: number;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** NodeSearchRequest */
+        NodeSearchRequest: {
+            /**
+             * Limit
+             * @default 20
+             */
+            limit: number;
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+        };
         /** NumericSummary */
         NumericSummary: {
             /** Count */
@@ -3898,6 +4412,40 @@ export interface components {
              * @description IQR multiplier k (default 1.5) or modified z-score cutoff (default 3.5)
              */
             threshold: number;
+        };
+        /** PathsParams */
+        PathsParams: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            analysis: "paths";
+            /**
+             * Ignore Direction
+             * @default false
+             */
+            ignore_direction: boolean;
+            /**
+             * Max Hops
+             * @description Length bound for all simple paths
+             * @default 6
+             */
+            max_hops: number;
+            /**
+             * Max Paths
+             * @default 50
+             */
+            max_paths: number;
+            /**
+             * Mode
+             * @default shortest
+             * @enum {string}
+             */
+            mode: "shortest" | "weighted" | "all_simple";
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
         };
         /** PersonCandidate */
         PersonCandidate: {
@@ -5253,6 +5801,22 @@ export interface components {
              */
             status: "unchanged" | "changed" | "not_inspected";
         };
+        /** ScheduleGraphSource */
+        ScheduleGraphSource: {
+            /**
+             * Include Eligibility
+             * @description Add employee -> shift edges for every shift whose required qualifications the employee holds
+             * @default true
+             */
+            include_eligibility: boolean;
+            /** Model Id */
+            model_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "schedule";
+        };
         /** ScheduleImpactRecord */
         ScheduleImpactRecord: {
             /**
@@ -5912,6 +6476,62 @@ export interface components {
             /** Table Id */
             table_id: string;
         };
+        /** TableColumn */
+        TableColumn: {
+            /** Inferred Type */
+            inferred_type: string;
+            /** Name */
+            name: string;
+        };
+        /** TableGraphSource */
+        TableGraphSource: {
+            /**
+             * Aggregate
+             * @description How weights of repeated edges combine; default sum for strength, min for distance
+             */
+            aggregate?: ("sum" | "min" | "max" | "mean") | null;
+            /**
+             * Directed
+             * @default true
+             */
+            directed: boolean;
+            /**
+             * Direction Column
+             * @description Per-row direction: forward/->, backward/<-, both/<->/undirected (directed graphs only)
+             */
+            direction_column?: string | null;
+            /** File Id */
+            file_id: string;
+            /**
+             * Max Nodes
+             * @default 50000
+             */
+            max_nodes: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "table";
+            /** Source Column */
+            source_column: string;
+            /** Table Id */
+            table_id: string;
+            /** Target Column */
+            target_column: string;
+            /**
+             * Type Column
+             * @description Relationship type of each row
+             */
+            type_column?: string | null;
+            /** Weight Column */
+            weight_column?: string | null;
+            /**
+             * Weight Meaning
+             * @default strength
+             * @enum {string}
+             */
+            weight_meaning: "distance" | "strength";
+        };
         /** TableInspection */
         TableInspection: {
             /** Column Count */
@@ -6192,6 +6812,40 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** ViewEdge */
+        ViewEdge: {
+            /** Count */
+            count: number;
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Weight */
+            weight: number | null;
+        };
+        /** ViewNode */
+        ViewNode: {
+            /** Degree */
+            degree: number;
+            /** Id */
+            id: string;
+            /** In Degree */
+            in_degree: number;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Out Degree */
+            out_degree: number;
+            /** Score */
+            score: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** Violation */
         Violation: {
             /** Group */
@@ -6210,6 +6864,38 @@ export interface components {
             values: {
                 [key: string]: unknown;
             };
+        };
+        /** WorkbookGraphSource */
+        WorkbookGraphSource: {
+            /** File Id */
+            file_id: string;
+            /**
+             * Granularity
+             * @default sheet
+             * @enum {string}
+             */
+            granularity: "sheet" | "cell";
+            /**
+             * Include External
+             * @default true
+             */
+            include_external: boolean;
+            /**
+             * Max Nodes
+             * @default 20000
+             */
+            max_nodes: number;
+            /**
+             * Range Expansion Limit
+             * @description Ranges with at most this many cells become cell nodes; larger ranges (and whole rows / columns) stay one range node
+             * @default 50
+             */
+            range_expansion_limit: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "workbook";
         };
         /** WorkbookImpact */
         WorkbookImpact: {
@@ -7768,6 +8454,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormulaPatternComparison"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_analysis_api_v1_projects__project_id__graph_analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_build_api_v1_projects__project_id__graph_builds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphBuildRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    build_info_api_v1_projects__project_id__graph_builds__result_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphBuildInfo"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    graph_node_api_v1_projects__project_id__graph_builds__result_id__node_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeDetailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeDetail"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    graph_search_api_v1_projects__project_id__graph_builds__result_id__search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeSearchHit"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    graph_view_api_v1_projects__project_id__graph_builds__result_id__view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphViewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphView"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    table_columns_api_v1_projects__project_id__graph_files__file_id__columns_get: {
+        parameters: {
+            query: {
+                table_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableColumn"][];
                 };
             };
             /** @description Error envelope */

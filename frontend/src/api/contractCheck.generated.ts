@@ -8,6 +8,7 @@ import type * as scheduleImportTypes from './scheduleImportTypes';
 import type * as scheduleExportTypes from './scheduleExportTypes';
 import type * as scheduleImpactTypes from './scheduleImpactTypes';
 import type * as structureTypes from './structureTypes';
+import type * as graphTypes from './graphTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -188,3 +189,21 @@ export const res_WorkbookStructure: Fits<Out<S['WorkbookStructure']>, structureT
 export const res_FeatureCheck: Fits<Out<S['FeatureCheck']>, structureTypes.FeatureCheck> = true;
 export const res_FeaturePreservation: Fits<Out<S['FeaturePreservation']>, structureTypes.FeaturePreservation> = true;
 export const res_WorkbookStructureRecord: Fits<Out<S['WorkbookStructureRecord']>, structureTypes.WorkbookStructureRecord> = true;
+export const res_GraphEvidence: Fits<Out<S['GraphEvidence']>, graphTypes.GraphEvidence> = true;
+export const res_GraphNode: Fits<Out<S['GraphNode']>, graphTypes.GraphNode> = true;
+export const res_GraphEdge: Fits<Out<S['GraphEdge']>, graphTypes.GraphEdge> = true;
+export const res_WorkbookGraphSource: Fits<Out<S['WorkbookGraphSource']>, graphTypes.WorkbookGraphSource> = true;
+export const res_TableGraphSource: Fits<Out<S['TableGraphSource']>, graphTypes.TableGraphSource> = true;
+export const res_ScheduleGraphSource: Fits<Out<S['ScheduleGraphSource']>, graphTypes.ScheduleGraphSource> = true;
+export const req_GraphBuildRequest: Fits<graphTypes.GraphBuildRequest, In<S['GraphBuildRequest']>> = true;
+export const req_GraphAnalysisRequest: Fits<graphTypes.GraphAnalysisRequest, In<S['GraphAnalysisRequest']>> = true;
+export const res_NodeRef: Fits<Out<S['NodeRef']>, graphTypes.NodeRef> = true;
+export const req_GraphViewRequest: Fits<graphTypes.GraphViewRequest, In<S['GraphViewRequest']>> = true;
+export const res_ViewNode: Fits<Out<S['ViewNode']>, graphTypes.ViewNode> = true;
+export const res_ViewEdge: Fits<Out<S['ViewEdge']>, graphTypes.ViewEdge> = true;
+export const res_GraphView: Fits<Out<S['GraphView']>, graphTypes.GraphView> = true;
+export const res_Neighbour: Fits<Out<S['Neighbour']>, graphTypes.Neighbour> = true;
+export const res_NodeDetail: Fits<Out<S['NodeDetail']>, graphTypes.NodeDetail> = true;
+export const res_NodeSearchHit: Fits<Out<S['NodeSearchHit']>, graphTypes.NodeSearchHit> = true;
+export const res_GraphBuildInfo: Fits<Out<S['GraphBuildInfo']>, graphTypes.GraphBuildInfo> = true;
+export const res_TableColumn: Fits<Out<S['TableColumn']>, graphTypes.TableColumn> = true;

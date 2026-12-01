@@ -6,3 +6,4 @@ scheduleImportTypes
 scheduleExportTypes
 scheduleImpactTypes
 structureTypes
+graphTypes
