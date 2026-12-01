@@ -16,6 +16,8 @@
     "test:e2e": "npm run build && playwright test -c e2e/playwright.config.ts",
     "gen:api-types": "openapi-typescript shared/contracts/openapi.json -o frontend/src/api/schema.d.ts && node scripts/gen_contract_check.mjs",
     "check:api-types": "node scripts/check_api_types.mjs",
+    "package:portable": "node scripts/package-portable.mjs",
+    "smoke:portable": "node scripts/smoke-portable.mjs",
     "test:desktop": "vitest run --config desktop/vitest.config.ts"
   },
   "devDependencies": {

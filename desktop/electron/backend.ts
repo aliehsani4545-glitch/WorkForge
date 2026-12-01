@@ -24,10 +24,21 @@ export interface LaunchCommand {
  * Resolve how to start the backend. This is the only place that knows about
  * the dev venv vs. a packaged executable.
  */
-export function resolveLaunchCommand(opts: { repoRoot: string; resourcesPath?: string; packaged: boolean }): LaunchCommand {
+export function resolveLaunchCommand(opts: {
+  repoRoot: string;
+  resourcesPath?: string;
+  packaged: boolean;
+  exists?: (p: string) => boolean;
+}): LaunchCommand {
   if (opts.packaged && opts.resourcesPath) {
-    const exe = path.join(opts.resourcesPath, 'backend', 'workforge-backend.exe');
-    return { command: exe, args: [], cwd: path.dirname(exe) };
+    const exists = opts.exists ?? existsSync;
+    const backendDir = path.join(opts.resourcesPath, 'backend');
+    const exe = path.join(backendDir, 'workforge-backend.exe');
+    if (exists(exe)) return { command: exe, args: [], cwd: backendDir };
+    // Portable build (scripts/package-portable.mjs): a bundled Python runtime runs the backend source. -E and -s
+    // ignore PYTHON* variables and the user's site-packages so only the bundled packages are used.
+    const python = path.join(opts.resourcesPath, 'python', 'python.exe');
+    return { command: python, args: ['-E', '-s', '-m', 'app'], cwd: backendDir };
   }
   const backendDir = path.join(opts.repoRoot, 'backend');
   const python = process.env.WORKFORGE_PYTHON
