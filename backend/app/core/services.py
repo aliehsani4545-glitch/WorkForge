@@ -23,6 +23,7 @@ from app.storage.project_files import ProjectFileService
 from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
 from app.storage.review_loop import ReviewLoopService
+from app.storage.results_store import ResultsService
 from app.storage.reviews_store import ReviewService
 from app.storage.rules_store import RuleService
 from app.storage.schedule_export_store import ScheduleExportService
@@ -58,6 +59,7 @@ class Services:
     schedule_import: ScheduleImportService
     schedule_export: ScheduleExportService
     schedule_impact: ScheduleImpactService
+    results: ResultsService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -92,6 +94,7 @@ def build_services(settings: Settings) -> Services:
         schedule_import=ScheduleImportService(project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_export=ScheduleExportService(layout, project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_impact=ScheduleImpactService(project_dbs, grants, audit, jobs, xray, scheduling),
+        results=ResultsService(project_dbs, audit),
     )
 
 

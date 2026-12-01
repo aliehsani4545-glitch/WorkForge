@@ -300,4 +300,22 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
     (
         "ALTER TABLE review_exports ADD COLUMN reference_index TEXT NOT NULL DEFAULT '{}'",
     ),
+    # v12: the results index shared by all analytical modules (app.models.results). Results are immutable.
+    (
+        """CREATE TABLE analysis_results (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            module TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            input_fingerprint TEXT NOT NULL,
+            envelope TEXT NOT NULL,
+            payload TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_analysis_results_module ON analysis_results(module, kind, seq)",
+        "CREATE INDEX ix_analysis_results_fingerprint ON analysis_results(input_fingerprint)",
+        *_append_only("analysis_results"),
+    ),
 ]
