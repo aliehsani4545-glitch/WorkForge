@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-### Offline verification (2026-12-01, uncommitted)
+### Offline verification (2026-12-01, `47efc4c`)
 - `e2e/offline.e2e.ts`: the whole desktop workflow through the real app (attach, inspect, X-Ray, schedule
   import, solve, impact, Excel export analysed by Data Intelligence and the Rule Engine, review package,
   response import, verification, scenario, UI, shutdown); fails on any renderer request outside the app.
@@ -12,7 +12,7 @@
   connections (docs/OFFLINE_VERIFICATION.md). Final report: docs/MILESTONE_REPORT.md.
 - Fixed: `sample_data/__pycache__` left by executing `ward_roster.py` broke the sample-files test.
 
-### Claude exchange end to end (2026-12-01, uncommitted)
+### Claude exchange end to end (2026-12-01, `47efc4c`)
 - Verification method `schedule_scenario`: solves a reviewer-proposed scenario and the current model with the
   same deterministic options and re-validates both; CONTRADICTED only on proven infeasibility.
 - Import checks the references a response cites (WorkForge finding ids, scheduling models, fingerprints,
@@ -24,7 +24,7 @@
   with an infeasible hint); also reachable from Lab solves and resilience checks.
 - End-to-end test with a synthetic ward roster (`sample_data/ward_roster.py`), docs/CLAUDE_EXCHANGE_E2E.md.
 
-### Scheduling milestone: scale, Excel, integration (2026-11-30, uncommitted)
+### Scheduling milestone: scale, Excel, integration (2026-11-30, `47efc4c`)
 - Change impact (`backend/app/engines/schedule_impact/`): before/after group composition,
   staffing capacity, rotation frequency (derived from demand), fairness targets and run deviations,
   and source-workbook formula dependents (direct kinds plus indirect levels 2-3). No solving; every

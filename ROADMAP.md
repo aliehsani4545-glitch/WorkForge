@@ -59,8 +59,8 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 - OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008). Re-check on upgrade.
 
 ## Next action
-Milestone complete (P1-P6, see docs/MILESTONE_REPORT.md); all work is uncommitted on `milestone-excel-fairness`
-and awaits review and an authorised commit.
+Milestone complete (P1-P6, see docs/MILESTONE_REPORT.md), committed and audited on `milestone-excel-fairness`
+(not pushed). Next: review and merge into `main`, or new work as directed.
 
 ## Known risks (added)
 - Backup restore not implemented yet.

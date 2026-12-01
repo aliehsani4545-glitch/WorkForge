@@ -16,6 +16,10 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const RENDERER_DIR = path.join(REPO_ROOT, 'frontend', 'dist');
 const DEV_URL = process.env.WORKFORGE_DEV_URL;
 const APP_URL = DEV_URL ?? `${APP_SCHEME}://${APP_HOST}/index.html`;
+// An explicit data directory (tests, portable use) gets its own Electron profile next to it. The
+// single-instance lock is keyed on the profile, so such an instance never collides with the user's
+// normal WorkForge window, and it never reads or writes the user's normal Chromium profile.
+if (process.env.WORKFORGE_DATA_DIR) app.setPath('userData', path.join(process.env.WORKFORGE_DATA_DIR, 'electron-profile'));
 const DATA_DIR = process.env.WORKFORGE_DATA_DIR ?? path.join(app.getPath('userData'), 'data');
 
 // Must run before 'ready'. A standard + secure scheme gets a real origin,

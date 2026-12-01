@@ -1,6 +1,6 @@
 # Milestone report: large-scale fairness, Excel, integration, Claude exchange, offline
 
-Branch `milestone-excel-fairness`. **All work is uncommitted**, on top of commit `701ca70`. Date 2026-12-01.
+Branch `milestone-excel-fairness`. The milestone is committed as `47efc4c` on top of `701ca70` and audited in a checkpoint commit (see [Audit](#audit-2026-12-01)). Not pushed. Date 2026-12-01.
 
 WorkForge works with no AI, no LLM, no API keys and no external AI service. Claude is used manually, outside WorkForge, through file exchange.
 
@@ -118,3 +118,17 @@ Verification statuses matched the evidence:
 | Datasets (synthetic) | `sample_data/ward_roster.py`; `examples.benchmark_problem` |
 | Tests | `backend/tests/test_claude_exchange_e2e.py`, `test_schedule_*_api.py`, `tests/engines/schedule_*`, `tests/engines/cross_validation/test_schedule_scenario.py`, `e2e/offline.e2e.ts`, frontend `*.test.tsx` in scheduling-lab and review-center |
 | Offline harness | `scripts/offline/run-offline-check.ps1`, `scripts/offline/monitor.ps1` |
+
+## Audit (2026-12-01)
+
+The milestone commit `47efc4c` (127 files: 80 added, 47 modified, 0 deleted, relative to `701ca70`) was audited before any further work.
+
+- **Contents.** No workbook, CSV, Parquet, database, zip, log, virtual environment, `node_modules`, cache or test output is in the commit. The largest files are the generated OpenAPI contract, a synthetic UI fixture and the benchmark JSON.
+- **Personal data.** WorkForge's importer was run on the temporary copy of the real workbook. The 42 person labels it found, their 32 name parts (4+ characters) and the 3 name-like text strings in the workbook were searched for in all 127 changed files: **0 hits**. Only counts were printed. The added lines contain no local user paths, network addresses, email addresses or workbook file names. Sheet names of the real workbook do appear in the docs, as before.
+- **Original workbook.** The SHA-256 of the uploaded original (`Downloads`, 3,674,794 bytes, last modified 2026-11-29) is `1ec4c162…8911139`. That equals the hash recorded on 2026-11-30 when the temporary copy was made. The copy and the two other copies on this machine have the same hash.
+- **Presence.** Every file and document the report references exists. Migrations v10 and v11 are present, and the verification catalogue has 9 methods. The new P1–P6 tests are present: 130 backend test functions in the milestone's test files, 19 frontend tests and the offline e2e test.
+- **Consistency.** Regenerating the OpenAPI contract produced no change. `npm run typecheck` passed.
+- **Tests (online, 2026-12-01).**
+  - Backend: 855 passed, 1 skipped and 1 failed. The failure was `test_contract_drift`: its 120 s subprocess timeout ran out while the whole run stalled (it took 60 min, against 5.6 min offline). Run again on its own, it passed in 7.5 s.
+  - Frontend: 180 passed. Desktop: 50 passed. End-to-end: 5 passed.
+- **Defect found by the audit.** The end-to-end tests could not launch while the user's own WorkForge window was open: Electron's single-instance lock is keyed on the shared profile, so every test launch exited at once. A launch with an explicit `WORKFORGE_DATA_DIR`, as tests and portable use do, now gets its own Electron profile inside that directory (`desktop/electron/main.ts`). With the user's window still open, all 5 e2e tests passed.
