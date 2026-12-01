@@ -318,4 +318,16 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         "CREATE INDEX ix_analysis_results_fingerprint ON analysis_results(input_fingerprint)",
         *_append_only("analysis_results"),
     ),
+    # Optimization Lab: saved, editable model definitions (versioned on every update). Solves are stored in
+    # analysis_results, not here.
+    (
+        """CREATE TABLE optimization_models (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+    ),
 ]

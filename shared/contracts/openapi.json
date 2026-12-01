@@ -273,6 +273,221 @@
         "title": "AggregateRule",
         "type": "object"
       },
+      "AllDifferentDef": {
+        "additionalProperties": false,
+        "description": "Constraint-satisfaction constraint: the listed integer variables take pairwise different values.\nOnly CP-SAT supports it.",
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "vars": {
+            "items": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$",
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 2,
+            "title": "Vars",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "vars"
+        ],
+        "title": "AllDifferentDef",
+        "type": "object"
+      },
+      "AllocationTemplate": {
+        "additionalProperties": false,
+        "description": "Allocate resource capacity to demands at minimum cost; unmet demand is a soft constraint (or hard).",
+        "properties": {
+          "capacity_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Capacity Column",
+            "type": "string"
+          },
+          "capacity_table": {
+            "$ref": "#/components/schemas/ColumnTableRef"
+          },
+          "default_unmet_penalty": {
+            "default": 1000.0,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Default Unmet Penalty",
+            "type": "number"
+          },
+          "demand_amount_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Demand Amount Column",
+            "type": "string"
+          },
+          "demand_id_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Demand Id Column",
+            "type": "string"
+          },
+          "demand_penalty_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Penalty per unmet unit (per demand)",
+            "title": "Demand Penalty Column"
+          },
+          "demand_table": {
+            "$ref": "#/components/schemas/ColumnTableRef"
+          },
+          "expansion_cost_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cost per unit of extra capacity; when given, capacity may be expanded (capacity planning)",
+            "title": "Expansion Cost Column"
+          },
+          "integer_allocation": {
+            "default": false,
+            "title": "Integer Allocation",
+            "type": "boolean"
+          },
+          "resource_id_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Resource Id Column",
+            "type": "string"
+          },
+          "template": {
+            "const": "allocation",
+            "default": "allocation",
+            "title": "Template",
+            "type": "string"
+          },
+          "unit_cost_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cost per allocated unit (per resource)",
+            "title": "Unit Cost Column"
+          },
+          "unmet_demand": {
+            "default": "soft",
+            "enum": [
+              "soft",
+              "hard"
+            ],
+            "title": "Unmet Demand",
+            "type": "string"
+          }
+        },
+        "required": [
+          "demand_table",
+          "demand_id_column",
+          "demand_amount_column",
+          "capacity_table",
+          "resource_id_column",
+          "capacity_column"
+        ],
+        "title": "AllocationTemplate",
+        "type": "object"
+      },
+      "AnalysisOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_tolerance": {
+            "default": 0.0,
+            "description": "Relative objective degradation allowed for alternatives (0 = equally good)",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Alternative Tolerance",
+            "type": "number"
+          },
+          "alternatives": {
+            "default": 0,
+            "description": "Number of alternative solutions to look for",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Alternatives",
+            "type": "integer"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$": {
+                    "maximum": 1000000000000.0,
+                    "minimum": -1000000000000.0,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A solution to evaluate under the same model",
+            "title": "Baseline"
+          },
+          "conflict_time_limit_seconds": {
+            "default": 10.0,
+            "maximum": 120.0,
+            "minimum": 0.5,
+            "title": "Conflict Time Limit Seconds",
+            "type": "number"
+          },
+          "diagnose_infeasibility": {
+            "default": true,
+            "title": "Diagnose Infeasibility",
+            "type": "boolean"
+          },
+          "max_conflict_constraints": {
+            "default": 300,
+            "description": "The deletion filter (minimal conflict set) runs only up to this many candidate constraints",
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Max Conflict Constraints",
+            "type": "integer"
+          },
+          "parametric": {
+            "items": {
+              "$ref": "#/components/schemas/ParametricStudy"
+            },
+            "maxItems": 5,
+            "title": "Parametric",
+            "type": "array"
+          },
+          "sensitivity": {
+            "default": true,
+            "description": "LP duals (shadow prices) and reduced costs, when the solver gives them",
+            "title": "Sensitivity",
+            "type": "boolean"
+          }
+        },
+        "title": "AnalysisOptions",
+        "type": "object"
+      },
       "AnalysisResult": {
         "additionalProperties": false,
         "properties": {
@@ -805,6 +1020,82 @@
         "title": "Assignment",
         "type": "object"
       },
+      "AssignmentTemplate": {
+        "additionalProperties": false,
+        "description": "Rows of a cost table are agents, the chosen numeric columns are tasks. A blank or non-numeric cost\nmeans the pair is not allowed (never cost 0).",
+        "properties": {
+          "column_coverage": {
+            "default": "exactly",
+            "enum": [
+              "exactly",
+              "at_most"
+            ],
+            "title": "Column Coverage",
+            "type": "string"
+          },
+          "cost_columns": {
+            "description": "Empty = every numeric column",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Cost Columns",
+            "type": "array"
+          },
+          "row_coverage": {
+            "default": "at_most",
+            "enum": [
+              "exactly",
+              "at_most"
+            ],
+            "title": "Row Coverage",
+            "type": "string"
+          },
+          "row_label_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Label Column"
+          },
+          "sense": {
+            "default": "minimize",
+            "enum": [
+              "minimize",
+              "maximize"
+            ],
+            "title": "Sense",
+            "type": "string"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ColumnTableRef"
+          },
+          "tasks_per_row": {
+            "default": 1,
+            "description": "Maximum tasks per agent",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Tasks Per Row",
+            "type": "integer"
+          },
+          "template": {
+            "const": "assignment",
+            "default": "assignment",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "AssignmentTemplate",
+        "type": "object"
+      },
       "AuditEvent": {
         "additionalProperties": false,
         "properties": {
@@ -973,6 +1264,31 @@
           "value"
         ],
         "title": "BuiltInName",
+        "type": "object"
+      },
+      "Capabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "backends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Backends",
+            "type": "array"
+          },
+          "linear_backends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Linear Backends",
+            "type": "array"
+          }
+        },
+        "required": [
+          "linear_backends",
+          "backends"
+        ],
+        "title": "Capabilities",
         "type": "object"
       },
       "CapacityImpact": {
@@ -1572,6 +1888,29 @@
         "title": "ColumnRef",
         "type": "object"
       },
+      "ColumnTableRef": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id"
+        ],
+        "title": "ColumnTableRef",
+        "type": "object"
+      },
       "Comparison-Input": {
         "additionalProperties": false,
         "properties": {
@@ -1998,6 +2337,99 @@
           "source"
         ],
         "title": "Conflict",
+        "type": "object"
+      },
+      "ConstraintDef": {
+        "additionalProperties": false,
+        "description": "A linear constraint ``sum(coef * var) <sense> rhs``.\n\nHard constraints must hold. Soft constraints may be violated at a penalty: ``per_unit`` costs\n``weight`` per unit of violation (elastic slack); ``per_violation`` costs ``weight`` once when the\nconstraint is violated at all (needs finite bounds on its variables).",
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display grouping, for example 'capacity'",
+            "title": "Group"
+          },
+          "kind": {
+            "default": "hard",
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$",
+            "title": "Name",
+            "type": "string"
+          },
+          "penalty": {
+            "default": "per_unit",
+            "enum": [
+              "per_unit",
+              "per_violation"
+            ],
+            "title": "Penalty",
+            "type": "string"
+          },
+          "rhs": {
+            "maximum": 1000000000000.0,
+            "minimum": -1000000000000.0,
+            "title": "Rhs",
+            "type": "number"
+          },
+          "sense": {
+            "enum": [
+              "le",
+              "ge",
+              "eq"
+            ],
+            "title": "Sense",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "maxItems": 200000,
+            "minItems": 1,
+            "title": "Terms",
+            "type": "array"
+          },
+          "weight": {
+            "default": 1.0,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "terms",
+          "sense",
+          "rhs"
+        ],
+        "title": "ConstraintDef",
         "type": "object"
       },
       "CorrelationMatrix": {
@@ -3280,6 +3712,46 @@
           "ref"
         ],
         "title": "EvidenceRef",
+        "type": "object"
+      },
+      "ExampleModel": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "known_optimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Optimum"
+          },
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "known_optimum",
+          "model"
+        ],
+        "title": "ExampleModel",
         "type": "object"
       },
       "ExportFormat": {
@@ -5290,6 +5762,44 @@
         "title": "ImportProvenance",
         "type": "object"
       },
+      "IndexSet": {
+        "additionalProperties": false,
+        "description": "A simple index set. Variable families indexed by it expand to ``name[member]``.",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/SetMember"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "members"
+        ],
+        "title": "IndexSet",
+        "type": "object"
+      },
       "InferredType": {
         "enum": [
           "integer",
@@ -6092,6 +6602,71 @@
         "title": "MissingPattern",
         "type": "object"
       },
+      "ModelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "all_different": {
+            "title": "All Different",
+            "type": "integer"
+          },
+          "binary": {
+            "title": "Binary",
+            "type": "integer"
+          },
+          "continuous": {
+            "title": "Continuous",
+            "type": "integer"
+          },
+          "hard_constraints": {
+            "title": "Hard Constraints",
+            "type": "integer"
+          },
+          "integer": {
+            "title": "Integer",
+            "type": "integer"
+          },
+          "multi_objective": {
+            "title": "Multi Objective",
+            "type": "string"
+          },
+          "objectives": {
+            "title": "Objectives",
+            "type": "integer"
+          },
+          "problem_class": {
+            "enum": [
+              "LP",
+              "MIP",
+              "IP",
+              "CSP"
+            ],
+            "title": "Problem Class",
+            "type": "string"
+          },
+          "soft_constraints": {
+            "title": "Soft Constraints",
+            "type": "integer"
+          },
+          "variables": {
+            "title": "Variables",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variables",
+          "continuous",
+          "integer",
+          "binary",
+          "hard_constraints",
+          "soft_constraints",
+          "all_different",
+          "objectives",
+          "multi_objective",
+          "problem_class"
+        ],
+        "title": "ModelSummary",
+        "type": "object"
+      },
       "NamedRangeCheck": {
         "additionalProperties": false,
         "properties": {
@@ -6286,6 +6861,72 @@
         "title": "NumericSummary",
         "type": "object"
       },
+      "ObjectiveDef": {
+        "additionalProperties": false,
+        "properties": {
+          "constant": {
+            "default": 0.0,
+            "maximum": 1000000000000.0,
+            "minimum": -1000000000000.0,
+            "title": "Constant",
+            "type": "number"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "default": 0,
+            "description": "Lexicographic level: 0 is optimised first",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "sense": {
+            "default": "minimize",
+            "enum": [
+              "minimize",
+              "maximize"
+            ],
+            "title": "Sense",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "maxItems": 200000,
+            "title": "Terms",
+            "type": "array"
+          },
+          "weight": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ObjectiveDef",
+        "type": "object"
+      },
       "OptimisationPhase": {
         "additionalProperties": false,
         "properties": {
@@ -6421,6 +7062,179 @@
         "title": "OptimisationReport",
         "type": "object"
       },
+      "OptimizationModel": {
+        "additionalProperties": false,
+        "properties": {
+          "all_different": {
+            "items": {
+              "$ref": "#/components/schemas/AllDifferentDef"
+            },
+            "maxItems": 500,
+            "title": "All Different",
+            "type": "array"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintDef"
+            },
+            "maxItems": 100000,
+            "title": "Constraints",
+            "type": "array"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "lexicographic_tolerance": {
+            "default": 0.0,
+            "description": "Relative degradation allowed for a higher-priority level when fixing it (0 = exact)",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Lexicographic Tolerance",
+            "type": "number"
+          },
+          "multi_objective": {
+            "default": "weighted_sum",
+            "enum": [
+              "weighted_sum",
+              "lexicographic"
+            ],
+            "title": "Multi Objective",
+            "type": "string"
+          },
+          "name": {
+            "default": "Model",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "objectives": {
+            "description": "Empty = constraint satisfaction (find any feasible point)",
+            "items": {
+              "$ref": "#/components/schemas/ObjectiveDef"
+            },
+            "maxItems": 20,
+            "title": "Objectives",
+            "type": "array"
+          },
+          "penalty_priority": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lexicographic: the level at which the soft-constraint penalty is minimised (null = the first level)",
+            "title": "Penalty Priority"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/IndexSet"
+            },
+            "maxItems": 50,
+            "title": "Sets",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableDef"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variables"
+        ],
+        "title": "OptimizationModel",
+        "type": "object"
+      },
+      "OptimizationModelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Template and inputs that built the model, if any",
+            "title": "Source"
+          }
+        },
+        "required": [
+          "name",
+          "model"
+        ],
+        "title": "OptimizationModelBody",
+        "type": "object"
+      },
+      "OptimizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/AnalysisOptions"
+          },
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "pattern": "^opm_[0-9a-f]{16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saved model this solve came from",
+            "title": "Model Id"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "solver": {
+            "$ref": "#/components/schemas/SolverSettings"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "OptimizeRequest",
+        "type": "object"
+      },
       "OutlierMethod": {
         "additionalProperties": false,
         "properties": {
@@ -6443,6 +7257,78 @@
           "threshold"
         ],
         "title": "OutlierMethod",
+        "type": "object"
+      },
+      "ParametricStudy": {
+        "additionalProperties": false,
+        "description": "Re-solve the model for each value of one parameter.",
+        "properties": {
+          "constraint": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For target 'rhs'",
+            "title": "Constraint"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For target 'objective_coef'",
+            "title": "Objective"
+          },
+          "target": {
+            "enum": [
+              "rhs",
+              "objective_coef",
+              "lower_bound",
+              "upper_bound"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "maximum": 1000000000000.0,
+              "minimum": -1000000000000.0,
+              "type": "number"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          },
+          "var": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For 'objective_coef', 'lower_bound' and 'upper_bound'",
+            "title": "Var"
+          }
+        },
+        "required": [
+          "target",
+          "values"
+        ],
+        "title": "ParametricStudy",
         "type": "object"
       },
       "PersonCandidate": {
@@ -8917,6 +9803,42 @@
         "title": "RuleDeleted",
         "type": "object"
       },
+      "RuleMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "mapped": {
+            "title": "Mapped",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_name": {
+            "title": "Rule Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_name",
+          "mapped",
+          "reason"
+        ],
+        "title": "RuleMapping",
+        "type": "object"
+      },
       "RuleResult": {
         "additionalProperties": false,
         "properties": {
@@ -9340,6 +10262,112 @@
         "title": "RuleUpdate",
         "type": "object"
       },
+      "SavedOptimizationModel": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^opm_[0-9a-f]{16}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Template and inputs that built the model, if any",
+            "title": "Source"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "model",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SavedOptimizationModel",
+        "type": "object"
+      },
+      "SavedOptimizationModelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "constraints": {
+            "title": "Constraints",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "objectives": {
+            "title": "Objectives",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "variables": {
+            "title": "Variables",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "updated_at",
+          "variables",
+          "constraints",
+          "objectives"
+        ],
+        "title": "SavedOptimizationModelSummary",
+        "type": "object"
+      },
       "Scenario": {
         "additionalProperties": false,
         "properties": {
@@ -9461,6 +10489,52 @@
           "result"
         ],
         "title": "ScenarioResult",
+        "type": "object"
+      },
+      "ScheduleCapacityTemplate": {
+        "additionalProperties": false,
+        "description": "Minimum headcount per shift that covers a scheduling model's demand with weekly work patterns.",
+        "properties": {
+          "cost": {
+            "default": "headcount",
+            "enum": [
+              "headcount",
+              "weighted_hours"
+            ],
+            "title": "Cost",
+            "type": "string"
+          },
+          "schedule_model_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Schedule Model Id",
+            "type": "string"
+          },
+          "template": {
+            "const": "schedule_capacity",
+            "default": "schedule_capacity",
+            "title": "Template",
+            "type": "string"
+          },
+          "work_days_per_week": {
+            "anyOf": [
+              {
+                "maximum": 7.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days each person works per week; null = 5, capped by the model's max consecutive days rule",
+            "title": "Work Days Per Week"
+          }
+        },
+        "required": [
+          "schedule_model_id"
+        ],
+        "title": "ScheduleCapacityTemplate",
         "type": "object"
       },
       "ScheduleExportRecord": {
@@ -10836,6 +11910,104 @@
         "title": "SchedulingRules",
         "type": "object"
       },
+      "SelectionTemplate": {
+        "additionalProperties": false,
+        "description": "Choose rows of a table (0/1 each) to maximise a value column subject to column budgets, and to the\nproject's Rule Builder rules bound to the same table where they can be mapped exactly.",
+        "properties": {
+          "budgets": {
+            "description": "(column, limit): sum of the column over chosen rows <= limit",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "maximum": 1000000000000.0,
+                  "minimum": -1000000000000.0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 20,
+            "title": "Budgets",
+            "type": "array"
+          },
+          "max_selected": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Selected"
+          },
+          "min_selected": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Selected"
+          },
+          "row_label_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Label Column"
+          },
+          "rule_ids": {
+            "description": "Empty = every enabled rule on the table",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Rule Ids",
+            "type": "array"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ColumnTableRef"
+          },
+          "template": {
+            "const": "selection",
+            "default": "selection",
+            "title": "Template",
+            "type": "string"
+          },
+          "use_rules": {
+            "default": true,
+            "title": "Use Rules",
+            "type": "boolean"
+          },
+          "value_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Value Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "value_column"
+        ],
+        "title": "SelectionTemplate",
+        "type": "object"
+      },
       "SelftestRequest": {
         "additionalProperties": false,
         "description": "Parameters of the diagnostic self-test job (no analytical work is done).",
@@ -10886,6 +12058,33 @@
           "fte"
         ],
         "title": "SetFteChange",
+        "type": "object"
+      },
+      "SetMember": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,30}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SetMember",
         "type": "object"
       },
       "SheetCategory": {
@@ -11337,6 +12536,73 @@
         "title": "SolverOptions",
         "type": "object"
       },
+      "SolverSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "backend": {
+            "default": "auto",
+            "description": "auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs",
+            "enum": [
+              "auto",
+              "cp_sat",
+              "glop",
+              "pdlp",
+              "scip",
+              "cbc"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "deterministic": {
+            "default": true,
+            "description": "CP-SAT: one worker, fixed seed and a deterministic-time budget (the wall clock is only a 3x safety net)",
+            "title": "Deterministic",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "optimize",
+            "description": "first_feasible: stop at the first feasible solution (labelled heuristic)",
+            "enum": [
+              "optimize",
+              "first_feasible"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "random_seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random Seed",
+            "type": "integer"
+          },
+          "relative_gap": {
+            "default": 0.0,
+            "description": "Stop when the proven relative gap is at most this (0 = prove optimality)",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Relative Gap",
+            "type": "number"
+          },
+          "time_limit_seconds": {
+            "default": 10.0,
+            "maximum": 600.0,
+            "minimum": 0.1,
+            "title": "Time Limit Seconds",
+            "type": "number"
+          },
+          "workers": {
+            "default": 1,
+            "description": "CP-SAT search workers; more than one is not reproducible",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Workers",
+            "type": "integer"
+          }
+        },
+        "title": "SolverSettings",
+        "type": "object"
+      },
       "StructureRisk": {
         "additionalProperties": false,
         "properties": {
@@ -11664,6 +12930,72 @@
         "title": "TeamCount",
         "type": "object"
       },
+      "TemplateResult": {
+        "additionalProperties": false,
+        "properties": {
+          "inputs": {
+            "description": "Input references with fingerprints",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rule_mappings": {
+            "items": {
+              "$ref": "#/components/schemas/RuleMapping"
+            },
+            "title": "Rule Mappings",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "source",
+          "notes"
+        ],
+        "title": "TemplateResult",
+        "type": "object"
+      },
+      "Term": {
+        "additionalProperties": false,
+        "properties": {
+          "coef": {
+            "maximum": 1000000000000.0,
+            "minimum": -1000000000000.0,
+            "title": "Coef",
+            "type": "number"
+          },
+          "var": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}(\\[[A-Za-z0-9_.\\-]{1,30}(,[A-Za-z0-9_.\\-]{1,30})?\\])?$",
+            "title": "Var",
+            "type": "string"
+          }
+        },
+        "required": [
+          "var",
+          "coef"
+        ],
+        "title": "Term",
+        "type": "object"
+      },
       "Theme": {
         "enum": [
           "system",
@@ -11794,6 +13126,59 @@
           "decision"
         ],
         "title": "UserDecisionCreate",
+        "type": "object"
+      },
+      "ValidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/OptimizationModel"
+          },
+          "solver": {
+            "$ref": "#/components/schemas/SolverSettings",
+            "default": {
+              "backend": "auto",
+              "deterministic": true,
+              "mode": "optimize",
+              "random_seed": 0,
+              "relative_gap": 0.0,
+              "time_limit_seconds": 10.0,
+              "workers": 1
+            }
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "ValidateRequest",
+        "type": "object"
+      },
+      "ValidateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "backend": {
+            "title": "Backend",
+            "type": "string"
+          },
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ModelSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "backend",
+          "backend_name",
+          "reason"
+        ],
+        "title": "ValidateResponse",
         "type": "object"
       },
       "ValueDecision": {
@@ -11928,6 +13313,82 @@
           "reason"
         ],
         "title": "ValueSuggestion",
+        "type": "object"
+      },
+      "VariableDef": {
+        "additionalProperties": false,
+        "description": "One decision variable, or a family indexed by one or two sets (``x[i]``, ``x[i,j]``).",
+        "properties": {
+          "index_sets": {
+            "items": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Index Sets",
+            "type": "array"
+          },
+          "kind": {
+            "default": "continuous",
+            "enum": [
+              "continuous",
+              "integer",
+              "binary"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": -1000000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0.0,
+            "description": "Lower bound; null = unbounded below",
+            "title": "Lower"
+          },
+          "name": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": -1000000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper bound; null = unbounded above",
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "VariableDef",
         "type": "object"
       },
       "VerificationRecord": {
@@ -12769,6 +14230,94 @@
         "title": "WorkbookXRay",
         "type": "object"
       },
+      "WorkerSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Capacity",
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,30}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id",
+          "capacity"
+        ],
+        "title": "WorkerSpec",
+        "type": "object"
+      },
+      "WorkloadTemplate": {
+        "additionalProperties": false,
+        "description": "Assign every task (rows of a table, with an effort column) to one worker, balancing load relative to\ncapacity: first minimise the largest load/capacity ratio, then the total deviation from each worker's\ncapacity-proportional share.",
+        "properties": {
+          "effort_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Effort Column",
+            "type": "string"
+          },
+          "enforce_capacity": {
+            "default": true,
+            "title": "Enforce Capacity",
+            "type": "boolean"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ColumnTableRef"
+          },
+          "task_id_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id Column"
+          },
+          "template": {
+            "const": "workload",
+            "default": "workload",
+            "title": "Template",
+            "type": "string"
+          },
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerSpec"
+            },
+            "maxItems": 200,
+            "minItems": 2,
+            "title": "Workers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "table",
+          "effort_column",
+          "workers"
+        ],
+        "title": "WorkloadTemplate",
+        "type": "object"
+      },
       "WritebackPlan": {
         "additionalProperties": false,
         "properties": {
@@ -13531,6 +15080,113 @@
         "summary": "Cancel Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/optimization/capabilities": {
+      "get": {
+        "operationId": "capabilities_api_v1_optimization_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Solver backends in this build",
+        "tags": [
+          "optimization"
+        ]
+      }
+    },
+    "/api/v1/optimization/examples": {
+      "get": {
+        "operationId": "list_examples_api_v1_optimization_examples_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExampleModel"
+                  },
+                  "title": "Response List Examples Api V1 Optimization Examples Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Built-in example models with hand-checkable optima",
+        "tags": [
+          "optimization"
+        ]
+      }
+    },
+    "/api/v1/optimization/validate": {
+      "post": {
+        "operationId": "validate_api_v1_optimization_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Validate a model and show which backend would solve it",
+        "tags": [
+          "optimization"
         ]
       }
     },
@@ -14899,6 +16555,413 @@
         "summary": "Compare a cell's formula with its neighbours (from the latest X-Ray)",
         "tags": [
           "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/optimization/models": {
+      "get": {
+        "operationId": "list_models_api_v1_projects__project_id__optimization_models_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedOptimizationModelSummary"
+                  },
+                  "title": "Response List Models Api V1 Projects  Project Id  Optimization Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "List Models",
+        "tags": [
+          "optimization"
+        ]
+      },
+      "post": {
+        "operationId": "create_model_api_v1_projects__project_id__optimization_models_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizationModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOptimizationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Create Model",
+        "tags": [
+          "optimization"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/optimization/models/{model_id}": {
+      "delete": {
+        "operationId": "delete_model_api_v1_projects__project_id__optimization_models__model_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Model Api V1 Projects  Project Id  Optimization Models  Model Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete Model",
+        "tags": [
+          "optimization"
+        ]
+      },
+      "get": {
+        "operationId": "get_model_api_v1_projects__project_id__optimization_models__model_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOptimizationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Get Model",
+        "tags": [
+          "optimization"
+        ]
+      },
+      "put": {
+        "operationId": "update_model_api_v1_projects__project_id__optimization_models__model_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizationModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOptimizationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Update Model",
+        "tags": [
+          "optimization"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/optimization/solve": {
+      "post": {
+        "operationId": "start_solve_api_v1_projects__project_id__optimization_solve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a solve job; the result is stored in the results index",
+        "tags": [
+          "optimization"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/optimization/templates": {
+      "post": {
+        "operationId": "build_template_api_v1_projects__project_id__optimization_templates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "allocation": "#/components/schemas/AllocationTemplate",
+                    "assignment": "#/components/schemas/AssignmentTemplate",
+                    "schedule_capacity": "#/components/schemas/ScheduleCapacityTemplate",
+                    "selection": "#/components/schemas/SelectionTemplate",
+                    "workload": "#/components/schemas/WorkloadTemplate"
+                  },
+                  "propertyName": "template"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AssignmentTemplate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AllocationTemplate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WorkloadTemplate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScheduleCapacityTemplate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SelectionTemplate"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Build a model from project data (cost table, demand/capacity, workload, scheduling, selection)",
+        "tags": [
+          "optimization"
         ]
       }
     },
