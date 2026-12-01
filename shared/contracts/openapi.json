@@ -4999,6 +4999,97 @@
         "title": "GraphAnalysisRequest",
         "type": "object"
       },
+      "GraphBuildInfo": {
+        "additionalProperties": false,
+        "description": "A stored graph build without its nodes and edges (for page headers on large graphs).",
+        "properties": {
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "directed": {
+            "title": "Directed",
+            "type": "boolean"
+          },
+          "edge_count": {
+            "title": "Edge Count",
+            "type": "integer"
+          },
+          "edge_semantics": {
+            "title": "Edge Semantics",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "result": {
+            "$ref": "#/components/schemas/AnalysisResult"
+          },
+          "source_kind": {
+            "enum": [
+              "workbook",
+              "table",
+              "schedule"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "stats": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Stats",
+            "type": "object"
+          },
+          "weight_meaning": {
+            "enum": [
+              "distance",
+              "strength",
+              "none"
+            ],
+            "title": "Weight Meaning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "source_kind",
+          "directed",
+          "edge_semantics",
+          "weight_meaning",
+          "complete",
+          "limitations",
+          "stats",
+          "node_count",
+          "edge_count"
+        ],
+        "title": "GraphBuildInfo",
+        "type": "object"
+      },
       "GraphBuildRequest": {
         "additionalProperties": false,
         "properties": {
@@ -16235,6 +16326,57 @@
           }
         },
         "summary": "Start a job that builds a graph from a workbook, a table edge list or a scheduling model",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}": {
+      "get": {
+        "operationId": "build_info_api_v1_projects__project_id__graph_builds__result_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphBuildInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "A stored graph build's result envelope and graph metadata, without nodes and edges",
         "tags": [
           "graph-intelligence"
         ]

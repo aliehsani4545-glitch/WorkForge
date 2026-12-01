@@ -99,6 +99,9 @@ def test_view_node_and_search(client, tmp_path):
     pid = _project(client)["id"]
     f = _attach_path(client, pid, _csv(tmp_path / "e.csv"))
     rid = _build(client, pid, _spec(f["id"]))
+    info = client.get(f"{P}/{pid}/graph/builds/{rid}").json()
+    assert info["node_count"] == 6 and info["edge_count"] == 5 and info["directed"] is True
+    assert info["result"]["id"] == rid and info["weight_meaning"] == "distance" and "nodes" not in info
     v = client.post(f"{P}/{pid}/graph/builds/{rid}/view", json={"max_nodes": 3}).json()
     assert v["total_nodes"] == 6 and v["shown_nodes"] == 3 and v["omitted_nodes"] == 3
     focus = client.post(f"{P}/{pid}/graph/builds/{rid}/view", json={"focus": "D", "hops": 1}).json()
@@ -181,6 +184,24 @@ def test_errors(client, tmp_path):
     assert client.post(f"{P}/{pid}/graph/builds/{analysis_id}/view", json={}).status_code == 422
     assert client.post(f"{P}/{pid}/graph/builds/{rid}/view", json={"max_nodes": 0}).status_code == 422
     assert client.post(f"{P}/prj_doesnotexist/graph/builds/{rid}/view", json={}).status_code == 404
+
+
+def test_view_on_a_large_edge_list_is_capped(client, tmp_path):
+    import time
+
+    path = tmp_path / "big.csv"
+    rows = ["from,to"] + [f"n{i},n{(i * 7 + 1) % 10000}" for i in range(20000)]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    pid = _project(client)["id"]
+    f = _attach_path(client, pid, path)
+    rid = _build(client, pid, {"source": "table", "file_id": f["id"], "table_id": "data",
+                               "source_column": "from", "target_column": "to"})
+    client.post(f"{P}/{pid}/graph/builds/{rid}/view", json={"max_nodes": 150})  # warms the cache
+    t0 = time.perf_counter()
+    v = client.post(f"{P}/{pid}/graph/builds/{rid}/view", json={"max_nodes": 150}).json()
+    elapsed = time.perf_counter() - t0
+    assert v["total_nodes"] == 20000 and v["shown_nodes"] == 150 and v["omitted_nodes"] == 19850
+    assert elapsed < 10, elapsed
 
 
 def test_registry_lists_graph_as_partial(client):

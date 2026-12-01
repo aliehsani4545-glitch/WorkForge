@@ -20,6 +20,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, model_validator
 
 from app.models.common import ApiModel
+from app.models.results import AnalysisResult
 
 RESULT_ID = r"^RES-[0-9]{8}-[0-9a-f]{12}$"
 NodeId = Annotated[str, Field(min_length=1, max_length=1000)]
@@ -393,6 +394,20 @@ class NodeSearchHit(ApiModel):
     label: str
     kind: str
     degree: int
+
+
+class GraphBuildInfo(ApiModel):
+    """A stored graph build without its nodes and edges (for page headers on large graphs)."""
+    result: AnalysisResult
+    source_kind: SourceKind
+    directed: bool
+    edge_semantics: str
+    weight_meaning: WeightMeaning
+    complete: bool
+    limitations: list[str]
+    stats: dict[str, AttrValue]
+    node_count: int
+    edge_count: int
 
 
 class TableColumn(ApiModel):

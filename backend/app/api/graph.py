@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.core.services import Services, get_services
 from app.models.common import Job
-from app.models.graph import (GraphAnalysisRequest, GraphBuildRequest, GraphView, GraphViewRequest, NodeDetail,
+from app.models.graph import (GraphAnalysisRequest, GraphBuildInfo, GraphBuildRequest, GraphView, GraphViewRequest, NodeDetail,
                               NodeDetailRequest, NodeSearchHit, NodeSearchRequest, TableColumn)
 
 router = APIRouter(tags=["graph-intelligence"])
@@ -38,6 +38,12 @@ def start_build(project_id: str, body: GraphBuildRequest, svc: Svc) -> Job:
              summary="Start a job that runs one analysis on a stored graph build")
 def start_analysis(project_id: str, body: GraphAnalysisRequest, svc: Svc) -> Job:
     return svc.graph.start_analysis(project_id, body)
+
+
+@router.get("/projects/{project_id}/graph/builds/{result_id}", response_model=GraphBuildInfo,
+            summary="A stored graph build's result envelope and graph metadata, without nodes and edges")
+def build_info(project_id: str, result_id: str, svc: Svc) -> GraphBuildInfo:
+    return svc.graph.build_info(project_id, result_id)
 
 
 @router.post("/projects/{project_id}/graph/builds/{result_id}/view", response_model=GraphView,

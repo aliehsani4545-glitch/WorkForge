@@ -2,6 +2,7 @@
 import { call } from './endpoints';
 import type {
   GraphAnalysisRequest,
+  GraphBuildInfo,
   GraphBuildRequest,
   GraphView,
   GraphViewRequest,
@@ -20,6 +21,8 @@ export const graphApi = {
   build: (projectId: string, body: GraphBuildRequest) => call<Job>('POST', apiPath(`/projects/${seg(projectId)}/graph/builds`), body),
   analyse: (projectId: string, body: GraphAnalysisRequest) =>
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/graph/analyses`), body),
+  buildInfo: (projectId: string, resultId: string) =>
+    call<GraphBuildInfo>('GET', apiPath(`/projects/${seg(projectId)}/graph/builds/${seg(resultId)}`)),
   view: (projectId: string, resultId: string, body: GraphViewRequest) =>
     call<GraphView>('POST', apiPath(`/projects/${seg(projectId)}/graph/builds/${seg(resultId)}/view`), body),
   node: (projectId: string, resultId: string, node: string) =>

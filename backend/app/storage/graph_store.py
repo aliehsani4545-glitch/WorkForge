@@ -29,10 +29,10 @@ from app.engines.graph_intelligence.common import metric
 from app.jobs.context import JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import Job
-from app.models.graph import (GraphAnalysisRequest, GraphBuildRequest, GraphData, GraphView, GraphViewRequest,
+from app.models.graph import (GraphAnalysisRequest, GraphBuildInfo, GraphBuildRequest, GraphData, GraphView, GraphViewRequest,
                               NodeDetail, NodeSearchHit, ScheduleGraphSource, TableColumn, TableGraphSource,
                               WorkbookGraphSource)
-from app.models.results import AnalysisResultCreate, Direction, InputRef, MetricBasis, Provenance, ResultStatus
+from app.models.results import AnalysisResult, AnalysisResultCreate, Direction, InputRef, MetricBasis, Provenance, ResultStatus
 from app.storage.audit import ProjectDatabases
 from app.storage.grants import GrantService
 from app.storage.project_files import is_project_file_id
@@ -61,7 +61,7 @@ class GraphService:
         self._structure = structure
         self._scheduling = scheduling
         self._results = results
-        self._cache: OrderedDict[tuple[str, str], LoadedGraph] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, str], tuple[LoadedGraph, AnalysisResult]] = OrderedDict()
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------- helpers
@@ -77,33 +77,35 @@ class GraphService:
         return {"id": str(row["id"]), "grant_id": str(row["grant_id"]), "name": str(row["name"]),
                 "extension": str(row["extension"]).lstrip(".").lower()}
 
-    def _graph(self, project_id: str, result_id: str) -> tuple[LoadedGraph, Any]:
+    def _graph(self, project_id: str, result_id: str) -> tuple[LoadedGraph, AnalysisResult]:
+        """The loaded graph and the build's result envelope (cached: results are immutable)."""
         self._projects.get(project_id)
         key = (project_id, result_id)
         with self._lock:
             hit = self._cache.get(key)
             if hit is not None:
                 self._cache.move_to_end(key)
-                return hit, None
+                return hit
         stored = self._results.get(project_id, result_id)
         if stored.result.module != ENGINE or stored.result.kind != BUILD_KIND:
             raise ValidationFailed("This result is not a Graph Studio graph build", code="not_a_graph",
                                    details={"module": stored.result.module, "kind": stored.result.kind})
-        lg = load_graph(GraphData.model_validate(stored.payload["graph"]))
+        entry = (load_graph(GraphData.model_validate(stored.payload["graph"])), stored.result)
         with self._lock:
-            self._cache[key] = lg
+            self._cache[key] = entry
             while len(self._cache) > CACHE_SIZE:
                 self._cache.popitem(last=False)
-        return lg, stored
-
-    def _build_result(self, project_id: str, result_id: str):  # type: ignore[no-untyped-def]
-        stored = self._results.get(project_id, result_id)
-        if stored.result.module != ENGINE or stored.result.kind != BUILD_KIND:
-            raise ValidationFailed("This result is not a Graph Studio graph build", code="not_a_graph",
-                                   details={"module": stored.result.module, "kind": stored.result.kind})
-        return stored
+        return entry
 
     # ------------------------------------------------------------- queries
+    def build_info(self, project_id: str, result_id: str) -> GraphBuildInfo:
+        lg, result = self._graph(project_id, result_id)
+        d = lg.data
+        return GraphBuildInfo(result=result, source_kind=d.source_kind, directed=d.directed,
+                              edge_semantics=d.edge_semantics, weight_meaning=d.weight_meaning, complete=d.complete,
+                              limitations=d.limitations, stats=d.stats, node_count=len(d.nodes),
+                              edge_count=len(d.edges))
+
     def columns(self, project_id: str, file_id: str, table_id: str) -> list[TableColumn]:
         f = self._file(project_id, file_id)
         table = load_table(self._grants.resolve_grant(f["grant_id"]), table_id, max_rows=0)
@@ -234,16 +236,15 @@ class GraphService:
 
     def _run_analysis(self, ctx: JobContext, project_id: str, request: GraphAnalysisRequest) -> dict[str, Any]:
         ctx.report(0.0, "Loading the graph")
-        build = self._build_result(project_id, request.graph_result_id)
-        lg, _ = self._graph(project_id, request.graph_result_id)
+        lg, build = self._graph(project_id, request.graph_result_id)
         ctx.report(0.1, f"Running {request.params.analysis.replace('_', ' ')}")
         out = run_analysis(lg.data, request.params, cancel_check=ctx.check_cancelled)
         ctx.check_cancelled()
-        inputs = [InputRef(kind="result", ref=build.result.id, fingerprint=build.result.provenance.input_fingerprint,
-                           label=build.result.title[:300])]
+        inputs = [InputRef(kind="result", ref=build.id, fingerprint=build.provenance.input_fingerprint,
+                           label=build.title[:300])]
         params = request.params.model_dump(mode="json")
         create = AnalysisResultCreate(
-            module=ENGINE, kind=f"graph_{out.kind}", title=f"{out.title} — {build.result.title}"[:300],
+            module=ENGINE, kind=f"graph_{out.kind}", title=f"{out.title} — {build.title}"[:300],
             status=out.status, status_explanation=out.status_explanation, quality=out.quality,
             summary=out.summary[:4000],
             provenance=Provenance(inputs=inputs, parameters=params, seed=out.seed, engine=ENGINE,
@@ -252,7 +253,7 @@ class GraphService:
                                                                        out.seed)),
             metrics=out.metrics, findings=out.findings)
         result = self._results.record(project_id, create, {
-            "analysis": out.kind, "graph_result_id": build.result.id, "graph_title": build.result.title,
+            "analysis": out.kind, "graph_result_id": build.id, "graph_title": build.title,
             "result": out.result.model_dump(mode="json")})
         ctx.report(1.0, "Done")
-        return {"result_id": result.id, "graph_result_id": build.result.id, "analysis": out.kind}
+        return {"result_id": result.id, "graph_result_id": build.id, "analysis": out.kind}

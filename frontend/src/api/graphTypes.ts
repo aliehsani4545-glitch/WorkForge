@@ -1,4 +1,5 @@
 /** Mirrors backend/app/models/graph.py (Graph Studio, engine graph_intelligence). */
+import type { AnalysisResult } from './resultsTypes';
 
 export type EvidenceKind = 'cell' | 'range' | 'sheet' | 'formula' | 'name' | 'external' | 'row' | 'table' | 'file' | 'model_element';
 export type SourceKind = 'workbook' | 'table' | 'schedule';
@@ -315,6 +316,20 @@ export interface NodeSearchHit {
   label: string;
   kind: string;
   degree: number;
+}
+
+/** A stored graph build without its nodes and edges. */
+export interface GraphBuildInfo {
+  result: AnalysisResult;
+  source_kind: SourceKind;
+  directed: boolean;
+  edge_semantics: string;
+  weight_meaning: WeightMeaning;
+  complete: boolean;
+  limitations: string[];
+  stats: Record<string, AttrValue>;
+  node_count: number;
+  edge_count: number;
 }
 
 export interface TableColumn {

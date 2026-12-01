@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest';
 
 import { BackendStatusProvider } from '@/api/backendStatus';
-import type { GraphAnalysisPayload, GraphBuildPayload, GraphView, NodeDetail } from '@/api/graphTypes';
+import type { GraphAnalysisPayload, GraphBuildInfo, GraphView, NodeDetail } from '@/api/graphTypes';
 import type { AnalysisResult, AnalysisResultSummary, AnalysisResultWithPayload } from '@/api/resultsTypes';
 import type { Job } from '@/api/types';
 import { NavigationProvider } from '@/app/navigation';
@@ -39,12 +39,10 @@ function envelope(over: Partial<AnalysisResult> = {}): AnalysisResult {
   };
 }
 
-const BUILD: AnalysisResultWithPayload<GraphBuildPayload> = {
+const INFO: GraphBuildInfo = {
   result: envelope(),
-  payload: {
-    spec: { source: 'table', file_id: CSV.id, table_id: 'data', source_column: 'from', target_column: 'to' },
-    graph: { source_kind: 'table', directed: true, edge_semantics: 'u -> v: a row with from = u and to = v', weight_meaning: 'none', nodes: [], edges: [], complete: true, limitations: [], stats: {} },
-  },
+  source_kind: 'table', directed: true, edge_semantics: 'u -> v: a row with from = u and to = v', weight_meaning: 'none',
+  complete: true, limitations: [], stats: {}, node_count: 4, edge_count: 3,
 };
 
 const VIEW: GraphView = {
@@ -111,7 +109,7 @@ describe('GraphStudioPage', () => {
       if (method === 'GET' && path === `${BASE}/files/${CSV.id}/tables`) return ok(['data']);
       if (method === 'GET' && path === `${BASE}/graph/files/${CSV.id}/columns?table_id=data`)
         return ok([{ name: 'from', inferred_type: 'string' }, { name: 'to', inferred_type: 'string' }, { name: 'w', inferred_type: 'integer' }]);
-      if (method === 'GET' && path.startsWith(`${BASE}/results?`)) return ok(built ? [summary(BUILD.result)] : []);
+      if (method === 'GET' && path.startsWith(`${BASE}/results?`)) return ok(built ? [summary(INFO.result)] : []);
       if (method === 'POST' && path === `${BASE}/graph/builds`) {
         buildBody = body;
         return ok(job(), 202);
@@ -120,7 +118,7 @@ describe('GraphStudioPage', () => {
         built = true;
         return ok(job({ status: 'succeeded', progress: 1, result: { result_id: BUILD_ID } }));
       }
-      if (method === 'GET' && path === `${BASE}/results/${BUILD_ID}`) return ok(BUILD);
+      if (method === 'GET' && path === `${BASE}/graph/builds/${BUILD_ID}`) return ok(INFO);
       if (method === 'POST' && path === `${BASE}/graph/builds/${BUILD_ID}/view`) {
         viewBodies = [...viewBodies, body];
         return ok(VIEW);

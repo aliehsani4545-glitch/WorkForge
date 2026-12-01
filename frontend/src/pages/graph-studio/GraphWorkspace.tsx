@@ -3,8 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { useBackendApi } from '@/api/backendStatus';
 import { graphApi } from '@/api/graphApi';
-import type { GraphAnalysisPayload, GraphBuildPayload, GraphViewRequest } from '@/api/graphTypes';
-import { resultsApi } from '@/api/resultsApi';
+import type { GraphAnalysisPayload, GraphViewRequest } from '@/api/graphTypes';
 import type { AnalysisResultWithPayload } from '@/api/resultsTypes';
 import { Button, Checkbox, ErrorState, Input, LoadingState, Panel, Select } from '@/components/ui';
 
@@ -67,8 +66,8 @@ export function GraphWorkspace({
   initialAnalysis: AnalysisResultWithPayload<GraphAnalysisPayload> | null;
   onAnalysed: () => void;
 }) {
-  const build = useBackendApi(() => resultsApi.get<GraphBuildPayload>(projectId, resultId), [projectId, resultId]);
-  const directed = build.data?.payload.graph.directed ?? true;
+  const build = useBackendApi(() => graphApi.buildInfo(projectId, resultId), [projectId, resultId]);
+  const directed = build.data?.directed ?? true;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [applied, setApplied] = useState<Draft | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -82,7 +81,7 @@ export function GraphWorkspace({
     minDegree: '',
     search: '',
     maxNodes: '150',
-    layout: build.data?.payload.graph.source_kind === 'workbook' ? 'layered' : 'spring',
+    layout: build.data?.source_kind === 'workbook' ? 'layered' : 'spring',
     centrality: 'degree',
     minCentrality: '',
     hops: '1',
@@ -101,7 +100,7 @@ export function GraphWorkspace({
   if (build.error)
     return <ErrorState title="Could not load the graph" code={build.error.code} message={build.error.message} status={build.errorStatus} onRetry={build.refetch} />;
   if (!build.data) return <LoadingState label="Loading graph…" />;
-  const g = build.data.payload.graph;
+  const g = build.data;
   const kinds = view.data ? Object.keys(view.data.kinds).sort() : [];
   const set = (p: Partial<Draft>) => setDraft({ ...d, ...p });
 
