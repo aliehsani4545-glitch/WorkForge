@@ -180,7 +180,7 @@ describe('GraphStudioPage', () => {
   });
 
   it('shows the empty state without projects', async () => {
-    installMockBridge((method, path) => (path === '/api/v1/projects?include_archived=false' ? ok([]) : fail(404, 'not_found', path)));
+    installMockBridge((_method, path) => (path === '/api/v1/projects?include_archived=false' ? ok([]) : fail(404, 'not_found', path)));
     renderPage();
     expect(await screen.findByText('No active projects')).toBeTruthy();
   });

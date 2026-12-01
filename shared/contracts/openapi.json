@@ -1208,6 +1208,39 @@
         "title": "CellStateCounts",
         "type": "object"
       },
+      "CentralityParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "centrality",
+            "default": "centrality",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "description": "Used only when betweenness is sampled on large graphs",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "top_n": {
+            "default": 25,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Top N",
+            "type": "integer"
+          },
+          "use_weights": {
+            "default": false,
+            "title": "Use Weights",
+            "type": "boolean"
+          }
+        },
+        "title": "CentralityParams",
+        "type": "object"
+      },
       "Classification": {
         "additionalProperties": false,
         "properties": {
@@ -1572,6 +1605,38 @@
         "title": "ColumnRef",
         "type": "object"
       },
+      "CommunitiesParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "communities",
+            "default": "communities",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "resolution": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Resolution",
+            "type": "number"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "use_weights": {
+            "default": true,
+            "title": "Use Weights",
+            "type": "boolean"
+          }
+        },
+        "title": "CommunitiesParams",
+        "type": "object"
+      },
       "Comparison-Input": {
         "additionalProperties": false,
         "properties": {
@@ -1894,6 +1959,19 @@
         "title": "Comparison",
         "type": "object"
       },
+      "ComponentsParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "components",
+            "default": "components",
+            "title": "Analysis",
+            "type": "string"
+          }
+        },
+        "title": "ComponentsParams",
+        "type": "object"
+      },
       "CompositionImpact": {
         "additionalProperties": false,
         "properties": {
@@ -2102,6 +2180,39 @@
           "eligible"
         ],
         "title": "CoverageCell",
+        "type": "object"
+      },
+      "CyclesParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "cycles",
+            "default": "cycles",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "max_cycles": {
+            "default": 100,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Max Cycles",
+            "type": "integer"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Length"
+          }
+        },
+        "title": "CyclesParams",
         "type": "object"
       },
       "DataQualityRecord": {
@@ -2648,6 +2759,41 @@
           "complete"
         ],
         "title": "DependencyGraphSummary",
+        "type": "object"
+      },
+      "DependencyParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "dependency",
+            "default": "dependency",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "max_depth": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Depth"
+          },
+          "node": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Node",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node"
+        ],
+        "title": "DependencyParams",
         "type": "object"
       },
       "Diagnostic": {
@@ -4799,6 +4945,547 @@
         "title": "FunctionCall",
         "type": "object"
       },
+      "GraphAnalysisRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "graph_result_id": {
+            "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+            "title": "Graph Result Id",
+            "type": "string"
+          },
+          "params": {
+            "discriminator": {
+              "mapping": {
+                "centrality": "#/components/schemas/CentralityParams",
+                "communities": "#/components/schemas/CommunitiesParams",
+                "components": "#/components/schemas/ComponentsParams",
+                "cycles": "#/components/schemas/CyclesParams",
+                "dependency": "#/components/schemas/DependencyParams",
+                "longest_chain": "#/components/schemas/LongestChainParams",
+                "paths": "#/components/schemas/PathsParams"
+              },
+              "propertyName": "analysis"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ComponentsParams"
+              },
+              {
+                "$ref": "#/components/schemas/PathsParams"
+              },
+              {
+                "$ref": "#/components/schemas/CentralityParams"
+              },
+              {
+                "$ref": "#/components/schemas/CyclesParams"
+              },
+              {
+                "$ref": "#/components/schemas/CommunitiesParams"
+              },
+              {
+                "$ref": "#/components/schemas/DependencyParams"
+              },
+              {
+                "$ref": "#/components/schemas/LongestChainParams"
+              }
+            ],
+            "title": "Params"
+          }
+        },
+        "required": [
+          "graph_result_id",
+          "params"
+        ],
+        "title": "GraphAnalysisRequest",
+        "type": "object"
+      },
+      "GraphBuildRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "spec": {
+            "discriminator": {
+              "mapping": {
+                "schedule": "#/components/schemas/ScheduleGraphSource",
+                "table": "#/components/schemas/TableGraphSource",
+                "workbook": "#/components/schemas/WorkbookGraphSource"
+              },
+              "propertyName": "source"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WorkbookGraphSource"
+              },
+              {
+                "$ref": "#/components/schemas/TableGraphSource"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduleGraphSource"
+              }
+            ],
+            "title": "Spec"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "spec"
+        ],
+        "title": "GraphBuildRequest",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "attrs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Attrs",
+            "type": "object"
+          },
+          "count": {
+            "default": 1,
+            "description": "Source records (references, rows, ...) merged into this edge",
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "evidence": {
+            "description": "At most 10 items",
+            "items": {
+              "$ref": "#/components/schemas/GraphEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_total": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Evidence Total",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relationship weight; null when the source has no weights",
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "kind": {
+            "enum": [
+              "cell",
+              "range",
+              "sheet",
+              "formula",
+              "name",
+              "external",
+              "row",
+              "table",
+              "file",
+              "model_element"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "description": "Cell address, sheet, data row, model element, ...",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "GraphEvidence",
+        "type": "object"
+      },
+      "GraphNode": {
+        "additionalProperties": false,
+        "properties": {
+          "attrs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Attrs",
+            "type": "object"
+          },
+          "evidence": {
+            "description": "At most 10 items",
+            "items": {
+              "$ref": "#/components/schemas/GraphEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_total": {
+            "default": 0,
+            "description": "Evidence items found (may exceed the listed ones)",
+            "minimum": 0.0,
+            "title": "Evidence Total",
+            "type": "integer"
+          },
+          "id": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "formula, cell, range, sheet, name, structured, external, entity, employee, qualification, shift, team",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphView": {
+        "additionalProperties": false,
+        "properties": {
+          "component_sizes": {
+            "description": "Sizes of the largest weakly connected components (at most 50)",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Component Sizes",
+            "type": "array"
+          },
+          "directed": {
+            "title": "Directed",
+            "type": "boolean"
+          },
+          "edge_semantics": {
+            "title": "Edge Semantics",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/ViewEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "filters_applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Filters Applied",
+            "type": "array"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Node kinds in the whole graph",
+            "title": "Kinds",
+            "type": "object"
+          },
+          "layout": {
+            "title": "Layout",
+            "type": "string"
+          },
+          "matched_nodes": {
+            "description": "Nodes passing every filter",
+            "title": "Matched Nodes",
+            "type": "integer"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ViewNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "omitted_by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Omitted By Kind",
+            "type": "object"
+          },
+          "omitted_edges": {
+            "description": "Edges between shown nodes left out by the edge cap",
+            "title": "Omitted Edges",
+            "type": "integer"
+          },
+          "omitted_nodes": {
+            "description": "Matched nodes left out by the node cap",
+            "title": "Omitted Nodes",
+            "type": "integer"
+          },
+          "selection_rule": {
+            "title": "Selection Rule",
+            "type": "string"
+          },
+          "shown_nodes": {
+            "title": "Shown Nodes",
+            "type": "integer"
+          },
+          "total_edges": {
+            "title": "Total Edges",
+            "type": "integer"
+          },
+          "total_nodes": {
+            "title": "Total Nodes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "directed",
+          "edge_semantics",
+          "layout",
+          "total_nodes",
+          "total_edges",
+          "matched_nodes",
+          "shown_nodes",
+          "omitted_nodes",
+          "omitted_edges",
+          "omitted_by_kind",
+          "selection_rule",
+          "filters_applied",
+          "kinds",
+          "component_sizes",
+          "nodes",
+          "edges"
+        ],
+        "title": "GraphView",
+        "type": "object"
+      },
+      "GraphViewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "centrality": {
+            "default": "degree",
+            "enum": [
+              "degree",
+              "pagerank"
+            ],
+            "title": "Centrality",
+            "type": "string"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Index of a weakly connected component, largest first",
+            "title": "Component"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "hops": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Hops",
+            "type": "integer"
+          },
+          "include_nodes": {
+            "description": "Always shown when present (for example a highlighted path)",
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Include Nodes",
+            "type": "array"
+          },
+          "layout": {
+            "default": "spring",
+            "enum": [
+              "spring",
+              "layered",
+              "circular"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "max_edges": {
+            "default": 3000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "Max Edges",
+            "type": "integer"
+          },
+          "max_nodes": {
+            "default": 150,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "min_centrality": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Centrality"
+          },
+          "min_degree": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Min Degree",
+            "type": "integer"
+          },
+          "node_kinds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Kinds"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "GraphViewRequest",
+        "type": "object"
+      },
       "GridAxis": {
         "additionalProperties": false,
         "properties": {
@@ -5866,6 +6553,24 @@
         "title": "Logical",
         "type": "object"
       },
+      "LongestChainParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "longest_chain",
+            "default": "longest_chain",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "use_weights": {
+            "default": false,
+            "title": "Use Weights",
+            "type": "boolean"
+          }
+        },
+        "title": "LongestChainParams",
+        "type": "object"
+      },
       "MethodDescriptor": {
         "additionalProperties": false,
         "properties": {
@@ -6144,6 +6849,163 @@
           "referenced_by_count"
         ],
         "title": "NamedRangeCheck",
+        "type": "object"
+      },
+      "Neighbour": {
+        "additionalProperties": false,
+        "properties": {
+          "edge": {
+            "$ref": "#/components/schemas/GraphEdge"
+          },
+          "node": {
+            "$ref": "#/components/schemas/NodeRef"
+          }
+        },
+        "required": [
+          "node",
+          "edge"
+        ],
+        "title": "Neighbour",
+        "type": "object"
+      },
+      "NodeDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "in_degree": {
+            "title": "In Degree",
+            "type": "integer"
+          },
+          "node": {
+            "$ref": "#/components/schemas/GraphNode"
+          },
+          "out_degree": {
+            "title": "Out Degree",
+            "type": "integer"
+          },
+          "predecessors": {
+            "description": "At most 200 listed",
+            "items": {
+              "$ref": "#/components/schemas/Neighbour"
+            },
+            "title": "Predecessors",
+            "type": "array"
+          },
+          "predecessors_truncated": {
+            "title": "Predecessors Truncated",
+            "type": "boolean"
+          },
+          "successors": {
+            "description": "At most 200 listed",
+            "items": {
+              "$ref": "#/components/schemas/Neighbour"
+            },
+            "title": "Successors",
+            "type": "array"
+          },
+          "successors_truncated": {
+            "title": "Successors Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node",
+          "in_degree",
+          "out_degree",
+          "predecessors",
+          "successors",
+          "predecessors_truncated",
+          "successors_truncated"
+        ],
+        "title": "NodeDetail",
+        "type": "object"
+      },
+      "NodeDetailRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Node",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node"
+        ],
+        "title": "NodeDetailRequest",
+        "type": "object"
+      },
+      "NodeRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "title": "NodeRef",
+        "type": "object"
+      },
+      "NodeSearchHit": {
+        "additionalProperties": false,
+        "properties": {
+          "degree": {
+            "title": "Degree",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "degree"
+        ],
+        "title": "NodeSearchHit",
+        "type": "object"
+      },
+      "NodeSearchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "q": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "title": "NodeSearchRequest",
         "type": "object"
       },
       "NumericSummary": {
@@ -6443,6 +7305,65 @@
           "threshold"
         ],
         "title": "OutlierMethod",
+        "type": "object"
+      },
+      "PathsParams": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "const": "paths",
+            "default": "paths",
+            "title": "Analysis",
+            "type": "string"
+          },
+          "ignore_direction": {
+            "default": false,
+            "title": "Ignore Direction",
+            "type": "boolean"
+          },
+          "max_hops": {
+            "default": 6,
+            "description": "Length bound for all simple paths",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Max Hops",
+            "type": "integer"
+          },
+          "max_paths": {
+            "default": 50,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Paths",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "shortest",
+            "enum": [
+              "shortest",
+              "weighted",
+              "all_simple"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "PathsParams",
         "type": "object"
       },
       "PersonCandidate": {
@@ -9804,6 +10725,34 @@
         "title": "ScheduleFileLink",
         "type": "object"
       },
+      "ScheduleGraphSource": {
+        "additionalProperties": false,
+        "properties": {
+          "include_eligibility": {
+            "default": true,
+            "description": "Add employee -> shift edges for every shift whose required qualifications the employee holds",
+            "title": "Include Eligibility",
+            "type": "boolean"
+          },
+          "model_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "schedule",
+            "default": "schedule",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id"
+        ],
+        "title": "ScheduleGraphSource",
+        "type": "object"
+      },
       "ScheduleImpactRecord": {
         "additionalProperties": false,
         "properties": {
@@ -11462,6 +12411,145 @@
         "title": "TableBinding",
         "type": "object"
       },
+      "TableColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "inferred_type": {
+            "title": "Inferred Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "inferred_type"
+        ],
+        "title": "TableColumn",
+        "type": "object"
+      },
+      "TableGraphSource": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregate": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sum",
+                  "min",
+                  "max",
+                  "mean"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How weights of repeated edges combine; default sum for strength, min for distance",
+            "title": "Aggregate"
+          },
+          "directed": {
+            "default": true,
+            "title": "Directed",
+            "type": "boolean"
+          },
+          "direction_column": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per-row direction: forward/->, backward/<-, both/<->/undirected (directed graphs only)",
+            "title": "Direction Column"
+          },
+          "file_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "max_nodes": {
+            "default": 50000,
+            "maximum": 200000.0,
+            "minimum": 10.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "source": {
+            "const": "table",
+            "default": "table",
+            "title": "Source",
+            "type": "string"
+          },
+          "source_column": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Column",
+            "type": "string"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          },
+          "target_column": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Target Column",
+            "type": "string"
+          },
+          "type_column": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relationship type of each row",
+            "title": "Type Column"
+          },
+          "weight_column": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Column"
+          },
+          "weight_meaning": {
+            "default": "strength",
+            "enum": [
+              "distance",
+              "strength"
+            ],
+            "title": "Weight Meaning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "source_column",
+          "target_column"
+        ],
+        "title": "TableGraphSource",
+        "type": "object"
+      },
       "TableInspection": {
         "additionalProperties": false,
         "properties": {
@@ -12142,6 +13230,101 @@
         "title": "VerifyRequest",
         "type": "object"
       },
+      "ViewEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kind",
+          "weight",
+          "count"
+        ],
+        "title": "ViewEdge",
+        "type": "object"
+      },
+      "ViewNode": {
+        "additionalProperties": false,
+        "properties": {
+          "degree": {
+            "title": "Degree",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "in_degree": {
+            "title": "In Degree",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "out_degree": {
+            "title": "Out Degree",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "x",
+          "y",
+          "degree",
+          "in_degree",
+          "out_degree",
+          "score"
+        ],
+        "title": "ViewNode",
+        "type": "object"
+      },
       "Violation": {
         "additionalProperties": false,
         "properties": {
@@ -12181,6 +13364,57 @@
           "values"
         ],
         "title": "Violation",
+        "type": "object"
+      },
+      "WorkbookGraphSource": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "granularity": {
+            "default": "sheet",
+            "enum": [
+              "sheet",
+              "cell"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "include_external": {
+            "default": true,
+            "title": "Include External",
+            "type": "boolean"
+          },
+          "max_nodes": {
+            "default": 20000,
+            "maximum": 200000.0,
+            "minimum": 10.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "range_expansion_limit": {
+            "default": 50,
+            "description": "Ranges with at most this many cells become cell nodes; larger ranges (and whole rows / columns) stay one range node",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Range Expansion Limit",
+            "type": "integer"
+          },
+          "source": {
+            "const": "workbook",
+            "default": "workbook",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id"
+        ],
+        "title": "WorkbookGraphSource",
         "type": "object"
       },
       "WorkbookImpact": {
@@ -14899,6 +16133,363 @@
         "summary": "Compare a cell's formula with its neighbours (from the latest X-Ray)",
         "tags": [
           "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/analyses": {
+      "post": {
+        "operationId": "start_analysis_api_v1_projects__project_id__graph_analyses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job that runs one analysis on a stored graph build",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/builds": {
+      "post": {
+        "operationId": "start_build_api_v1_projects__project_id__graph_builds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphBuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job that builds a graph from a workbook, a table edge list or a scheduling model",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/node": {
+      "post": {
+        "operationId": "graph_node_api_v1_projects__project_id__graph_builds__result_id__node_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeDetailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One node of a stored graph with its evidence and neighbours",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/search": {
+      "post": {
+        "operationId": "graph_search_api_v1_projects__project_id__graph_builds__result_id__search_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NodeSearchHit"
+                  },
+                  "title": "Response Graph Search Api V1 Projects  Project Id  Graph Builds  Result Id  Search Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Search the nodes of a stored graph by id or label",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/builds/{result_id}/view": {
+      "post": {
+        "operationId": "graph_view_api_v1_projects__project_id__graph_builds__result_id__view_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphViewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Filtered, capped and laid-out view of a stored graph build",
+        "tags": [
+          "graph-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/graph/files/{file_id}/columns": {
+      "get": {
+        "operationId": "table_columns_api_v1_projects__project_id__graph_files__file_id__columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableColumn"
+                  },
+                  "title": "Response Table Columns Api V1 Projects  Project Id  Graph Files  File Id  Columns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Columns of one table of an attached file (for edge-list graphs)",
+        "tags": [
+          "graph-intelligence"
         ]
       }
     },
