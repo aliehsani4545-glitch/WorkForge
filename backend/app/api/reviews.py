@@ -18,9 +18,10 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import Field
 
 from app.core.services import Services, get_services
-from app.models.common import Job
+from app.models.common import ApiModel, Job
 from app.models.reviews import (
     Finding,
     MethodDescriptor,
@@ -43,6 +44,7 @@ from app.storage.review_loop import (
     VerifyAllRequest,
 )
 from app.storage.reviews_store import ReviewExportRecord
+from app.storage.schedule_store import ScheduleModel
 
 router = APIRouter(tags=["reviews"])
 
@@ -174,6 +176,19 @@ def verify_finding(project_id: str, finding_key: str, svc: Svc, body: VerifyRequ
              summary="Record a user decision on a finding (never changes rules, files or models)")
 def create_decision(project_id: str, finding_key: str, body: UserDecisionCreate, svc: Svc) -> UserDecision:
     return svc.review_loop.create_decision(project_id, finding_key, body)
+
+
+class ReviewScenarioRequest(ApiModel):
+    expected_version: int | None = Field(None, ge=1, description="Refuse if the model has another version")
+
+
+@router.post("/projects/{project_id}/reviews/findings/{finding_key}/schedule-scenario", response_model=ScheduleModel,
+             summary="Add a reviewer's schedule_scenario proposal to its scheduling model as a saved scenario")
+def add_schedule_scenario(project_id: str, finding_key: str, svc: Svc,
+                          body: ReviewScenarioRequest | None = None) -> ScheduleModel:
+    """An explicit user action: the model's baseline is unchanged; the scenario is solved in the Scheduling Lab."""
+    finding = svc.review_loop.get_finding(project_id, finding_key).finding
+    return svc.scheduling.add_review_scenario(project_id, finding, (body or ReviewScenarioRequest()).expected_version)
 
 
 # ---------------------------------------------------------------- history / internal findings

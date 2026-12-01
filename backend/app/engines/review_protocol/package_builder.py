@@ -42,6 +42,9 @@ Finding-class mapping (documented contract):
   about the file, e.g. ``macros_present``).
 * Data-quality findings keep their class (confirmed / potential_problem / heuristic).
 * Rule violations: hard -> ``confirmed``, soft -> ``potential_problem``.
+* Scheduling (see ``scheduling_findings``): hard-rule violations, coverage shortfalls and infeasibility
+  conflicts -> ``confirmed``; run risks ``existing_defect`` -> ``confirmed``, ``potential_risk`` ->
+  ``potential_problem``; change-impact risks -> ``potential_problem``. Employee names are never exported.
 
 Anonymisation is applied by the builder itself when ``anonymize_columns`` is
 set, with a per-export random key (or ``anonymize_key`` for tests) that is never
@@ -63,6 +66,10 @@ from typing import Any
 from app.core.errors import ValidationFailed, WorkForgeError
 from app.engines.review_protocol import schemas
 from app.engines.review_protocol.reviewer_instructions import build_reviewer_instructions
+from app.engines.review_protocol.scheduling_findings import (LIMITATION as SCHEDULING_LIMITATION,
+                                                             METHODOLOGY as SCHEDULING_METHODOLOGY,
+                                                             ScheduleEvidence, package_scrubber, schedule_findings,
+                                                             scheduling_section, scrub_tree)
 from app.models.data_quality import DataQualityReport
 from app.models.files import Diagnostic, FileInspection
 from app.models.reviews import ExportMode, MethodDescriptor
@@ -125,6 +132,7 @@ class PackageContext:
     include_tables: list[str] = field(default_factory=list)
     anonymize_columns: list[str] = field(default_factory=list)
     anonymize_key: bytes | None = None
+    schedules: list[ScheduleEvidence] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------- helpers
@@ -600,6 +608,8 @@ def _methodology(ctx: PackageContext, anonymized: bool) -> list[dict[str, str]]:
                     "User-defined rules (typed expression trees, never executed as code) were evaluated against "
                     "the bound tables. Hard constraint violations are reported as confirmed findings; soft "
                     "constraint violations as potential problems."})
+    if ctx.schedules:
+        out.append(SCHEDULING_METHODOLOGY)
     if anonymized:
         out.append({"title": "Anonymisation", "description": f"{ANONYMIZATION_METHOD}. {ANONYMIZATION_LIMITS}"})
     if not out:
@@ -622,6 +632,8 @@ def _limitations(ctx: PackageContext, anonymized: bool, inventory_truncated: boo
     if ctx.mode not in DATA_MODES:
         out.append("This export contains no row-level data, so claims about individual values cannot be checked "
                    "from the package alone.")
+    if ctx.schedules:
+        out.append(SCHEDULING_LIMITATION)
     if anonymized:
         out.append(ANONYMIZATION_LIMITS)
     return out
@@ -653,6 +665,7 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
     for sid, report in ctx.quality_reports:
         _dq_findings(findings, sid, file_names.get(sid, ""), report, mode, anon_cols)
     _rule_findings(findings, ctx.rule_results, mode, anon_cols, key)
+    schedule_findings(findings, ctx.schedules, make_finding_id)
     if len(findings.items) > MAX_FINDINGS:
         raise PackageBuildError("Too many findings for one package", details={"count": len(findings.items)})
 
@@ -687,6 +700,8 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
         package["data_schemas"] = _data_schemas(ctx)
         package["formula_inventory"] = inventory
         package["rules"] = _rules_section(ctx.rule_results, mode)
+        if ctx.schedules:
+            package["scheduling"] = scheduling_section(ctx.schedules)
     if mode in DATA_MODES:
         package["data_extracts"] = extracts
     package.update({
@@ -700,8 +715,11 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
                             "example_file": RESPONSE_EXAMPLE_FILE},
         "reviewer_instructions": _clip(build_reviewer_instructions(
             ctx.round, ctx.methods, RESPONSE_SCHEMA_FILE, RESPONSE_EXAMPLE_FILE,
-            review_id=ctx.review_id, project_id=ctx.project_id, version=schemas.LATEST_VERSION), 50000),
+            review_id=ctx.review_id, project_id=ctx.project_id, version=schemas.LATEST_VERSION,
+            scheduling=bool(ctx.schedules)), 50000),
     })
+    if ctx.schedules:  # employee names of included models never leave WorkForge, wherever they occur
+        package = scrub_tree(package, package_scrubber(ctx.schedules))
     validate_package(package)
     return package
 

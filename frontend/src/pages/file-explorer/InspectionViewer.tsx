@@ -8,6 +8,7 @@ import { formatBytes, formatDateTime } from '@/lib/format';
 
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { HonestyBanners } from './HonestyBanners';
+import { SchedulingLinks } from './SchedulingLinks';
 import { describeDelimiter, formatElapsedMs } from './inspectionModel';
 import { TablesPanel } from './TablesPanel';
 import { WorkbookPanel } from './WorkbookPanel';
@@ -77,6 +78,7 @@ export function InspectionViewer({ projectId, file, inspecting, onInspect }: Ins
       <HonestyBanners inspection={ins} />
       <TablesPanel key={record.inspection_id} tables={ins.tables} />
       {ins.workbook && <WorkbookPanel workbook={ins.workbook} />}
+      {ins.workbook && <SchedulingLinks projectId={projectId} fileId={file.id} inspectionId={record.inspection_id} />}
       <DiagnosticsPanel diagnostics={ins.diagnostics} />
     </div>
   );

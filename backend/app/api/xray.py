@@ -13,6 +13,7 @@ from fastapi import APIRouter, Body, Depends, Query, status
 
 from app.core.services import Services, get_services
 from app.models.common import Job
+from app.models.workbook_structure import WorkbookStructureRecord
 from app.models.xray import FormulaPatternComparison, XRayDiffRequest, XRayRecord, XRayRequest
 from app.storage.xray_store import A1_CELL_RE
 
@@ -48,3 +49,16 @@ def formula_pattern(project_id: str, file_id: str, svc: Svc,
              summary="Start a formula diff job between two attached workbooks")
 def start_diff(project_id: str, body: XRayDiffRequest, svc: Svc) -> Job:
     return svc.xray.start_diff(project_id, body.left_file_id, body.right_file_id)
+
+
+@router.post("/projects/{project_id}/files/{file_id}/structure", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a deep workbook structure analysis job (regions, sheet roles, dependency map, risks)")
+def start_structure(project_id: str, file_id: str, svc: Svc) -> Job:
+    return svc.structure.start(project_id, file_id)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/structure", response_model=WorkbookStructureRecord,
+            summary="Latest deep workbook structure record for a file")
+def latest_structure(project_id: str, file_id: str, svc: Svc) -> WorkbookStructureRecord:
+    return svc.structure.latest(project_id, file_id)

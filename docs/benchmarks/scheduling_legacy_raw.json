@@ -1,0 +1,636 @@
+{
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.9",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD"
+ },
+ "rows": [
+  {
+   "solver": "current",
+   "size": "20x28",
+   "employees": 20,
+   "days": 28,
+   "limit_s": 10.0,
+   "wall_s": 10.1,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 264,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3728,
+   "lower_bound": 1758.0,
+   "gap_percent": 52.84,
+   "construction_objective": 21090.0,
+   "mean_abs_dev": 0.69,
+   "max_abs_dev": 1.15,
+   "night_gap": 2.0,
+   "weekend_gap": 1.0,
+   "gini": 0.0033,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.007,
+     "objective": 21090.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 0.942,
+     "objective": 3728.0,
+     "outcome": "32000 of 32000 iterations, 678 accepted moves; objective 21090 -> 3728."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 9.162,
+     "objective": 3728.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "7b65916251d3d2f2"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "20x28",
+   "employees": 20,
+   "days": 28,
+   "limit_s": 10.0,
+   "wall_s": 30.3,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 265,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 11442,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 3.12,
+   "max_abs_dev": 4.75,
+   "night_gap": 1.0,
+   "weekend_gap": 1.0,
+   "gini": 0.0152,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days."
+   ],
+   "schedule_sha256_16": "30ad21b25600cc9c"
+  },
+  {
+   "solver": "current",
+   "size": "20x28",
+   "employees": 20,
+   "days": 28,
+   "limit_s": 60.0,
+   "wall_s": 32.8,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 264,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3728,
+   "lower_bound": 1776.0,
+   "gap_percent": 52.36,
+   "construction_objective": 21090.0,
+   "mean_abs_dev": 0.69,
+   "max_abs_dev": 1.15,
+   "night_gap": 2.0,
+   "weekend_gap": 1.0,
+   "gini": 0.0033,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.008,
+     "objective": 21090.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 0.971,
+     "objective": 3728.0,
+     "outcome": "32000 of 32000 iterations, 678 accepted moves; objective 21090 -> 3728."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 31.856,
+     "objective": 3728.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days."
+   ],
+   "schedule_sha256_16": "7b65916251d3d2f2"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "20x28",
+   "employees": 20,
+   "days": 28,
+   "limit_s": 60.0,
+   "wall_s": 227.5,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 264,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 11056,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 2.91,
+   "max_abs_dev": 4.55,
+   "night_gap": 3.0,
+   "weekend_gap": 1.0,
+   "gini": 0.0144,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days."
+   ],
+   "schedule_sha256_16": "a8aa60d7e81c5401"
+  },
+  {
+   "solver": "current",
+   "size": "60x56",
+   "employees": 60,
+   "days": 56,
+   "limit_s": 10.0,
+   "wall_s": 9.9,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 1584,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3902,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": 59092.0,
+   "mean_abs_dev": 0.12,
+   "max_abs_dev": 0.79,
+   "night_gap": 4.05,
+   "weekend_gap": 1.0,
+   "gini": 0.0004,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.21,
+     "objective": 59092.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 5.307,
+     "objective": 3902.0,
+     "outcome": "150000 of 150000 iterations, 2875 accepted moves; objective 59092 -> 3902."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 4.138,
+     "objective": 3902.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days."
+   ],
+   "schedule_sha256_16": "92afa8022767acea"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "60x56",
+   "employees": 60,
+   "days": 56,
+   "limit_s": 10.0,
+   "wall_s": 34.4,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 1584,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 719544,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 55.35,
+   "max_abs_dev": 126.72,
+   "night_gap": 13.95,
+   "weekend_gap": 9.88,
+   "gini": 0.1489,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "The fairness optimisation found no schedule within the time limit, so a schedule that satisfies every hard rule was found without optimising fairness. Allow more time for a balanced schedule."
+   ],
+   "schedule_sha256_16": "74c12d0dc82526d2"
+  },
+  {
+   "solver": "current",
+   "size": "60x56",
+   "employees": 60,
+   "days": 56,
+   "limit_s": 60.0,
+   "wall_s": 60.3,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 1584,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3916,
+   "lower_bound": 1154.0,
+   "gap_percent": 70.53,
+   "construction_objective": 59092.0,
+   "mean_abs_dev": 0.12,
+   "max_abs_dev": 0.79,
+   "night_gap": 4.0,
+   "weekend_gap": 1.6,
+   "gini": 0.0004,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.044,
+     "objective": 59092.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 5.452,
+     "objective": 3916.0,
+     "outcome": "192000 of 192000 iterations, 3469 accepted moves; objective 59092 -> 3916."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 54.753,
+     "objective": 3916.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "57f453bf97d63277"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "60x56",
+   "employees": 60,
+   "days": 56,
+   "limit_s": 60.0,
+   "wall_s": 181.3,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 1587,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 47144,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 2.6,
+   "max_abs_dev": 9.78,
+   "night_gap": 2.0,
+   "weekend_gap": 1.68,
+   "gini": 0.0071,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days."
+   ],
+   "schedule_sha256_16": "b4aabdd4f4855b9e"
+  },
+  {
+   "solver": "current",
+   "size": "100x84",
+   "employees": 100,
+   "days": 84,
+   "limit_s": 10.0,
+   "wall_s": 10.4,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 3960,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 7776,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": 119890.0,
+   "mean_abs_dev": 0.35,
+   "max_abs_dev": 0.84,
+   "night_gap": 3.05,
+   "weekend_gap": 2.55,
+   "gini": 0.0006,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.115,
+     "objective": 119890.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 4.087,
+     "objective": 7776.0,
+     "outcome": "150000 of 150000 iterations, 3789 accepted moves; objective 119890 -> 7776."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 5.963,
+     "objective": 7776.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "a2aaaa50ae1ab0e8"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "100x84",
+   "employees": 100,
+   "days": 84,
+   "limit_s": 10.0,
+   "wall_s": 41.0,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 3960,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 1839812,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 80.33,
+   "max_abs_dev": 204.46,
+   "night_gap": 20.19,
+   "weekend_gap": 14.0,
+   "gini": 0.1378,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "The fairness optimisation found no schedule within the time limit, so a schedule that satisfies every hard rule was found without optimising fairness. Allow more time for a balanced schedule."
+   ],
+   "schedule_sha256_16": "268821f3e3532309"
+  },
+  {
+   "solver": "current",
+   "size": "100x84",
+   "employees": 100,
+   "days": 84,
+   "limit_s": 60.0,
+   "wall_s": 60.6,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 3960,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 7184,
+   "lower_bound": 998.0,
+   "gap_percent": 86.11,
+   "construction_objective": 119890.0,
+   "mean_abs_dev": 0.29,
+   "max_abs_dev": 0.84,
+   "night_gap": 3.05,
+   "weekend_gap": 2.0,
+   "gini": 0.0005,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.096,
+     "objective": 119890.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 13.129,
+     "objective": 7184.0,
+     "outcome": "480000 of 480000 iterations, 9590 accepted moves; objective 119890 -> 7184."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 47.198,
+     "objective": 7184.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "cc1adc735e7f9ec7"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "100x84",
+   "employees": 100,
+   "days": 84,
+   "limit_s": 60.0,
+   "wall_s": 191.1,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 3960,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 1839812,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 80.33,
+   "max_abs_dev": 204.46,
+   "night_gap": 20.19,
+   "weekend_gap": 14.0,
+   "gini": 0.1378,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "The fairness optimisation found no schedule within the time limit, so a schedule that satisfies every hard rule was found without optimising fairness. Allow more time for a balanced schedule."
+   ],
+   "schedule_sha256_16": "268821f3e3532309"
+  },
+  {
+   "solver": "current",
+   "size": "200x84",
+   "employees": 200,
+   "days": 84,
+   "limit_s": 10.0,
+   "wall_s": 13.7,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 7920,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 14738,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": 210476.0,
+   "mean_abs_dev": 0.26,
+   "max_abs_dev": 0.97,
+   "night_gap": 4.0,
+   "weekend_gap": 5.0,
+   "gini": 0.0005,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.265,
+     "objective": 210476.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 5.035,
+     "objective": 14738.0,
+     "outcome": "150000 of 150000 iterations, 4629 accepted moves; objective 210476 -> 14738."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 8.003,
+     "objective": 14738.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "37f7ae3c21014bf3"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "200x84",
+   "employees": 200,
+   "days": 84,
+   "limit_s": 10.0,
+   "wall_s": 57.2,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 7920,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3403428,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 74.62,
+   "max_abs_dev": 188.12,
+   "night_gap": 18.0,
+   "weekend_gap": 14.4,
+   "gini": 0.1333,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "The fairness optimisation found no schedule within the time limit, so a schedule that satisfies every hard rule was found without optimising fairness. Allow more time for a balanced schedule."
+   ],
+   "schedule_sha256_16": "b17f27772f27a4cd"
+  },
+  {
+   "solver": "current",
+   "size": "200x84",
+   "employees": 200,
+   "days": 84,
+   "limit_s": 60.0,
+   "wall_s": 61.2,
+   "status": "feasible",
+   "quality": "optimised",
+   "assignments": 7920,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 12574,
+   "lower_bound": 753.0,
+   "gap_percent": 94.01,
+   "construction_objective": 210476.0,
+   "mean_abs_dev": 0.27,
+   "max_abs_dev": 0.97,
+   "night_gap": 5.0,
+   "weekend_gap": 2.49,
+   "gini": 0.0005,
+   "deterministic_flag": true,
+   "phases": [
+    {
+     "name": "construction",
+     "seconds": 0.208,
+     "objective": 210476.0,
+     "outcome": "Valid schedule built by the fairness-aware construction."
+    },
+    {
+     "name": "local_search",
+     "seconds": 27.529,
+     "objective": 12574.0,
+     "outcome": "900000 of 900000 iterations, 17053 accepted moves; objective 210476 -> 12574."
+    },
+    {
+     "name": "cp_sat_polish",
+     "seconds": 33.135,
+     "objective": 12574.0,
+     "outcome": "CP-SAT did not find a better schedule."
+    }
+   ],
+   "notes": [
+    "Deterministic solve (seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "CP-SAT reached the overall time limit on the wall clock, so its lower bound may vary slightly between runs."
+   ],
+   "schedule_sha256_16": "b8a862b4ea636165"
+  },
+  {
+   "solver": "legacy@HEAD",
+   "size": "200x84",
+   "employees": 200,
+   "days": 84,
+   "limit_s": 60.0,
+   "wall_s": 206.1,
+   "status": "feasible",
+   "quality": null,
+   "assignments": 7920,
+   "hard_violations": 0,
+   "coverage_shortfalls": 0,
+   "objective": 3403428,
+   "lower_bound": null,
+   "gap_percent": null,
+   "construction_objective": null,
+   "mean_abs_dev": 74.62,
+   "max_abs_dev": 188.12,
+   "night_gap": 18.0,
+   "weekend_gap": 14.4,
+   "gini": 0.1333,
+   "deterministic_flag": null,
+   "phases": [],
+   "notes": [
+    "Deterministic solve (1 worker, seed 0).",
+    "Fairness target: required weighted workload shared in proportion to FTE x available days.",
+    "The fairness optimisation found no schedule within the time limit, so a schedule that satisfies every hard rule was found without optimising fairness. Allow more time for a balanced schedule."
+   ],
+   "schedule_sha256_16": "b17f27772f27a4cd"
+  }
+ ]
+}

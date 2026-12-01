@@ -1,18 +1,34 @@
-"""CP-SAT scheduling model.
+"""Schedule optimisation: construction + local search, with CP-SAT for proofs.
 
-Variables: ``x[e, d, s]`` = employee ``e`` works shift ``s`` on day ``d``; created
-only for eligible cells (available, qualified, operated), so absences and
-qualifications are facts, never relaxed.
+Pipeline of :func:`solve` (every phase works on the same soft objective, in the
+same units, see :func:`heuristic.objective_value`):
 
-Hard-rule groups carry an enforcement literal each (coverage per cell, every
-lock, rest / consecutive-day / shift-count limits per employee). When the
-model is infeasible, it is re-solved with those literals as assumptions and
-``SufficientAssumptionsForInfeasibility`` names a set of groups that cannot
-hold together. That set is sufficient, not necessarily minimal.
+1. **Construction** (:mod:`.heuristic`): a fairness-aware greedy schedule that
+   respects every hard rule while it is built. Checked by the independent
+   validator; if it is not valid (a slot could not be filled, a minimum shift
+   count is not met), CP-SAT searches for a valid schedule instead, or proves
+   that none exists.
+2. **Local search**: simulated annealing with moves that keep every hard rule.
+3. **CP-SAT polish**: CP-SAT starts from the local-search schedule. It may find
+   a better one or prove it optimal, and it reports a lower bound, so the
+   remaining gap to the optimum is measured instead of guessed.
 
-Determinism: one worker plus a fixed seed gives reproducible results; more
-workers are faster but not reproducible (reported in ``notes``). A result
-stopped by the time limit is ``feasible``, never ``optimal``.
+Why this order (measured, docs/SCHEDULING_BENCHMARKS.md): CP-SAT alone found no
+schedule for 60+ employees within practical limits and, when it did, schedules
+far less balanced than the construction; the local search then reduces the
+objective by a further 75-95 %.
+
+Variables of the CP-SAT model: ``x[e, d, s]`` = employee ``e`` works shift ``s``
+on day ``d``; created only for eligible cells (available, qualified, operated),
+so absences and qualifications are facts, never relaxed. Hard-rule groups carry
+an enforcement literal each. When the model is infeasible, it is re-solved with
+those literals as assumptions and ``SufficientAssumptionsForInfeasibility`` names
+a set of groups that cannot hold together (sufficient, not necessarily minimal).
+
+Determinism: the construction is deterministic, the local search uses a seeded
+RNG and an iteration budget derived from the time limit, and CP-SAT runs with
+deterministic time. A wall-clock guard can still cut a phase short on a very
+slow machine; the report then says the result may not be reproducible.
 """
 
 from __future__ import annotations
@@ -24,19 +40,22 @@ from dataclasses import dataclass
 
 from ortools.sat.python import cp_model
 
-from app.engines.scheduling.index import LOAD_SCALE, ProblemIndex, build_index
-from app.engines.scheduling.metrics import compute_metrics, history, tag_shares, validate
+from app.engines.scheduling.heuristic import UNIT, construct, fixed_targets, improve, objective_value
+from app.engines.scheduling.index import ProblemIndex, build_index
+from app.engines.scheduling.metrics import compute_metrics, validate
 from app.engines.scheduling.precheck import build_risks, precheck
-from app.models.scheduling import (Assignment, Conflict, ResilienceEntry, ScheduleResult, SchedulingProblem,
+from app.models.scheduling import (Assignment, Conflict, OptimisationPhase, OptimisationQuality,
+                                   OptimisationReport, ResilienceEntry, ScheduleResult, SchedulingProblem,
                                    SolverOptions, SolveStatus)
 
 StopCheck = Callable[[], bool]
-FALLBACK_NOTE = ("The fairness optimisation found no schedule within the time limit, so a schedule that "
-                 "satisfies every hard rule was found without optimising fairness. Allow more time for a "
-                 "balanced schedule.")
-SHARE_SCALE = 1000
-# One penalty unit = one weighted hour of deviation (or one shift of count imbalance) at weight 1.
-PENALTY_UNIT = LOAD_SCALE * SHARE_SCALE
+Grid = list[list[int | None]]
+# Local-search iterations per second of time limit (about half the limit on the reference machine),
+# capped where the search had converged in every benchmark (400 x employees x weeks).
+ITERATIONS_PER_SECOND = 15_000
+ITERATIONS_PER_EMPLOYEE_WEEK = 400
+MIN_POLISH_SECONDS = 1.0
+BUILD_SECONDS_PER_EMPLOYEE_DAY = 0.0005   # measured: 7.5 s for 200 x 84 on a 2024 laptop CPU
 
 _STATUS_TEXT = {
     SolveStatus.optimal: "Optimal: the solver proved that no schedule scores better under this fairness policy.",
@@ -157,90 +176,68 @@ class _Model:
             self._objective()
 
     def _objective(self) -> None:
+        """Linear soft objective in the units of :mod:`.heuristic` (shared fixed targets), so CP-SAT,
+        the local search and :func:`heuristic.objective_value` score a schedule identically.
+
+        Deviations use ``dv >= value - target`` and ``dv >= target - value`` (and ``mx >= dv`` for the
+        worst-off term). That is exact at the optimum but leaves slack in intermediate solutions, so the
+        reported objective is always recomputed from the schedule. (This also avoids add_abs_equality,
+        which mis-negated constant offsets in OR-Tools 9.12.)"""
         idx, m, x = self.idx, self.m, self.x
         pol = idx.problem.fairness
-        hist = history(idx)
+        tg = fixed_targets(idx)
         n_e, n_s = len(idx.employees), len(idx.shifts)
         terms: list[cp_model.LinearExprT] = []
 
-        # Fixed targets: the *required* workload (minimum staffing) plus counted history, shared by
-        # capacity. With the overstaffing penalty the solver assigns close to the minimum, so these
-        # match the reported targets (which share the load actually assigned). A target tied to the
-        # variable total would be exact but makes the model far harder to solve.
-        req_load = 0
-        req_weekend = 0
-        req_tag: dict[str, int] = {}
-        for (d, s), cell in idx.cells.items():
-            req_load += cell.required * idx.load_units[s]
-            req_weekend += cell.required * int(idx.weekend[d])
-            for t in idx.shifts[s].tags:
-                req_tag[t] = req_tag.get(t, 0) + cell.required
-
-        def balanced(values: list[cp_model.LinearExprT], targets: list[float], unit: int, bound: int,
-                     name: str, weight: int, with_max: int = 0) -> None:
-            """Penalise |value_e - target_e| (in ``unit`` steps) per employee with a positive target share."""
+        def balanced(values: list[cp_model.LinearExprT], targets: list[int], active: list[bool], scale: int,
+                     bound: int, name: str, weight: int, with_max: int = 0) -> None:
             devs = []
             for e in range(n_e):
-                if targets[e] <= 0:
+                if not active[e]:
                     continue
-                dv = m.new_int_var(0, bound * unit, f"{name}{e}")
-                # Explicit difference variable: OR-Tools 9.12 add_abs_equality mis-negates the constant
-                # offset of a compound expression (see test_abs_equality_offset_workaround).
-                diff = m.new_int_var(-bound * unit, bound * unit, f"{name}d{e}")
-                m.add(diff == values[e] * unit - round(targets[e] * unit))
-                m.add_abs_equality(dv, diff)
+                dv = m.new_int_var(0, bound, f"{name}{e}")
+                m.add(dv >= values[e] * scale - targets[e])
+                m.add(dv >= targets[e] - values[e] * scale)
                 devs.append(dv)
             if not devs:
                 return
             if weight:
                 terms.append(weight * sum(devs))
             if with_max:
-                mx = m.new_int_var(0, bound * unit, f"{name}max")
-                m.add_max_equality(mx, devs)
+                mx = m.new_int_var(0, bound, f"{name}max")
+                for dv in devs:
+                    m.add(mx >= dv)
                 terms.append(with_max * len(devs) * mx)
 
         if pol.load_balance or pol.max_deviation:
-            hist_units = [round(h * LOAD_SCALE) for h in hist]
-            total = req_load + sum(hist_units)
-            loads = [sum(idx.load_units[s] * v for _d, s, v in self.by_emp[e]) + hist_units[e] for e in range(n_e)]
-            bound = max(idx.load_units, default=0) * idx.days + total + 1
-            balanced(loads, [total * sh for sh in idx.capacity_share], SHARE_SCALE, bound, "ld",
-                     pol.load_balance, pol.max_deviation)
+            loads = [sum(idx.load_units[s] * v for _d, s, v in self.by_emp[e]) + tg.history[e] for e in range(n_e)]
+            bound = max(idx.load_units, default=0) * idx.days + sum(tg.load) + sum(map(abs, tg.history)) + 1
+            balanced(loads, tg.load, tg.has_load_target, 1, bound, "ld", pol.load_balance, pol.max_deviation)
         if pol.weekend_balance:
             wk = [sum(v for d, _s, v in self.by_emp[e] if idx.weekend[d]) for e in range(n_e)]
-            balanced(wk, [req_weekend * sh for sh in idx.capacity_share], PENALTY_UNIT, idx.days + 1, "wk",
-                     pol.weekend_balance)
-        for tag, w in sorted(pol.tag_balance.items()):
-            if not w:
-                continue
-            tagged = {s for s in range(n_s) if tag in idx.shifts[s].tags}
-            if not tagged:
-                continue
-            shares = tag_shares(idx, tag)
+            balanced(wk, tg.weekend, tg.has_weekend_target, UNIT, UNIT * (idx.days + 1) + max(tg.weekend, default=0),
+                     "wk", pol.weekend_balance)
+        for tag, (tagged, targets) in tg.tags.items():
             vals = [sum(v for _d, s, v in self.by_emp[e] if s in tagged) for e in range(n_e)]
-            balanced(vals, [req_tag.get(tag, 0) * sh for sh in shares], PENALTY_UNIT, idx.days + 1,
-                     f"t_{tag}_", w)
-
+            balanced(vals, targets, [t > 0 for t in targets], UNIT, UNIT * (idx.days + 1) + max(targets, default=0),
+                     f"t_{tag}_", pol.tag_balance[tag])
         if pol.preferences:
             avoid = [{idx.shift_pos[s] for s in emp.avoid_shift_ids} for emp in idx.employees]
             pref = [v for (e, _d, s), v in x.items() if s in avoid[e]]
             if pref:
-                terms.append(pol.preferences * PENALTY_UNIT * sum(pref))
+                terms.append(pol.preferences * UNIT * sum(pref))
         if pol.stability and idx.problem.baseline:
-            kept = []
             for b in idx.problem.baseline:
                 key = (idx.emp_pos[b.employee_id], b.day, idx.shift_pos[b.shift_id])
                 if key in x:
-                    kept.append(1 - x[key])
+                    terms.append(pol.stability * UNIT * (1 - x[key]))
                 else:
-                    terms.append(pol.stability * PENALTY_UNIT)  # cannot be kept: constant penalty
-            if kept:
-                terms.append(pol.stability * PENALTY_UNIT * sum(kept))
+                    terms.append(pol.stability * UNIT)  # cannot be kept: constant penalty
         if pol.overstaffing:
             for (d, s), cell in idx.cells.items():
                 vs = [x[(e, d, s)] for e in range(n_e) if (e, d, s) in x]
                 if len(vs) > cell.required:
-                    terms.append(pol.overstaffing * PENALTY_UNIT * (sum(vs) - cell.required))
+                    terms.append(pol.overstaffing * UNIT * (sum(vs) - cell.required))
         if terms:
             m.minimize(sum(terms))
 
@@ -330,49 +327,195 @@ def _core(idx: ProblemIndex, opts: SolverOptions) -> list[Conflict]:
     return [by_index[i] for i in solver.sufficient_assumptions_for_infeasibility() if i in by_index]
 
 
+def _grid_from(model: _Model, solver: cp_model.CpSolver, idx: ProblemIndex) -> Grid:
+    grid: Grid = [[None] * idx.days for _ in idx.employees]
+    for (e, d, s), v in model.x.items():
+        if solver.value(v):
+            grid[e][d] = s
+    return grid
+
+
+def _assignments(idx: ProblemIndex, grid: Grid) -> list[Assignment]:
+    return [Assignment(employee_id=idx.employees[e].id, day=d, shift_id=idx.shifts[s].id)
+            for d in range(idx.days) for s in range(len(idx.shifts)) for e in range(len(idx.employees))
+            if grid[e][d] == s]
+
+
+def _is_valid(idx: ProblemIndex, grid: Grid) -> bool:
+    violations, _ = validate(idx, _assignments(idx, grid))
+    return not violations
+
+
+def _hint(model: _Model, grid: Grid) -> None:
+    for (e, d, s), v in model.x.items():
+        model.m.add_hint(v, 1 if grid[e][d] == s else 0)
+
+
+def _quality_text(quality: OptimisationQuality, gap: float | None) -> str:
+    gap_text = (f" The proven lower bound leaves a gap of {gap:.1f} %: the best possible schedule scores "
+                "somewhere between the bound and this schedule (bounds from the solver's relaxation are often "
+                "weak, so the true gap is usually smaller)." if gap is not None else
+                " No lower bound was proven, so the distance to the best possible schedule is not measured.")
+    return {
+        OptimisationQuality.proven_optimal: "Proven optimal: CP-SAT proved that no schedule scores better "
+                                            "under this fairness policy.",
+        OptimisationQuality.optimised: "Optimised, not proven optimal: the local search ran its full "
+                                       "budget and CP-SAT did not find a better schedule." + gap_text,
+        OptimisationQuality.partially_optimised: "Partially optimised: the improvement phase was stopped "
+                                                 "early (time limit or cancellation)." + gap_text,
+        OptimisationQuality.not_optimised: "Not optimised: the schedule satisfies every hard rule, but its "
+                                           "fairness was not optimised.",
+    }[quality]
+
+
+def _feasibility_search(idx: ProblemIndex, partial: Grid, opts: SolverOptions, budget: float,
+                        should_stop: StopCheck | None) -> tuple[SolveStatus, Grid | None, bool]:
+    """CP-SAT search for any valid schedule (hinted with the partial construction).
+    Returns status, grid and whether the wall-clock guard fired."""
+    feas = _Model(idx, feasibility_only=True)
+    if opts.workers > 1:
+        # Only the parallel (non-interleaved) search gets the construction as a hint. The construction broke a
+        # hard rule, so the hint is infeasible, and CP-SAT 9.12's interleaved portfolio aborts the whole process
+        # ("Check failed: heuristics.fixed_search != nullptr") when it tries to repair an infeasible hint on an
+        # infeasible model. Regression test: test_infeasible_scenario_with_failed_construction_does_not_abort.
+        _hint(feas, partial)
+    solver = _solver(opts, max(budget, 0.1), portfolio=True)
+    with _Stopper(solver, should_stop) as stopper:
+        code = solver.solve(feas.m)
+    status = _map_status(code, stopper.stopped)
+    grid = _grid_from(feas, solver, idx) if status in (SolveStatus.optimal, SolveStatus.feasible) else None
+    return status, grid, stopper.deadline_hit
+
+
 def solve(problem: SchedulingProblem, opts: SolverOptions | None = None, *,
           should_stop: StopCheck | None = None, explain_infeasibility: bool = True) -> ScheduleResult:
     opts = opts or SolverOptions()
     started = time.perf_counter()
+    budget = opts.time_limit_seconds
     idx = build_index(problem)
     conflicts, tight = precheck(idx)
-    model = _Model(idx)
-    solver = _solver(opts)
-    with _Stopper(solver, should_stop) as stopper:
-        code = solver.solve(model.m)
-    status = _map_status(code, stopper.stopped)
-    notes: list[str] = []
-    if opts.workers > 1:
-        notes.append(f"Solved with {opts.workers} parallel workers: results may differ between runs.")
-    else:
-        notes.append(f"Deterministic solve (1 worker, seed {opts.random_seed}).")
-    notes.append("Fairness target: required weighted workload shared in proportion to FTE x available days.")
+    tg = fixed_targets(idx)
+    phases: list[OptimisationPhase] = []
+    notes: list[str] = [
+        "Fairness target: required weighted workload shared in proportion to FTE x available days."]
+    reproducible = True
+    stopped = False
+    status = SolveStatus.unknown
 
-    assignments: list[Assignment] = []
-    objective = best_bound = None
-    if status in (SolveStatus.optimal, SolveStatus.feasible) or (
-            status == SolveStatus.cancelled and code == cp_model.FEASIBLE):
-        for (e, d, s), v in sorted(model.x.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
-            if solver.value(v):
-                assignments.append(Assignment(employee_id=idx.employees[e].id, day=d, shift_id=idx.shifts[s].id))
-        if model.m.has_objective():
-            objective = float(solver.objective_value)
-            best_bound = float(solver.best_objective_bound)
-    if status == SolveStatus.unknown:
-        # Fallback: find any schedule that satisfies every hard rule (or prove there is none).
-        feas = _Model(idx, feasibility_only=True)
-        s2 = _solver(opts, portfolio=True)
-        with _Stopper(s2, should_stop) as st2:
-            code2 = s2.solve(feas.m)
-        status2 = _map_status(code2, st2.stopped)
-        if status2 in (SolveStatus.optimal, SolveStatus.feasible):
-            status = SolveStatus.feasible
-            for (e, d, s), v in sorted(feas.x.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
-                if s2.value(v):
-                    assignments.append(Assignment(employee_id=idx.employees[e].id, day=d, shift_id=idx.shifts[s].id))
-            notes.append(FALLBACK_NOTE)
-        elif status2 in (SolveStatus.infeasible, SolveStatus.cancelled):
-            status = status2
+    # 1. Construction (and, if it fails, a CP-SAT feasibility search).
+    t = time.perf_counter()
+    built = construct(idx, tg)
+    grid: Grid | None = None
+    construction_objective: float | None = None
+    if _is_valid(idx, built):
+        grid = built
+        construction_objective = float(objective_value(idx, grid, tg))
+        phases.append(OptimisationPhase(name="construction", seconds=round(time.perf_counter() - t, 3),
+                                        objective=construction_objective,
+                                        outcome="Valid schedule built by the fairness-aware construction."))
+    else:
+        phases.append(OptimisationPhase(name="construction", seconds=round(time.perf_counter() - t, 3),
+                                        outcome="The construction could not satisfy every hard rule; CP-SAT "
+                                                "searches for a valid schedule instead."))
+        t = time.perf_counter()
+        status, grid, guard = _feasibility_search(idx, built, opts, budget * 0.5, should_stop)
+        reproducible = reproducible and not guard
+        outcome = {SolveStatus.infeasible: "CP-SAT proved that no schedule satisfies every hard rule.",
+                   SolveStatus.cancelled: "Cancelled before a valid schedule was found."}.get(
+            status, "CP-SAT found a schedule that satisfies every hard rule." if grid is not None else
+            "No schedule and no proof of infeasibility within the time limit.")
+        phases.append(OptimisationPhase(
+            name="feasibility_search", seconds=round(time.perf_counter() - t, 3),
+            objective=float(objective_value(idx, grid, tg)) if grid is not None else None, outcome=outcome))
+
+    best_bound: float | None = None
+    quality = OptimisationQuality.not_optimised
+    proven = False
+    if grid is not None:
+        # 2. Local search.
+        t = time.perf_counter()
+        cap = ITERATIONS_PER_EMPLOYEE_WEEK * len(idx.employees) * max(1, idx.days // 7)
+        iterations = max(1000, min(cap, int(ITERATIONS_PER_SECOND * budget)))
+        grid, stats = improve(idx, grid, seed=opts.random_seed, iterations=iterations,
+                              time_limit=max(2 * budget, 1.0), should_stop=should_stop, tg=tg)
+        stopped = stats.stopped_by_user
+        if stats.stopped_by_time:
+            reproducible = False
+            notes.append("The local search was stopped by its wall-clock guard on this machine; "
+                         "the result may differ on a faster machine.")
+        phases.append(OptimisationPhase(
+            name="local_search", seconds=round(time.perf_counter() - t, 3), objective=float(stats.final_objective),
+            outcome=f"{stats.iterations} of {iterations} iterations, {stats.accepted} accepted moves; objective "
+                    f"{stats.initial_objective} -> {stats.final_objective}."))
+        complete = not (stats.stopped_by_time or stats.stopped_by_user)
+        quality = OptimisationQuality.optimised if complete else OptimisationQuality.partially_optimised
+
+        # 3. CP-SAT polish + lower bound, starting from the local-search schedule.
+        if not stopped:
+            t = time.perf_counter()
+            # Polish gets half the limit minus the estimated model build, in CP-SAT deterministic time. Whether it runs at all is decided from
+            # the problem size and the limit only (never from elapsed wall time), so the same input gives the
+            # same phases, bound and schedule on any machine. Building the model takes about 7 s for
+            # 200 employees x 84 days, so polish is skipped when the estimated build would not fit.
+            build_estimate = BUILD_SECONDS_PER_EMPLOYEE_DAY * len(idx.employees) * idx.days
+            polish_budget = budget * 0.5 - build_estimate
+            run_polish = polish_budget >= MIN_POLISH_SECONDS
+        if not stopped and not run_polish:
+            notes.append(f"CP-SAT polish skipped: building the model for {len(idx.employees)} employees x {idx.days} "
+                         f"days needs about {build_estimate:.0f} s, more than half of the {budget:.0f} s limit allows. "
+                         "There is therefore no lower bound and no optimality gap; a longer time limit gives one.")
+            phases.append(OptimisationPhase(name="cp_sat_polish", seconds=0.0,
+                                            objective=float(objective_value(idx, grid, tg)),
+                                            outcome="Skipped: the model would not fit in the time limit."))
+        elif not stopped:
+            model = _Model(idx)
+            _hint(model, grid)
+            polish = _solver(opts, polish_budget, portfolio=True)
+            # CP-SAT's deterministic time does not track wall time at a fixed rate on these models (measured
+            # 3-6 s per unit depending on size), so the polish is bounded by the remaining wall-clock limit.
+            # Consequence, reported below: the lower bound may vary between runs, and if CP-SAT improves the
+            # schedule within that limit the result is flagged as not reproducible.
+            polish_wall = max(budget - (time.perf_counter() - started), MIN_POLISH_SECONDS)
+            polish.parameters.max_time_in_seconds = polish_wall
+            with _Stopper(polish, should_stop) as stp:
+                code = polish.solve(model.m)
+            stopped = stp.stopped
+            current = objective_value(idx, grid, tg)
+            outcome = "CP-SAT did not find a better schedule."
+            if code in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                best_bound = float(polish.best_objective_bound)
+                cand = _grid_from(model, polish, idx)
+                cand_obj = objective_value(idx, cand, tg)
+                if cand_obj < current and _is_valid(idx, cand):
+                    grid, current = cand, cand_obj
+                    outcome = f"CP-SAT improved the objective to {cand_obj}."
+                if code == cp_model.OPTIMAL and current <= best_bound + 1e-6:
+                    proven = True
+                    outcome = "CP-SAT proved the schedule optimal."
+            elif code == cp_model.INFEASIBLE:
+                notes.append("Internal check: CP-SAT reported a valid schedule as infeasible. Please report this.")
+            wall_limited = stp.deadline_hit or polish.wall_time >= 0.95 * polish_wall
+            if wall_limited and not proven:
+                if best_bound is not None:
+                    notes.append("The CP-SAT lower bound was computed within the wall-clock time limit, so it may "
+                                 "differ slightly between runs or machines; the schedule itself does not depend on it.")
+                if outcome.startswith("CP-SAT improved"):
+                    reproducible = False
+                    notes.append("CP-SAT improved the schedule within a wall-clock limit: the same input may give "
+                                 "a different schedule on another run or machine.")
+            phases.append(OptimisationPhase(name="cp_sat_polish", seconds=round(time.perf_counter() - t, 3),
+                                            objective=float(current), outcome=outcome))
+        if proven:
+            quality = OptimisationQuality.proven_optimal
+        elif stopped:
+            quality = OptimisationQuality.partially_optimised
+        status = SolveStatus.optimal if proven else (SolveStatus.cancelled if stopped else SolveStatus.feasible)
+
+    if opts.workers > 1:
+        reproducible = False
+        notes.insert(0, f"CP-SAT used {opts.workers} parallel workers: results may differ between runs.")
+    else:
+        notes.insert(0, f"Deterministic solve (seed {opts.random_seed}).")
 
     if status == SolveStatus.infeasible and explain_infeasibility:
         core = _core(idx, opts)
@@ -381,13 +524,24 @@ def solve(problem: SchedulingProblem, opts: SolverOptions | None = None, *,
             notes.append("The solver proved infeasibility but could not isolate the conflicting rules within "
                          "the time limit.")
 
-    if assignments:
+    assignments = _assignments(idx, grid) if grid is not None else []
+    optimisation = None
+    objective = None
+    if grid is not None:
         violations, shortfalls = validate(idx, assignments)
         employees, fairness = compute_metrics(idx, assignments)
+        objective = float(objective_value(idx, grid, tg))
+        gap = None
+        if best_bound is not None:
+            gap = round(max(0.0, (objective - best_bound) / objective * 100), 2) if objective > 0 else 0.0
+        optimisation = OptimisationReport(
+            quality=quality, objective=objective, lower_bound=best_bound, gap_percent=gap,
+            construction_objective=construction_objective, phases=phases, deterministic=reproducible,
+            explanation=_quality_text(quality, gap))
     else:
         violations, shortfalls, employees, fairness = [], [], [], None
     if violations:
-        notes.append("Internal check failed: the solver output violates hard rules. Do not use this schedule.")
+        notes.append("Internal check failed: the output violates hard rules. Do not use this schedule.")
     risk_conflicts = conflicts if status == SolveStatus.infeasible else []
     risks = build_risks(idx, risk_conflicts, tight, fairness, shortfalls)
     return ScheduleResult(
@@ -395,12 +549,13 @@ def solve(problem: SchedulingProblem, opts: SolverOptions | None = None, *,
         wall_time_seconds=round(time.perf_counter() - started, 3), assignments=assignments, employees=employees,
         fairness=fairness, coverage_shortfalls=shortfalls, tight_cells=tight,
         conflicts=conflicts if status == SolveStatus.infeasible else [c for c in conflicts if c.source == "precheck"],
-        hard_violations=violations, risks=risks, notes=notes)
+        hard_violations=violations, risks=risks, notes=notes, optimisation=optimisation)
 
 
 def feasible_without(problem: SchedulingProblem, employee_id: str, opts: SolverOptions,
                      should_stop: StopCheck | None = None) -> ResilienceEntry:
-    """Feasibility of the horizon with one employee absent throughout (no objective)."""
+    """Feasibility of the horizon with one employee absent throughout (no objective). A valid
+    construction proves feasibility; otherwise CP-SAT decides."""
     emp = next(e for e in problem.employees if e.id == employee_id)
     reduced = problem.model_copy(update={
         "employees": [e for e in problem.employees if e.id != employee_id],
@@ -410,11 +565,11 @@ def feasible_without(problem: SchedulingProblem, employee_id: str, opts: SolverO
     if not reduced.employees:
         return ResilienceEntry(employee_id=emp.id, name=emp.name, feasible_without=False,
                                status=SolveStatus.infeasible)
-    model = _Model(build_index(reduced), feasibility_only=True)
-    solver = _solver(opts, portfolio=True)
-    with _Stopper(solver, should_stop) as stopper:
-        code = solver.solve(model.m)
-    status = _map_status(code, stopper.stopped)
-    verdict = True if status in (SolveStatus.optimal, SolveStatus.feasible) else (
-        False if status == SolveStatus.infeasible else None)
+    idx = build_index(reduced)
+    built = construct(idx)
+    if _is_valid(idx, built):
+        return ResilienceEntry(employee_id=emp.id, name=emp.name, feasible_without=True,
+                               status=SolveStatus.feasible)
+    status, grid, _guard = _feasibility_search(idx, built, opts, opts.time_limit_seconds, should_stop)
+    verdict = True if grid is not None else (False if status == SolveStatus.infeasible else None)
     return ResilienceEntry(employee_id=emp.id, name=emp.name, feasible_without=verdict, status=status)

@@ -131,6 +131,33 @@ CATALOGUE: list[MethodDescriptor] = [
             "expected": {"type": ["number", "string", "boolean"], "maxLength": 5000},
             "tolerance": {"type": "number", "minimum": 0},
         }, ["file_id", "sheet", "cell", "operator", "expected"])),
+    MethodDescriptor(
+        method_id="schedule_scenario", version=VERSION, status="available",
+        title="Scheduling scenario",
+        description=(
+            "Applies proposed scenario changes (scheduling.scenario_change_kinds in the package) to the current "
+            "version of a project scheduling model, solves the current model and the scenario with the same "
+            "deterministic options (one worker, seed 0) and re-checks both schedules with the independent "
+            "validator. claim 'feasible': CONFIRMED when the scenario schedule meets every hard rule and minimum, "
+            "CONTRADICTED only when the solver proves the scenario infeasible. claim 'fairer': additionally "
+            "compares the largest fairness deviation; a missing improvement is CONTRADICTED only when both "
+            "schedules are proven optimal, otherwise PARTIALLY_CONFIRMED. Unknown ids, a changed model "
+            "(problem_fingerprint) or no decision within the time limit give NOT_VERIFIABLE. Refer to people "
+            "by employee id only."),
+        applicable_categories=["schedule_scenario", "scheduling_recommendation"],
+        parameters_schema=_schema({
+            "model_id": {"type": "string", "minLength": 1, "maxLength": 128,
+                         "description": "scheduling.models[].model_id from the package"},
+            "problem_fingerprint": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$",
+                                    "description": "scheduling.models[].problem_fingerprint; the proposal is not "
+                                                   "run if the model changed since"},
+            "changes": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object"},
+                        "description": "Scenario changes, e.g. {\"kind\": \"set_fte\", \"employee_id\": \"e003\", "
+                                       "\"fte\": 0.8}; validated against the scheduling change kinds"},
+            "claim": {"enum": ["feasible", "fairer"], "default": "feasible"},
+            "time_limit_seconds": {"type": "number", "minimum": 1, "maximum": 60, "default": 10,
+                                   "description": "Per solve; the method solves twice"},
+        }, ["model_id", "changes"])),
 ]
 
 CATALOGUE_BY_ID: dict[str, MethodDescriptor] = {m.method_id: m for m in CATALOGUE}

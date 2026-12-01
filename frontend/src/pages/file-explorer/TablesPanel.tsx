@@ -55,13 +55,32 @@ function TableSummary({ table }: { table: TableInspection }) {
 
 type View = 'columns' | 'preview';
 
+const PLURAL: Record<TableInspection['kind'], [string, string]> = {
+  worksheet: ['worksheet', 'worksheets'],
+  excel_table: ['Excel table', 'Excel tables'],
+  detected_region: ['detected region', 'detected regions'],
+  dataset: ['dataset', 'datasets'],
+};
+
+/** Counts per kind, so a workbook's worksheets are never reported as Excel tables. */
+export function sourceSummary(tables: readonly TableInspection[]): string {
+  if (tables.length === 0) return 'none found';
+  const counts = new Map<TableInspection['kind'], number>();
+  for (const t of tables) counts.set(t.kind, (counts.get(t.kind) ?? 0) + 1);
+  const parts = (Object.keys(PLURAL) as TableInspection['kind'][])
+    .filter((k) => counts.has(k))
+    .map((k) => `${counts.get(k)} ${PLURAL[k][counts.get(k) === 1 ? 0 : 1]}`);
+  if (tables.some((t) => t.kind === 'worksheet') && !counts.has('excel_table')) parts.push('0 Excel tables');
+  return parts.join(' · ');
+}
+
 export function TablesPanel({ tables }: { tables: readonly TableInspection[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(tables[0]?.table_id ?? null);
   const [view, setView] = useState<View>('columns');
   const selected = tables.find((t) => t.table_id === selectedId) ?? tables[0];
 
   return (
-    <Panel title="Tables" subtitle={`${tables.length} found`}>
+    <Panel title="Data sources" subtitle={sourceSummary(tables)}>
       {!selected ? (
         <EmptyState compact title="No tables found" description="The inspection found no tabular data in this file." />
       ) : (

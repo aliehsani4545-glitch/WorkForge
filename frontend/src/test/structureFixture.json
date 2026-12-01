@@ -1,0 +1,829 @@
+{
+ "structure_id": "wst_0123456789abcdef",
+ "file_id": "pf_x",
+ "project_id": "prj_x",
+ "created_at": "2026-11-30T10:00:00Z",
+ "sha256": "4f5976cea74f5d824c485471c63c5dd3c65214d029320bb43af689df20d919f6",
+ "structure": {
+  "file_name": "fixture.xlsx",
+  "sha256": "4f5976cea74f5d824c485471c63c5dd3c65214d029320bb43af689df20d919f6",
+  "sheets": [
+   {
+    "name": "Inputs",
+    "state": "visible",
+    "used_range": "A1:B21",
+    "classifications": [
+     {
+      "category": "data_input",
+      "confidence": 0.23,
+      "evidence": [
+       {
+        "kind": "inputs_read_elsewhere",
+        "detail": "20 non-formula cells (entries or empty entry rows) are read by other sheets",
+        "weight": 0.08
+       },
+       {
+        "kind": "tabular_entries",
+        "detail": "mostly tabular areas of literal entries",
+        "weight": 0.15
+       }
+      ]
+     }
+    ],
+    "primary_category": "data_input",
+    "regions": [
+     "rg:Inputs!A1:B21"
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 42,
+     "formula_cached": 0,
+     "formula_missing_cache": 0,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "cell_roles": {
+     "input": 20,
+     "intermediate": 0,
+     "output": 0,
+     "unreferenced_literal": 22
+    },
+    "formula_count": 0,
+    "formula_family_count": 0,
+    "merged_range_count": 0,
+    "largest_merged_cells": 0,
+    "data_validation_count": 0,
+    "conditional_format_count": 0,
+    "chart_count": 0,
+    "excel_table_count": 0,
+    "freeze_panes": null,
+    "autofilter": null,
+    "print_area": null,
+    "inbound_references": 20,
+    "outbound_references": 0,
+    "unknown_downstream_formulas": 0
+   },
+   {
+    "name": "Engine",
+    "state": "hidden",
+    "used_range": "A2:A21",
+    "classifications": [
+     {
+      "category": "calculation_engine",
+      "confidence": 0.8,
+      "evidence": [
+       {
+        "kind": "formula_share",
+        "detail": "100% of filled cells are formulas",
+        "weight": 0.3
+       },
+       {
+        "kind": "results_read_elsewhere",
+        "detail": "20 of 20 formula cells are read by other sheets (intermediate results)",
+        "weight": 0.3
+       },
+       {
+        "kind": "hidden_sheet",
+        "detail": "formula-heavy and hidden",
+        "weight": 0.1
+       },
+       {
+        "kind": "sheet_name",
+        "detail": "the sheet name 'Engine' suggests it (name only, weak evidence)",
+        "weight": 0.1
+       }
+      ]
+     },
+     {
+      "category": "hidden_operational",
+      "confidence": 0.8,
+      "evidence": [
+       {
+        "kind": "hidden_with_dependencies",
+        "detail": "hidden, with 1 incoming and 20 outgoing references",
+        "weight": 0.8
+       }
+      ]
+     }
+    ],
+    "primary_category": "calculation_engine",
+    "regions": [
+     "rg:Engine!A2:A21"
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 0,
+     "formula_cached": 0,
+     "formula_missing_cache": 20,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "cell_roles": {
+     "input": 0,
+     "intermediate": 20,
+     "output": 0,
+     "unreferenced_literal": 0
+    },
+    "formula_count": 20,
+    "formula_family_count": 1,
+    "merged_range_count": 0,
+    "largest_merged_cells": 0,
+    "data_validation_count": 0,
+    "conditional_format_count": 0,
+    "chart_count": 0,
+    "excel_table_count": 0,
+    "freeze_panes": null,
+    "autofilter": null,
+    "print_area": null,
+    "inbound_references": 1,
+    "outbound_references": 20,
+    "unknown_downstream_formulas": 0
+   },
+   {
+    "name": "Report",
+    "state": "visible",
+    "used_range": "A1:B1",
+    "classifications": [
+     {
+      "category": "output",
+      "confidence": 0.45,
+      "evidence": [
+       {
+        "kind": "end_results",
+        "detail": "pulls 1 references from other sheets; 1 of its formulas are not read by any formula",
+        "weight": 0.45
+       }
+      ]
+     },
+     {
+      "category": "dashboard",
+      "confidence": 0.35,
+      "evidence": [
+       {
+        "kind": "end_results_visible",
+        "detail": "a visible end point of the calculation",
+        "weight": 0.25
+       },
+       {
+        "kind": "sheet_name",
+        "detail": "the sheet name 'Report' suggests it (name only, weak evidence)",
+        "weight": 0.1
+       }
+      ]
+     }
+    ],
+    "primary_category": "output",
+    "regions": [
+     "rg:Report!A1:B1"
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 1,
+     "formula_cached": 0,
+     "formula_missing_cache": 1,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "cell_roles": {
+     "input": 0,
+     "intermediate": 0,
+     "output": 1,
+     "unreferenced_literal": 1
+    },
+    "formula_count": 1,
+    "formula_family_count": 1,
+    "merged_range_count": 0,
+    "largest_merged_cells": 0,
+    "data_validation_count": 0,
+    "conditional_format_count": 0,
+    "chart_count": 0,
+    "excel_table_count": 0,
+    "freeze_panes": null,
+    "autofilter": null,
+    "print_area": null,
+    "inbound_references": 0,
+    "outbound_references": 1,
+    "unknown_downstream_formulas": 0
+   }
+  ],
+  "regions": [
+   {
+    "region_id": "rg:Inputs!A1:B21",
+    "sheet": "Inputs",
+    "range": "A1:B21",
+    "detection": "detected",
+    "type": "data_table",
+    "labels": [],
+    "confidence": 0.65,
+    "needs_review": false,
+    "alternatives": [
+     {
+      "category": "lookup",
+      "confidence": 0.55,
+      "evidence": [
+       {
+        "kind": "read_by_lookups",
+        "detail": "mostly literal values read by 20 references",
+        "weight": 0.55
+       }
+      ]
+     },
+     {
+      "category": "configuration",
+      "confidence": 0.5,
+      "evidence": [
+       {
+        "kind": "label_value_pairs",
+        "detail": "labels next to single values (settings layout)",
+        "weight": 0.45
+       },
+       {
+        "kind": "small",
+        "detail": "42 filled cells",
+        "weight": 0.05
+       }
+      ]
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "header_row",
+      "detail": "a text header row above differently typed rows",
+      "weight": 0.3
+     },
+     {
+      "kind": "column_consistency",
+      "detail": "columns are 100% consistent in type",
+      "weight": 0.3
+     },
+     {
+      "kind": "rows",
+      "detail": "20 data rows",
+      "weight": 0.15
+     }
+    ],
+    "uncertainties": [],
+    "header_row": 1,
+    "columns": [
+     {
+      "column": "A",
+      "header": "Name",
+      "dominant_type": "text",
+      "type_counts": {
+       "text": 20
+      },
+      "unknown_count": 0
+     },
+     {
+      "column": "B",
+      "header": "Hours",
+      "dominant_type": "number",
+      "type_counts": {
+       "number": 20
+      },
+      "unknown_count": 0
+     }
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 42,
+     "formula_cached": 0,
+     "formula_missing_cache": 0,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "referenced_by_formulas": 20,
+    "references_out": 0,
+    "title": null
+   },
+   {
+    "region_id": "rg:Engine!A2:A21",
+    "sheet": "Engine",
+    "range": "A2:A21",
+    "detection": "detected",
+    "type": "calculation",
+    "labels": [
+     "hidden_operational",
+     "has_unknown_values"
+    ],
+    "confidence": 0.75,
+    "needs_review": false,
+    "alternatives": [],
+    "evidence": [
+     {
+      "kind": "formula_share",
+      "detail": "100% of filled cells are formulas",
+      "weight": 0.5
+     },
+     {
+      "kind": "read_by_formulas",
+      "detail": "read by 1 formula references",
+      "weight": 0.15
+     },
+     {
+      "kind": "hidden_sheet",
+      "detail": "on a hidden sheet",
+      "weight": 0.1
+     }
+    ],
+    "uncertainties": [
+     "20 formula cells have no cached value; their values are unknown."
+    ],
+    "header_row": null,
+    "columns": [
+     {
+      "column": "A",
+      "header": null,
+      "dominant_type": "formula",
+      "type_counts": {
+       "formula": 20
+      },
+      "unknown_count": 20
+     }
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 0,
+     "formula_cached": 0,
+     "formula_missing_cache": 20,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "referenced_by_formulas": 1,
+    "references_out": 20,
+    "title": null
+   },
+   {
+    "region_id": "rg:Report!A1:B1",
+    "sheet": "Report",
+    "range": "A1:B1",
+    "detection": "detected",
+    "type": "unknown",
+    "labels": [
+     "has_unknown_values"
+    ],
+    "confidence": 0.2,
+    "needs_review": true,
+    "alternatives": [],
+    "evidence": [],
+    "uncertainties": [
+     "No structural pattern matched clearly."
+    ],
+    "header_row": null,
+    "columns": [
+     {
+      "column": "A",
+      "header": null,
+      "dominant_type": "text",
+      "type_counts": {
+       "text": 1
+      },
+      "unknown_count": 0
+     },
+     {
+      "column": "B",
+      "header": null,
+      "dominant_type": "formula",
+      "type_counts": {
+       "formula": 1
+      },
+      "unknown_count": 1
+     }
+    ],
+    "cell_states": {
+     "empty": 0,
+     "literal": 1,
+     "formula_cached": 0,
+     "formula_missing_cache": 1,
+     "formula_error": 0,
+     "formula_unresolved": 0,
+     "formula_unsupported": 0
+    },
+    "referenced_by_formulas": 0,
+    "references_out": 1,
+    "title": null
+   }
+  ],
+  "formula_families": [
+   {
+    "family_id": "ff:Engine:0",
+    "sheet": "Engine",
+    "normalized": "='INPUTS'!R[0]C[1]*1.1",
+    "example_cell": "Engine!A2",
+    "example_formula": "=Inputs!B2*1.1",
+    "cell_count": 20,
+    "ranges": [
+     "A2:A21"
+    ],
+    "functions": [],
+    "complexity": 4,
+    "nesting_depth": 0,
+    "cells_scanned_per_eval": 1,
+    "target_sheets": [
+     "Inputs"
+    ]
+   },
+   {
+    "family_id": "ff:Report:1",
+    "sheet": "Report",
+    "normalized": "=SUM('ENGINE'!R[1]C[-1]:R[20]C[-1])",
+    "example_cell": "Report!B1",
+    "example_formula": "=SUM(Engine!A2:A21)",
+    "cell_count": 1,
+    "ranges": [
+     "B1:B1"
+    ],
+    "functions": [
+     "SUM"
+    ],
+    "complexity": 5,
+    "nesting_depth": 1,
+    "cells_scanned_per_eval": 20,
+    "target_sheets": [
+     "Engine"
+    ]
+   }
+  ],
+  "formula_family_total": 2,
+  "dependency_edges": [
+   {
+    "precedent_sheet": "Inputs",
+    "dependent_sheet": "Engine",
+    "reference_count": 20,
+    "formula_cells": 20,
+    "precedent_ranges": [
+     "B2:B21"
+    ],
+    "dependent_ranges": [
+     "A2:A21"
+    ],
+    "example_cell": "Engine!A2",
+    "example_formula": "=Inputs!B2*1.1",
+    "precedent_regions": [
+     "rg:Inputs!A1:B21"
+    ],
+    "dependent_regions": [
+     "rg:Engine!A2:A21"
+    ]
+   },
+   {
+    "precedent_sheet": "Engine",
+    "dependent_sheet": "Report",
+    "reference_count": 1,
+    "formula_cells": 1,
+    "precedent_ranges": [
+     "A2:A21"
+    ],
+    "dependent_ranges": [
+     "B1:B1"
+    ],
+    "example_cell": "Report!B1",
+    "example_formula": "=SUM(Engine!A2:A21)",
+    "precedent_regions": [
+     "rg:Engine!A2:A21"
+    ],
+    "dependent_regions": [
+     "rg:Report!A1:B1"
+    ]
+   }
+  ],
+  "propagation_paths": [
+   {
+    "sheets": [
+     "Inputs",
+     "Engine",
+     "Report"
+    ],
+    "explanation": "Inputs -> Engine -> Report: a change on 'Inputs' is read by formulas on 'Engine', then on 'Report' (derived from formula references, not from sheet names).",
+    "weakest_edge_references": 1
+   }
+  ],
+  "sheet_cycles": [],
+  "cell_level_cycles_verified": "none_found",
+  "missing_cache": {
+   "missing_cache_cells": 21,
+   "affected_downstream_formulas": 0,
+   "affected_by_sheet": {},
+   "rounds": 2,
+   "complete": true,
+   "explanation": "21 formula cells have no cached result, so their values are unknown. 0 other formulas read them (directly or through other formulas) and still carry an older cached value that may no longer match their inputs.",
+   "recalculation": "WorkForge does not recalculate formulas. A Python re-implementation of Excel's calculation engine would have to support every function used (this workbook relies on SUMPRODUCT, COUNTIFS, INDEX/MATCH, CHOOSE, WEEKNUM and others) and Excel's exact semantics, and would silently diverge where it does not; macros, which may write values, are never run. The reliable way to obtain values is to open a COPY of the file in Excel (or LibreOffice) yourself, let it recalculate, save it, and attach that copy. Until then the affected values are reported as unknown, never as empty or zero."
+  },
+  "risks": [
+   {
+    "risk_id": "WSR-001",
+    "kind": "confirmed_issue",
+    "severity": "high",
+    "title": "Formulas without cached results",
+    "evidence": [
+     "20 on 'Engine'",
+     "1 on 'Report'"
+    ],
+    "affected": [
+     {
+      "sheet": "Engine",
+      "range": "A2:A21"
+     },
+     {
+      "sheet": "Report",
+      "range": "A1:B1"
+     }
+    ],
+    "consequence": "Their values are unknown to any tool that does not recalculate; 0 dependent formulas may show stale cached values.",
+    "count": 21
+   },
+   {
+    "risk_id": "WSR-002",
+    "kind": "potential_risk",
+    "severity": "medium",
+    "title": "Hidden sheets that the visible workbook depends on",
+    "evidence": [
+     "'Engine' (hidden): 1 incoming, 20 outgoing references"
+    ],
+    "affected": [
+     {
+      "sheet": "Engine",
+      "range": "A2:A21"
+     }
+    ],
+    "consequence": "Users cannot see these calculations; editing or deleting them (or unhiding and sorting) changes visible results without warning.",
+    "count": 1
+   },
+   {
+    "risk_id": "WSR-003",
+    "kind": "information",
+    "severity": "informational",
+    "title": "Workbook asks Excel to recalculate on open",
+    "evidence": [
+     "calcPr fullCalcOnLoad=1"
+    ],
+    "affected": [],
+    "consequence": "Cached values may differ from what Excel shows after opening.",
+    "count": 1
+   }
+  ],
+  "builtin_names": [],
+  "features": {
+   "sheets": 3,
+   "hidden_sheets": 1,
+   "very_hidden_sheets": 0,
+   "defined_names_user": 0,
+   "defined_names_builtin": 0,
+   "excel_tables": 0,
+   "charts": 0,
+   "drawings": 0,
+   "images": 0,
+   "pivot_tables": 0,
+   "pivot_caches": 0,
+   "slicers": 0,
+   "timelines": 0,
+   "external_links": 0,
+   "comments": 0,
+   "threaded_comments": 0,
+   "vba_project": false,
+   "vba_project_bytes": 0,
+   "ole_objects": 0,
+   "activex_controls": 0,
+   "form_controls": 0,
+   "custom_xml_parts": 0,
+   "printer_settings": 0,
+   "calc_chain": false,
+   "full_calc_on_load": true,
+   "merged_ranges": 0,
+   "data_validations": 0,
+   "conditional_formats": 0,
+   "sheet_protection": 0,
+   "workbook_protection": true
+  },
+  "cell_states": {
+   "empty": 0,
+   "literal": 43,
+   "formula_cached": 0,
+   "formula_missing_cache": 21,
+   "formula_error": 0,
+   "formula_unresolved": 0,
+   "formula_unsupported": 0
+  },
+  "timings_ms": {
+   "hash": 1.5,
+   "package": 7.6,
+   "load_and_parse": 21.5,
+   "references": 1.0,
+   "families": 0.5,
+   "unknown_propagation": 0.6,
+   "regions": 2.6,
+   "sheets": 1.2,
+   "cycles": 0.7,
+   "risks": 0.3,
+   "total": 37.5
+  },
+  "limitations": [
+   "Formulas are analysed statically as text; nothing is recalculated and macros are never executed.",
+   "References through defined names, structured table references, external workbooks and the targets of INDIRECT/OFFSET are not resolved. None were found in this workbook.",
+   "Region boundaries come from layout analysis (blank rows/columns, headings, merged cells, validations); regions marked 'needs review' should be checked by a person."
+  ],
+  "engine_version": "1.0"
+ },
+ "preservation": {
+  "library": "openpyxl 3.1.5",
+  "keep_vba": false,
+  "checks": [
+   {
+    "feature": "Sheets",
+    "before": "3",
+    "after": "3",
+    "status": "preserved"
+   },
+   {
+    "feature": "Hidden sheets",
+    "before": "1",
+    "after": "1",
+    "status": "preserved"
+   },
+   {
+    "feature": "Very hidden sheets",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "User defined names",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Built-in names (print areas, filters)",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Structured Excel tables",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Charts",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Drawings",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Images",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Pivot tables",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Pivot caches",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Slicers",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Timelines",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "External links",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Comments",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Threaded comments",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "VBA project",
+    "before": "False",
+    "after": "False",
+    "status": "not_present"
+   },
+   {
+    "feature": "VBA project size (bytes)",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "OLE objects",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "ActiveX controls",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Form controls",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Custom XML parts",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Printer settings",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Calculation chain",
+    "before": "False",
+    "after": "False",
+    "status": "not_present"
+   },
+   {
+    "feature": "Recalculate on open",
+    "before": "True",
+    "after": "True",
+    "status": "preserved"
+   },
+   {
+    "feature": "Merged ranges",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Data validations",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Conditional format rules",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Sheet protection",
+    "before": "0",
+    "after": "0",
+    "status": "not_present"
+   },
+   {
+    "feature": "Workbook protection",
+    "before": "True",
+    "after": "True",
+    "status": "preserved"
+   }
+  ],
+  "dropped_parts": [],
+  "dropped_part_count": 0,
+  "formulas_compared": 21,
+  "formulas_changed": 0,
+  "values_compared": 43,
+  "values_changed": 0,
+  "empty_text_cells_dropped": 0,
+  "safe_to_save_with_library": true,
+  "summary": "A save with openpyxl kept every feature WorkForge counts, every formula and every literal value. Counts are not fidelity: chart and shape formatting, cell styles, column widths and print layout are not compared, and cached formula results are not kept (Excel recalculates them).",
+  "seconds": 0.098
+ },
+ "preservation_error": null
+}

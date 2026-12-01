@@ -16,24 +16,28 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import secrets
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, TypeAdapter, ValidationError
 
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, NotFoundError, ValidationFailed
+from app.engines.cross_validation.methods.schedule import fit_problems
 from app.engines.scheduling import apply_scenario, build_index, feasible_without, solve
 from app.engines.scheduling.precheck import build_risks, precheck
 from app.jobs.context import JobCancelled, JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import ApiModel, Job
-from app.models.scheduling import (ResilienceEntry, Scenario, ScenarioResult, ScheduleRun, ScheduleRunRequest,
-                                   ScheduleRunSummary, SchedulingProblem, SolverOptions, SolveStatus)
+from app.models.reviews import Finding
+from app.models.schedule_import import ImportProvenance
+from app.models.scheduling import (ResilienceEntry, Scenario, ScenarioChange, ScenarioResult, ScheduleRun,
+                                   ScheduleRunRequest, ScheduleRunSummary, SchedulingProblem, SolverOptions, SolveStatus)
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.db import transaction
 from app.storage.projects import ProjectService
-from app.storage.timeutil import to_db, utcnow
+from app.storage.timeutil import from_db, to_db, utcnow
 
 SCHEDULE_JOB_KIND = "scheduling.solve"
 RESILIENCE_TIME_LIMIT = 3.0
@@ -51,6 +55,8 @@ class ScheduleModel(ScheduleModelBody):
     version: int
     created_at: datetime
     updated_at: datetime
+    source: ImportProvenance | None = Field(None, description="Set when the model was imported from a workbook; "
+                                                              "kept on every update, never set by a client")
 
 
 class ScheduleModelSummary(ApiModel):
@@ -61,6 +67,22 @@ class ScheduleModelSummary(ApiModel):
     employees: int
     shifts: int
     days: int
+
+
+class ScheduleFileLink(ApiModel):
+    """A scheduling model imported from a project file, and whether the file has changed since."""
+    model_id: str
+    model_name: str
+    model_version: int
+    sheet: str
+    range: str
+    layout: str
+    imported_sha256: str
+    latest_inspection_sha256: str | None
+    latest_inspection_at: datetime | None
+    status: Literal["unchanged", "changed", "not_inspected"] = Field(
+        description="Compared with the file's latest File Intelligence inspection (impact analysis and write-back "
+                    "re-hash the file itself)")
 
 
 def new_model_id() -> str:
@@ -109,11 +131,12 @@ class ScheduleService:
             raise _model_not_found()
         return ScheduleModel.model_validate_json(row["record"])
 
-    def create_model(self, project_id: str, body: ScheduleModelBody) -> ScheduleModel:
+    def create_model(self, project_id: str, body: ScheduleModelBody,
+                     source: ImportProvenance | None = None) -> ScheduleModel:
         self._projects.get(project_id)
         now = utcnow()
         model = ScheduleModel(**body.model_dump(), id=new_model_id(), project_id=project_id, version=1,
-                              created_at=now, updated_at=now)
+                              created_at=now, updated_at=now, source=source)
         with self._dbs.connect(project_id) as conn:
             with transaction(conn):
                 conn.execute("INSERT INTO schedule_models (id, name, version, created_at, updated_at, record)"
@@ -131,7 +154,7 @@ class ScheduleService:
                                 details={"current_version": current.version})
         now = utcnow()
         model = ScheduleModel(**body.model_dump(), id=model_id, project_id=project_id, version=current.version + 1,
-                              created_at=current.created_at, updated_at=now)
+                              created_at=current.created_at, updated_at=now, source=current.source)
         with self._dbs.connect(project_id) as conn:
             with transaction(conn):
                 cur = conn.execute("UPDATE schedule_models SET name = ?, version = ?, updated_at = ?, record = ?"
@@ -144,12 +167,79 @@ class ScheduleService:
                                  details={"version": model.version})
         return model
 
+    def add_review_scenario(self, project_id: str, finding: Finding,
+                            expected_version: int | None = None) -> ScheduleModel:
+        """Append a reviewer's ``schedule_scenario`` proposal to its model as a saved scenario.
+
+        An explicit user action (the Review Center button), never automatic. The proposal is validated
+        exactly as the verification method validates it; the model must still have the fingerprint the
+        proposal names. The baseline problem is not changed; the user solves the scenario in the Lab.
+        """
+        if finding.suggested_method != "schedule_scenario":
+            raise ValidationFailed("The finding does not propose a scheduling scenario",
+                                   code="not_a_schedule_proposal")
+        params = finding.suggested_parameters or {}
+        model_id = params.get("model_id")
+        if not isinstance(model_id, str):
+            raise ValidationFailed("The proposal names no model_id", code="not_a_schedule_proposal")
+        model = self.get_model(project_id, model_id)
+        fp = params.get("problem_fingerprint")
+        if isinstance(fp, str) and fp and fp.lower() != fingerprint(model.problem):
+            raise ConflictError("The model changed after the review package was exported",
+                                code="schedule_model_changed", details={"model_id": model_id})
+        try:
+            changes = TypeAdapter(list[ScenarioChange]).validate_python(params.get("changes"))
+        except ValidationError as exc:
+            raise ValidationFailed("The proposed changes are not valid scenario changes",
+                                   code="invalid_proposal",
+                                   details={"errors": [e["msg"] for e in exc.errors()[:20]]}) from None
+        unfit = fit_problems(model.problem, changes)
+        if not changes or unfit:
+            raise ValidationFailed("The proposed changes do not fit the model", code="invalid_proposal",
+                                   details={"problems": unfit[:20] or ["no changes"]})
+        scenario_id = ("rev_" + re.sub(r"[^A-Za-z0-9_.\-]", "_", finding.finding_id))[:64]
+        if any(sc.id == scenario_id for sc in model.scenarios):
+            raise ConflictError("This proposal was already added to the model", code="scenario_exists",
+                                details={"scenario_id": scenario_id})
+        if len(model.scenarios) >= 20:
+            raise ConflictError("The model already has 20 scenarios", code="too_many_scenarios")
+        name = f"Review {finding.round} {finding.reviewer_provider or 'reviewer'}: {finding.finding_id}"[:200]
+        scenario = Scenario(id=scenario_id, name=name, changes=changes)
+        body = ScheduleModelBody(name=model.name, problem=model.problem, scenarios=[*model.scenarios, scenario])
+        updated = self.update_model(project_id, model_id, body,
+                                    expected_version if expected_version is not None else model.version)
+        self._audit.record_audit(project_id, "user", "schedule_model.scenario_from_review", target=model_id,
+                                 details={"scenario_id": scenario_id, "finding_key": finding.id,
+                                          "finding_id": finding.finding_id, "import_id": finding.import_id,
+                                          "version": updated.version})
+        return updated
+
     def delete_model(self, project_id: str, model_id: str) -> None:
         self.get_model(project_id, model_id)
         with self._dbs.connect(project_id) as conn:
             with transaction(conn):
                 conn.execute("DELETE FROM schedule_models WHERE id = ?", (model_id,))
         self._audit.record_audit(project_id, "user", "schedule_model.deleted", target=model_id)
+
+    def file_links(self, project_id: str, file_id: str) -> list[ScheduleFileLink]:
+        self._projects.get(project_id)
+        with self._dbs.connect(project_id) as conn:
+            ins = conn.execute("SELECT sha256, created_at FROM file_inspections WHERE file_id = ? ORDER BY seq DESC"
+                               " LIMIT 1", (file_id,)).fetchone()
+            rows = conn.execute("SELECT record FROM schedule_models ORDER BY created_at, id").fetchall()
+        out: list[ScheduleFileLink] = []
+        for r in rows:
+            m = ScheduleModel.model_validate_json(r["record"])
+            src = m.source
+            if src is None or src.file_id != file_id:
+                continue
+            sha = ins["sha256"] if ins is not None else None
+            out.append(ScheduleFileLink(
+                model_id=m.id, model_name=m.name, model_version=m.version, sheet=src.sheet, range=src.range,
+                layout=src.layout, imported_sha256=src.sha256, latest_inspection_sha256=sha,
+                latest_inspection_at=from_db(ins["created_at"]) if ins is not None else None,
+                status="not_inspected" if sha is None else "unchanged" if sha == src.sha256 else "changed"))
+        return out
 
     # ------------------------------------------------------------- runs
     def list_runs(self, project_id: str, limit: int = 100) -> list[ScheduleRunSummary]:

@@ -174,6 +174,26 @@ export interface RiskItem {
   affected: string[];
 }
 
+export type OptimisationQuality = "proven_optimal" | "optimised" | "partially_optimised" | "not_optimised";
+
+export interface OptimisationPhase {
+  name: "construction" | "feasibility_search" | "local_search" | "cp_sat_polish";
+  seconds: number;
+  objective?: number | null;
+  outcome: string;
+}
+
+export interface OptimisationReport {
+  quality: OptimisationQuality;
+  objective: number | null;
+  lower_bound: number | null;
+  gap_percent: number | null;
+  construction_objective?: number | null;
+  phases: OptimisationPhase[];
+  deterministic: boolean;
+  explanation: string;
+}
+
 export interface ScheduleResult {
   status: SolveStatus;
   status_explanation: string;
@@ -189,6 +209,7 @@ export interface ScheduleResult {
   hard_violations: HardViolation[];
   risks: RiskItem[];
   notes: string[];
+  optimisation?: OptimisationReport | null;
 }
 
 export interface ResilienceEntry {
@@ -255,6 +276,8 @@ export interface ScheduleModel extends ScheduleModelBody {
   version: number;
   created_at: string;
   updated_at: string;
+  /** Set when imported from a workbook; read-only. */
+  source?: import('./scheduleImportTypes').ImportProvenance | null;
 }
 
 export interface ScheduleModelSummary {

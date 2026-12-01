@@ -166,7 +166,7 @@ def test_findings_deterministic_and_json_safe() -> None:
 
 def test_sample_files_analyse_and_serialise() -> None:
     for path in sorted(SAMPLE_DIR.iterdir()):
-        if path.suffix == ".py":
+        if not path.is_file() or path.suffix == ".py":
             continue
         from app.engines.datasets import list_tables
         for tid in list_tables(path):

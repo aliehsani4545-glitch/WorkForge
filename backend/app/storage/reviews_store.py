@@ -55,6 +55,7 @@ from typing import Any, Literal
 
 from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.engines.cross_validation.catalogue import CATALOGUE
+from app.engines.review_protocol.scheduling_findings import ScheduleEvidence
 from app.engines.datasets import load_table
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.file_intelligence.jsonsafe import to_json_safe
@@ -151,6 +152,38 @@ class ExportPlan:
     excluded: list[str]
     privacy_notice: str
     estimated_size_bytes: int
+    schedules: list[ScheduleEvidence] = field(default_factory=list)
+
+
+def _source_grid_labels(conn: sqlite3.Connection, model: Any) -> list[str]:
+    """Labels of every person line of the grid an imported model came from, including lines the user excluded.
+
+    Those lines are not employees of the model, but their labels are usually names too, and File
+    Intelligence metadata (e.g. table column names) can carry them; they are scrubbed like employee names.
+    """
+    src = model.source
+    if src is None:
+        return []
+    names = {e.name.strip() for e in model.problem.employees}
+    for row in conn.execute("SELECT record FROM schedule_imports WHERE file_id = ? AND sha256 = ? ORDER BY seq DESC",
+                            (src.file_id, src.sha256)).fetchall():
+        proposal = json.loads(row["record"]).get("proposal") or {}
+        for cand in proposal.get("candidates", []):
+            if cand.get("sheet") == src.sheet and cand.get("range") == src.range:
+                labels = {str(p.get("label") or "").strip() for p in cand.get("people", [])}
+                return sorted(lb for lb in labels if lb and lb not in names)
+    return []
+
+
+def reference_index(package: dict[str, Any], schedules: list[ScheduleEvidence]) -> dict[str, Any]:
+    """Identifiers in a review package that a reviewer may cite back (checked on response import).
+
+    Scheduling models come from the export plan, not the package's ``scheduling`` section, so a findings-only
+    package (which omits that section) still records them.
+    """
+    models = {ev.model_id: {"fingerprint": ev.fingerprint, "employees": sorted(e.id for e in ev.problem.employees),
+                            "shifts": sorted(sh.id for sh in ev.problem.shifts)} for ev in schedules}
+    return {"finding_ids": sorted(f["finding_id"] for f in package.get("findings", [])), "schedule_models": models}
 
 
 def _line(text: str) -> str:
@@ -162,7 +195,8 @@ def _names(items: list[str]) -> str:
     return shown + (f" and {len(items) - _LIST_NAMES} more" if len(items) > _LIST_NAMES else "")
 
 
-def describe_export(request: ReviewExportRequest, sources: list[SourceSnapshot]) -> tuple[list[str], list[str], str]:
+def describe_export(request: ReviewExportRequest, sources: list[SourceSnapshot],
+                    schedules: list[ScheduleEvidence] | None = None) -> tuple[list[str], list[str], str]:
     """``(included, excluded, privacy_notice)`` for an export. Shared by preview and export job.
 
     Pure: depends only on the validated request and the planned snapshots.
@@ -245,6 +279,19 @@ def describe_export(request: ReviewExportRequest, sources: list[SourceSnapshot])
     else:
         exc.append("Data extracts (row-level data)")
 
+    for ev in schedules or []:
+        parts = []
+        if ev.run is not None:
+            parts.append(f"findings of run {ev.run_id}")
+        if ev.impact is not None:
+            parts.append(f"risks of impact analysis {ev.impact.impact_id}")
+        inc.append(f"Scheduling model '{ev.model_name}' ({len(ev.problem.employees)} employees identified by id, "
+                   f"names withheld): " + ("; ".join(parts) if parts else "model only")
+                   + ("" if mode == ExportMode.findings_only else "; the model's shifts, demand and rules"))
+        if ev.run is None:
+            exc.append(f"Scheduling model '{ev.model_name}': no run of its current version")
+    if schedules:
+        exc.append("Employee names of scheduling models (replaced by employee ids everywhere in the package)")
     if request.questions:
         inc.append(f"{len(request.questions)} question(s) for the reviewer")
     inc.append(f"Verification method catalogue ({len(CATALOGUE)} methods), reviewer instructions and the "
@@ -353,6 +400,35 @@ class ReviewService:
             snap.extract_tables = list(tables)
         return snap
 
+    @staticmethod
+    def _schedule_evidence(conn: sqlite3.Connection, model_id: str) -> ScheduleEvidence:
+        """The model's current version, its latest run solved from exactly that problem, and its latest impact
+        analysis of that version (database state only)."""
+        from app.models.schedule_impact import ScheduleImpactRecord
+        from app.models.scheduling import ScheduleRun
+        from app.storage.schedule_store import ScheduleModel, fingerprint
+        row = conn.execute("SELECT record FROM schedule_models WHERE id = ?", (model_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("Schedule model not found", code="schedule_model_not_found",
+                                details={"model_id": model_id})
+        model = ScheduleModel.model_validate_json(row["record"])
+        fp = fingerprint(model.problem)
+        ev = ScheduleEvidence(model_id=model.id, model_name=model.name, fingerprint=fp, problem=model.problem,
+                              source=model.source)
+        run_row = conn.execute("SELECT record FROM schedule_runs WHERE problem_fingerprint = ? ORDER BY seq DESC"
+                               " LIMIT 1", (fp,)).fetchone()
+        if run_row is not None:
+            run = ScheduleRun.model_validate_json(run_row["record"])
+            ev.run_id, ev.run_created_at, ev.run = run.id, run.created_at, run.baseline
+        ev.other_labels = _source_grid_labels(conn, model)
+        for r in conn.execute("SELECT record FROM schedule_impacts WHERE model_id = ? ORDER BY seq DESC LIMIT 20",
+                              (model_id,)).fetchall():
+            rec = ScheduleImpactRecord.model_validate_json(r["record"])
+            if rec.problem_fingerprint == fp:
+                ev.impact = rec
+                break
+        return ev
+
     def _plan(self, project_id: str, request: ReviewExportRequest, *, require_confirmation: bool) -> ExportPlan:
         project = self._projects.get(project_id)
         validate_request(request, require_confirmation=require_confirmation)
@@ -368,6 +444,7 @@ class ReviewService:
                 rules = {r.id: r for r in (Rule.model_validate_json(x["record"])
                                            for x in conn.execute("SELECT record FROM rules").fetchall())}
             sources = [self._snapshot(conn, fid, request, run, rules) for fid in file_ids]
+            schedules = [self._schedule_evidence(conn, mid) for mid in dict.fromkeys(request.schedule_model_ids)]
         if request.mode == ExportMode.anonymized and request.max_rows_per_table > 0:
             columns = {c.name for s in sources for t in s.extract_tables if t.row_count > 0 for c in t.columns}
             if columns and not columns & set(request.anonymize_columns):
@@ -375,8 +452,9 @@ class ReviewService:
                                        "exported tables", code="anonymization_not_applied",
                                        details={"anonymize_columns": request.anonymize_columns,
                                                 "available_columns": sorted(columns)[:200]})
-        included, excluded, notice = describe_export(request, sources)
+        included, excluded, notice = describe_export(request, sources, schedules)
         return ExportPlan(project_id=project_id, project_name=project.name, request=request, sources=sources,
+                          schedules=schedules,
                           rule_run_id=run.run_id if run is not None and any(s.rule_results for s in sources)
                           else None,
                           included=included, excluded=excluded, privacy_notice=notice,
@@ -460,7 +538,7 @@ class ReviewService:
                 data_extracts=extracts, questions=list(request.questions), methods=list(CATALOGUE),
                 included=list(plan.included), excluded=list(plan.excluded),
                 include_sheets=list(request.include_sheets), include_tables=list(request.include_tables),
-                anonymize_columns=list(request.anonymize_columns))
+                anonymize_columns=list(request.anonymize_columns), schedules=list(plan.schedules))
             package = build_review_package(pctx)
             ctx.check_cancelled()
             markdown = render_package_markdown(package)
@@ -482,7 +560,7 @@ class ReviewService:
                 source_hashes={s.file_id: s.sha256 for s in plan.sources},
                 included=plan.included, excluded=plan.excluded)
             try:
-                self._insert(record)
+                self._insert(record, reference_index(package, list(plan.schedules)))
             except BaseException:
                 (exports_dir / file_name).unlink(missing_ok=True)
                 raise
@@ -512,7 +590,7 @@ class ReviewService:
             tmp.unlink(missing_ok=True)
             raise
 
-    def _insert(self, record: ReviewExportRecord) -> None:
+    def _insert(self, record: ReviewExportRecord, references: dict[str, Any] | None = None) -> None:
         with self._dbs.connect(record.project_id) as conn:
             with transaction(conn):
                 conn.execute(
@@ -522,6 +600,9 @@ class ReviewService:
                      record.sha256, record.size_bytes, json.dumps(record.source_file_ids),
                      json.dumps(record.source_hashes, sort_keys=True), json.dumps(record.included),
                      json.dumps(record.excluded)))
+                if references is not None:
+                    conn.execute("UPDATE review_exports SET reference_index = ? WHERE id = ?",
+                                 (json.dumps(references, sort_keys=True), record.review_id))
 
     # ------------------------------------------------------------- queries
     @staticmethod

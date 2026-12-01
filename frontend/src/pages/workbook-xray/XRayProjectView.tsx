@@ -11,9 +11,17 @@ import { useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 
 import { AnalysisOptions } from './AnalysisOptions';
 import { CompareWorkbooks } from './CompareWorkbooks';
+import { StructureView } from './StructureView';
 import { WorkbookFileList } from './WorkbookFileList';
 import { XRayViewer } from './XRayViewer';
 import { DEFAULT_OPTIONS_DRAFT, analyzeDisabledReason, isAnalyzable, parseXRayOptions, sortFilesForXRay, type XRayOptionsDraft } from './xrayModel';
+
+const STRUCTURE_TITLES: JobTitles = {
+  lost: 'Lost track of the structure analysis job',
+  failed: 'Structure analysis failed',
+  startFailed: 'Could not start the structure analysis',
+  cancelFailed: 'Cancel request failed',
+};
 
 const ANALYZE_TITLES: JobTitles = {
   lost: 'Lost track of the analysis job',
@@ -60,6 +68,12 @@ export function XRayProjectView({ project }: { project: Project }) {
     [project.id],
   );
   const jobs = useKeyedJobs(startJob, onFinished, ANALYZE_TITLES);
+  const [structureNonce, setStructureNonce] = useState<Record<string, number>>({});
+  const startStructure = useCallback((fileId: string) => endpoints.analyzeStructure(project.id, fileId), [project.id]);
+  const onStructureFinished = useCallback((fileId: string) => {
+    setStructureNonce((n) => ({ ...n, [fileId]: (n[fileId] ?? 0) + 1 }));
+  }, []);
+  const structureJobs = useKeyedJobs(startStructure, onStructureFinished, STRUCTURE_TITLES);
 
   const sorted = useMemo(() => (files.data ? sortFilesForXRay(files.data) : []), [files.data]);
   const selected = files.data?.find((f) => f.id === selectedId) ?? null;
@@ -138,6 +152,22 @@ export function XRayProjectView({ project }: { project: Project }) {
             <EmptyState compact icon={MousePointerClick} title="No workbook selected" description="Select a workbook to view its latest X-Ray analysis." />
           </Panel>
         )
+      )}
+
+      {selected && isAnalyzable(selected) && (
+        <>
+          {structureJobs.get(selected.id)?.error && (
+            <p role="alert" className="text-xs text-danger">{structureJobs.get(selected.id)?.error?.title}: {structureJobs.get(selected.id)?.error?.message}</p>
+          )}
+          <StructureView
+            key={`${selected.id}:s${structureNonce[selected.id] ?? 0}`}
+            projectId={project.id}
+            file={selected}
+            analyzing={structureJobs.isActive(selected.id)}
+            analyzeDisabled={!ready || structureJobs.isActive(selected.id)}
+            onAnalyze={() => void structureJobs.start(selected.id)}
+          />
+        </>
       )}
 
       {files.data && <CompareWorkbooks key={files.data.map((f) => f.id).join(',')} projectId={project.id} files={sorted} />}

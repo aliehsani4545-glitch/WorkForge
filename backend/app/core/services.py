@@ -25,8 +25,12 @@ from app.storage.quality_store import QualityService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.reviews_store import ReviewService
 from app.storage.rules_store import RuleService
+from app.storage.schedule_export_store import ScheduleExportService
+from app.storage.schedule_impact_store import ScheduleImpactService
+from app.storage.schedule_import_store import ScheduleImportService
 from app.storage.schedule_store import ScheduleService
 from app.storage.settings_store import SettingsService
+from app.storage.structure_store import StructureService
 from app.storage.xray_store import XRayService
 
 JOB_SHUTDOWN_TIMEOUT_SECONDS = 3.0
@@ -45,11 +49,15 @@ class Services:
     jobs: JobManager
     project_files: ProjectFileService
     xray: XRayService
+    structure: StructureService
     quality: QualityService
     rules: RuleService
     reviews: ReviewService
     review_loop: ReviewLoopService
     scheduling: ScheduleService
+    schedule_import: ScheduleImportService
+    schedule_export: ScheduleExportService
+    schedule_impact: ScheduleImpactService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -64,20 +72,26 @@ def build_services(settings: Settings) -> Services:
     projects = ProjectService(catalog, project_dbs, audit)
     grants = GrantService(catalog, app_settings)
     jobs = JobManager()
+    xray = XRayService(project_dbs, projects, grants, audit, jobs)
     reviews = ReviewService(layout, project_dbs, projects, grants, audit, jobs, app_version=settings.version)
+    scheduling = ScheduleService(project_dbs, projects, audit, jobs)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
         backups=BackupService(layout, projects, audit, app_version=settings.version),
         jobs=jobs,
         project_files=ProjectFileService(project_dbs, projects, grants, audit, app_settings, jobs),
-        xray=XRayService(project_dbs, projects, grants, audit, jobs),
+        xray=xray,
+        structure=StructureService(project_dbs, projects, grants, audit, jobs, xray),
         quality=QualityService(project_dbs, projects, grants, audit, jobs),
         rules=RuleService(project_dbs, projects, grants, audit, jobs),
         reviews=reviews,
         review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
                                       app_version=settings.version),
-        scheduling=ScheduleService(project_dbs, projects, audit, jobs),
+        scheduling=scheduling,
+        schedule_import=ScheduleImportService(project_dbs, grants, audit, jobs, xray, scheduling),
+        schedule_export=ScheduleExportService(layout, project_dbs, grants, audit, jobs, xray, scheduling),
+        schedule_impact=ScheduleImpactService(project_dbs, grants, audit, jobs, xray, scheduling),
     )
 
 

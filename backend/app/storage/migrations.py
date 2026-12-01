@@ -243,4 +243,61 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         *_append_only("schedule_runs"),
     ),
+    # v7: deep workbook structure records (regions, classifications, dependency map, risks),
+    # removed with their project file like X-Ray records.
+    (
+        """CREATE TABLE workbook_structures (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_workbook_structures_file ON workbook_structures(file_id, seq)",
+    ),
+    # v8: schedule imports (proposal from a workbook, plus every confirmed apply and its provenance),
+    # removed with their project file. The scheduling models they created are kept.
+    (
+        """CREATE TABLE schedule_imports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_schedule_imports_file ON schedule_imports(file_id, seq)",
+    ),
+    # v9: schedule exports (Excel files in the project's export folder; blocked write-backs keep their
+    # measured losses). Runs are append-only, so exports reference them without a foreign key.
+    (
+        """CREATE TABLE schedule_exports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            run_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('written', 'blocked')),
+            file_name TEXT,
+            sha256 TEXT,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_schedule_exports_run ON schedule_exports(run_id, seq)",
+    ),
+    # v10: change-impact analyses of a scheduling model, removed with the model.
+    (
+        """CREATE TABLE schedule_impacts (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            model_id TEXT NOT NULL REFERENCES schedule_models(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_schedule_impacts_model ON schedule_impacts(model_id, seq)",
+    ),
+    # v11: identifiers a review package contains (finding ids, scheduling models with their employee and shift
+    # ids and fingerprints), so a reviewer's references can be checked on import. '{}' = not recorded.
+    (
+        "ALTER TABLE review_exports ADD COLUMN reference_index TEXT NOT NULL DEFAULT '{}'",
+    ),
 ]

@@ -11,6 +11,7 @@ import { AssignMethodForm } from './AssignMethodForm';
 import { DecisionsPanel } from './DecisionsPanel';
 import { useReviewCenter } from './ReviewCenterProjectView';
 import { locationText, prettyJson } from './reviewModel';
+import { isScheduleProposal, ScheduleProposal } from './ScheduleProposal';
 import { JobProgress, JsonBlock, SectionHeading, StatusBadge, StringList, TextBlock } from './shared';
 
 function evidenceText(e: unknown): string {
@@ -178,6 +179,11 @@ export function FindingDetail({ findingKey, methods, onClose }: { findingKey: st
               <p className="text-xs text-fg-subtle">Method catalogue unavailable.</p>
             )}
           </div>
+          {isScheduleProposal(finding) && (
+            <div className="border-t border-line pt-3">
+              <ScheduleProposal projectId={ctx.project.id} finding={finding} />
+            </div>
+          )}
           <div className="border-t border-line pt-3">
             <DecisionsPanel projectId={ctx.project.id} findingKey={findingKey} decisions={decisions} onDecided={ctx.bump} />
           </div>

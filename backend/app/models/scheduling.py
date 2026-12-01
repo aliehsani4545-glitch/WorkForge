@@ -326,6 +326,35 @@ class RiskItem(ApiModel):
     affected: list[str] = Field(default_factory=list)
 
 
+class OptimisationQuality(StrEnum):
+    """How far the fairness objective was optimised, stated from measurements only."""
+    proven_optimal = "proven_optimal"            # CP-SAT proved no schedule scores better
+    optimised = "optimised"                      # improvement ran its full budget; gap to bound reported
+    partially_optimised = "partially_optimised"  # improvement stopped early (time or user)
+    not_optimised = "not_optimised"              # a hard-rule-valid schedule only
+
+
+class OptimisationPhase(ApiModel):
+    name: Literal["construction", "feasibility_search", "local_search", "cp_sat_polish"]
+    seconds: float
+    objective: float | None = Field(None, description="Objective after the phase (recomputed from the schedule)")
+    outcome: str
+
+
+class OptimisationReport(ApiModel):
+    quality: OptimisationQuality
+    objective: float | None = Field(description="Soft objective of the returned schedule, recomputed independently "
+                                                "of the solver (penalty units: 10 = one weighted hour, one shift or one preference "
+                                                "at weight 1)")
+    lower_bound: float | None = Field(description="Proven lower bound from CP-SAT for the same objective, if any")
+    gap_percent: float | None = Field(description="(objective - lower_bound) / objective x 100; the true optimum "
+                                                  "lies between the two")
+    construction_objective: float | None = None
+    phases: list[OptimisationPhase]
+    deterministic: bool = Field(description="True if the same input and seed give the same schedule")
+    explanation: str
+
+
 class ScheduleResult(ApiModel):
     status: SolveStatus
     status_explanation: str
@@ -342,6 +371,7 @@ class ScheduleResult(ApiModel):
         description="Independent re-check of the returned assignments; must be empty for solver output")
     risks: list[RiskItem]
     notes: list[str]
+    optimisation: OptimisationReport | None = None
 
 
 class ResilienceEntry(ApiModel):

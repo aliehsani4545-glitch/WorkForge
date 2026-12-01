@@ -71,6 +71,10 @@ class ReviewExportRequest(ApiModel):
     max_rows_per_table: int = Field(default=200, ge=0, le=100_000)
     anonymize_columns: list[str] = Field(default_factory=list)
     questions: list[str] = Field(default_factory=list, max_length=100)
+    schedule_model_ids: list[str] = Field(
+        default_factory=list, max_length=50,
+        description="Scheduling models to include: findings of the latest run and change-impact analysis of each "
+                    "model's current version, and the model itself without employee names")
     user_confirmed_contents: bool = Field(
         description="Must be true: the user has reviewed the stated export contents")
 

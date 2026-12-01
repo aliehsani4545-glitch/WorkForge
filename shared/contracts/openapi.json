@@ -359,6 +359,39 @@
         "title": "AppSettingsUpdate",
         "type": "object"
       },
+      "AppliedImport": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ImportProvenance"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ScheduleImportReport"
+          }
+        },
+        "required": [
+          "model_id",
+          "applied_at",
+          "candidate_id",
+          "report",
+          "provenance"
+        ],
+        "title": "AppliedImport",
+        "type": "object"
+      },
       "Arithmetic-Input": {
         "additionalProperties": false,
         "properties": {
@@ -717,6 +750,152 @@
         "title": "BrokenReference",
         "type": "object"
       },
+      "BuiltInName": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "e.g. 'Print_Area', 'Print_Titles', '_FilterDatabase'",
+            "title": "Name",
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sheet",
+          "value"
+        ],
+        "title": "BuiltInName",
+        "type": "object"
+      },
+      "CapacityImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "available_person_days_after": {
+            "title": "Available Person Days After",
+            "type": "integer"
+          },
+          "available_person_days_before": {
+            "title": "Available Person Days Before",
+            "type": "integer"
+          },
+          "basis": {
+            "default": "model",
+            "enum": [
+              "model",
+              "derived_from_demand",
+              "solved_run",
+              "workbook"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "capacity_after": {
+            "title": "Capacity After",
+            "type": "integer"
+          },
+          "capacity_before": {
+            "description": "Most shifts the staff can work (availability, shift and consecutive-day limits); an upper bound, not a schedule",
+            "title": "Capacity Before",
+            "type": "integer"
+          },
+          "daily_capacity_conflicts_after": {
+            "title": "Daily Capacity Conflicts After",
+            "type": "integer"
+          },
+          "daily_capacity_conflicts_before": {
+            "title": "Daily Capacity Conflicts Before",
+            "type": "integer"
+          },
+          "impossible_cells_after": {
+            "title": "Impossible Cells After",
+            "type": "integer"
+          },
+          "impossible_cells_before": {
+            "title": "Impossible Cells Before",
+            "type": "integer"
+          },
+          "required_shifts_after": {
+            "title": "Required Shifts After",
+            "type": "integer"
+          },
+          "required_shifts_before": {
+            "title": "Required Shifts Before",
+            "type": "integer"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftCapacity"
+            },
+            "title": "Shifts",
+            "type": "array"
+          },
+          "tight_cells_after": {
+            "title": "Tight Cells After",
+            "type": "integer"
+          },
+          "tight_cells_before": {
+            "title": "Tight Cells Before",
+            "type": "integer"
+          },
+          "utilisation_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation After"
+          },
+          "utilisation_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "required / capacity",
+            "title": "Utilisation Before"
+          }
+        },
+        "required": [
+          "required_shifts_before",
+          "required_shifts_after",
+          "capacity_before",
+          "capacity_after",
+          "available_person_days_before",
+          "available_person_days_after",
+          "utilisation_before",
+          "utilisation_after",
+          "tight_cells_before",
+          "tight_cells_after",
+          "impossible_cells_before",
+          "impossible_cells_after",
+          "daily_capacity_conflicts_before",
+          "daily_capacity_conflicts_after",
+          "shifts"
+        ],
+        "title": "CapacityImpact",
+        "type": "object"
+      },
       "CategoryCount": {
         "additionalProperties": false,
         "properties": {
@@ -762,6 +941,154 @@
           "variants"
         ],
         "title": "CategoryVariantGroup",
+        "type": "object"
+      },
+      "CellRoleCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "default": 0,
+            "description": "Literal cells read by at least one formula",
+            "title": "Input",
+            "type": "integer"
+          },
+          "intermediate": {
+            "default": 0,
+            "description": "Formula cells read by other formulas",
+            "title": "Intermediate",
+            "type": "integer"
+          },
+          "output": {
+            "default": 0,
+            "description": "Formula cells no formula reads",
+            "title": "Output",
+            "type": "integer"
+          },
+          "unreferenced_literal": {
+            "default": 0,
+            "title": "Unreferenced Literal",
+            "type": "integer"
+          }
+        },
+        "title": "CellRoleCounts",
+        "type": "object"
+      },
+      "CellStateCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "empty": {
+            "default": 0,
+            "title": "Empty",
+            "type": "integer"
+          },
+          "formula_cached": {
+            "default": 0,
+            "title": "Formula Cached",
+            "type": "integer"
+          },
+          "formula_error": {
+            "default": 0,
+            "title": "Formula Error",
+            "type": "integer"
+          },
+          "formula_missing_cache": {
+            "default": 0,
+            "title": "Formula Missing Cache",
+            "type": "integer"
+          },
+          "formula_unresolved": {
+            "default": 0,
+            "title": "Formula Unresolved",
+            "type": "integer"
+          },
+          "formula_unsupported": {
+            "default": 0,
+            "title": "Formula Unsupported",
+            "type": "integer"
+          },
+          "literal": {
+            "default": 0,
+            "title": "Literal",
+            "type": "integer"
+          }
+        },
+        "title": "CellStateCounts",
+        "type": "object"
+      },
+      "Classification": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "confidence",
+          "evidence"
+        ],
+        "title": "Classification",
+        "type": "object"
+      },
+      "ColumnInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column letter",
+            "title": "Column",
+            "type": "string"
+          },
+          "dominant_type": {
+            "description": "text / number / date / bool / formula / mixed / empty",
+            "title": "Dominant Type",
+            "type": "string"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "type_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Type Counts",
+            "type": "object"
+          },
+          "unknown_count": {
+            "default": 0,
+            "description": "Formula cells without a cached value (unknown, not empty)",
+            "title": "Unknown Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "header",
+          "dominant_type",
+          "type_counts"
+        ],
+        "title": "ColumnInfo",
         "type": "object"
       },
       "ColumnOutliers": {
@@ -1374,6 +1701,50 @@
         "title": "Comparison",
         "type": "object"
       },
+      "CompositionImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_qualifications": {
+            "description": "Qualifications whose holder count or status changes",
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Qualifications",
+            "type": "array"
+          },
+          "employees_after": {
+            "title": "Employees After",
+            "type": "integer"
+          },
+          "employees_before": {
+            "title": "Employees Before",
+            "type": "integer"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationCoverage"
+            },
+            "title": "Qualifications",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamCount"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "employees_before",
+          "employees_after",
+          "teams",
+          "qualifications",
+          "changed_qualifications"
+        ],
+        "title": "CompositionImpact",
+        "type": "object"
+      },
       "Conflict": {
         "additionalProperties": false,
         "description": "A reason the hard rules cannot all be met (pre-check or solver core).",
@@ -1971,6 +2342,78 @@
         "title": "DependencyCycle",
         "type": "object"
       },
+      "DependencyEdge": {
+        "additionalProperties": false,
+        "description": "Values flow from ``precedent_sheet`` into formulas on ``dependent_sheet``.",
+        "properties": {
+          "dependent_ranges": {
+            "description": "Bounding ranges of the reading formulas (at most 5)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependent Ranges",
+            "type": "array"
+          },
+          "dependent_regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependent Regions",
+            "type": "array"
+          },
+          "dependent_sheet": {
+            "title": "Dependent Sheet",
+            "type": "string"
+          },
+          "example_cell": {
+            "title": "Example Cell",
+            "type": "string"
+          },
+          "example_formula": {
+            "title": "Example Formula",
+            "type": "string"
+          },
+          "formula_cells": {
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "precedent_ranges": {
+            "description": "Bounding ranges read on the precedent sheet (at most 5)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Precedent Ranges",
+            "type": "array"
+          },
+          "precedent_regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Precedent Regions",
+            "type": "array"
+          },
+          "precedent_sheet": {
+            "title": "Precedent Sheet",
+            "type": "string"
+          },
+          "reference_count": {
+            "title": "Reference Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "precedent_sheet",
+          "dependent_sheet",
+          "reference_count",
+          "formula_cells",
+          "precedent_ranges",
+          "dependent_ranges",
+          "example_cell",
+          "example_formula"
+        ],
+        "title": "DependencyEdge",
+        "type": "object"
+      },
       "DependencyGraphSummary": {
         "additionalProperties": false,
         "properties": {
@@ -2540,6 +2983,32 @@
         "title": "Evaluation",
         "type": "object"
       },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Machine-readable evidence kind, e.g. 'formula_share', 'merged_cells'",
+            "title": "Kind",
+            "type": "string"
+          },
+          "weight": {
+            "description": "Contribution to the score; name-based evidence is kept small",
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "detail",
+          "weight"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
       "EvidenceItem": {
         "additionalProperties": false,
         "properties": {
@@ -2595,6 +3064,175 @@
         ],
         "title": "ExportMode",
         "type": "string"
+      },
+      "ExportValidation": {
+        "additionalProperties": false,
+        "properties": {
+          "cells_checked": {
+            "title": "Cells Checked",
+            "type": "integer"
+          },
+          "independent_cells_checked": {
+            "default": 0,
+            "description": "Cells decoded by the schedule importer reading the written file on its own (independent of the export's coordinates)",
+            "title": "Independent Cells Checked",
+            "type": "integer"
+          },
+          "independent_examples": {
+            "description": "At most 10",
+            "items": {
+              "type": "string"
+            },
+            "title": "Independent Examples",
+            "type": "array"
+          },
+          "independent_mismatches": {
+            "default": 0,
+            "title": "Independent Mismatches",
+            "type": "integer"
+          },
+          "mismatch_examples": {
+            "description": "At most 10, positions only",
+            "items": {
+              "type": "string"
+            },
+            "title": "Mismatch Examples",
+            "type": "array"
+          },
+          "mismatches": {
+            "title": "Mismatches",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reopened": {
+            "title": "Reopened",
+            "type": "boolean"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reopened",
+          "sheets",
+          "cells_checked",
+          "mismatches",
+          "mismatch_examples",
+          "ok"
+        ],
+        "title": "ExportValidation",
+        "type": "object"
+      },
+      "FairnessImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "model",
+                "derived_from_demand",
+                "solved_run",
+                "workbook"
+              ],
+              "type": "string"
+            },
+            "title": "Basis",
+            "type": "array"
+          },
+          "demand_workload_after": {
+            "title": "Demand Workload After",
+            "type": "number"
+          },
+          "demand_workload_before": {
+            "description": "Weighted hours of minimum demand over the horizon",
+            "title": "Demand Workload Before",
+            "type": "number"
+          },
+          "largest_shift_in_target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Largest |target change| of a person present before and after",
+            "title": "Largest Shift In Target"
+          },
+          "persons": {
+            "items": {
+              "$ref": "#/components/schemas/PersonFairness"
+            },
+            "title": "Persons",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "run_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Note"
+          },
+          "target_per_fte_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Per Fte After"
+          },
+          "target_per_fte_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Demand target of a full-time person available every day",
+            "title": "Target Per Fte Before"
+          }
+        },
+        "required": [
+          "basis",
+          "demand_workload_before",
+          "demand_workload_after",
+          "target_per_fte_before",
+          "target_per_fte_after",
+          "run_id",
+          "run_note",
+          "largest_shift_in_target",
+          "persons"
+        ],
+        "title": "FairnessImpact",
+        "type": "object"
       },
       "FairnessPolicy": {
         "additionalProperties": false,
@@ -2734,6 +3372,319 @@
           "changes_from_baseline"
         ],
         "title": "FairnessSummary",
+        "type": "object"
+      },
+      "FeatureCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "preserved",
+              "lost",
+              "changed",
+              "not_present"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "before",
+          "after",
+          "status"
+        ],
+        "title": "FeatureCheck",
+        "type": "object"
+      },
+      "FeatureInventory": {
+        "additionalProperties": false,
+        "description": "Counts read from the package itself (zip parts), independent of any library's object model.",
+        "properties": {
+          "activex_controls": {
+            "title": "Activex Controls",
+            "type": "integer"
+          },
+          "calc_chain": {
+            "title": "Calc Chain",
+            "type": "boolean"
+          },
+          "charts": {
+            "title": "Charts",
+            "type": "integer"
+          },
+          "comments": {
+            "title": "Comments",
+            "type": "integer"
+          },
+          "conditional_formats": {
+            "title": "Conditional Formats",
+            "type": "integer"
+          },
+          "custom_xml_parts": {
+            "title": "Custom Xml Parts",
+            "type": "integer"
+          },
+          "data_validations": {
+            "title": "Data Validations",
+            "type": "integer"
+          },
+          "defined_names_builtin": {
+            "title": "Defined Names Builtin",
+            "type": "integer"
+          },
+          "defined_names_user": {
+            "title": "Defined Names User",
+            "type": "integer"
+          },
+          "drawing_connectors": {
+            "default": 0,
+            "title": "Drawing Connectors",
+            "type": "integer"
+          },
+          "drawing_frames": {
+            "default": 0,
+            "description": "Anchored chart / SmartArt frames",
+            "title": "Drawing Frames",
+            "type": "integer"
+          },
+          "drawing_groups": {
+            "default": 0,
+            "title": "Drawing Groups",
+            "type": "integer"
+          },
+          "drawing_pictures": {
+            "default": 0,
+            "title": "Drawing Pictures",
+            "type": "integer"
+          },
+          "drawing_shapes": {
+            "default": 0,
+            "description": "Shapes, text boxes and buttons (may carry assigned macros)",
+            "title": "Drawing Shapes",
+            "type": "integer"
+          },
+          "drawings": {
+            "description": "Drawing parts that anchor at least one object",
+            "title": "Drawings",
+            "type": "integer"
+          },
+          "excel_tables": {
+            "title": "Excel Tables",
+            "type": "integer"
+          },
+          "external_links": {
+            "title": "External Links",
+            "type": "integer"
+          },
+          "form_controls": {
+            "title": "Form Controls",
+            "type": "integer"
+          },
+          "full_calc_on_load": {
+            "title": "Full Calc On Load",
+            "type": "boolean"
+          },
+          "hidden_sheets": {
+            "title": "Hidden Sheets",
+            "type": "integer"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
+          "merged_ranges": {
+            "title": "Merged Ranges",
+            "type": "integer"
+          },
+          "ole_objects": {
+            "title": "Ole Objects",
+            "type": "integer"
+          },
+          "pivot_caches": {
+            "title": "Pivot Caches",
+            "type": "integer"
+          },
+          "pivot_tables": {
+            "title": "Pivot Tables",
+            "type": "integer"
+          },
+          "printer_settings": {
+            "title": "Printer Settings",
+            "type": "integer"
+          },
+          "sheet_protection": {
+            "title": "Sheet Protection",
+            "type": "integer"
+          },
+          "sheets": {
+            "title": "Sheets",
+            "type": "integer"
+          },
+          "slicers": {
+            "title": "Slicers",
+            "type": "integer"
+          },
+          "threaded_comments": {
+            "title": "Threaded Comments",
+            "type": "integer"
+          },
+          "timelines": {
+            "title": "Timelines",
+            "type": "integer"
+          },
+          "vba_project": {
+            "title": "Vba Project",
+            "type": "boolean"
+          },
+          "vba_project_bytes": {
+            "title": "Vba Project Bytes",
+            "type": "integer"
+          },
+          "very_hidden_sheets": {
+            "title": "Very Hidden Sheets",
+            "type": "integer"
+          },
+          "vml_shapes": {
+            "default": 0,
+            "description": "Legacy VML shapes (comment boxes, form controls)",
+            "title": "Vml Shapes",
+            "type": "integer"
+          },
+          "workbook_protection": {
+            "title": "Workbook Protection",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sheets",
+          "hidden_sheets",
+          "very_hidden_sheets",
+          "defined_names_user",
+          "defined_names_builtin",
+          "excel_tables",
+          "charts",
+          "drawings",
+          "images",
+          "pivot_tables",
+          "pivot_caches",
+          "slicers",
+          "timelines",
+          "external_links",
+          "comments",
+          "threaded_comments",
+          "vba_project",
+          "vba_project_bytes",
+          "ole_objects",
+          "activex_controls",
+          "form_controls",
+          "custom_xml_parts",
+          "printer_settings",
+          "calc_chain",
+          "full_calc_on_load",
+          "merged_ranges",
+          "data_validations",
+          "conditional_formats",
+          "sheet_protection",
+          "workbook_protection"
+        ],
+        "title": "FeatureInventory",
+        "type": "object"
+      },
+      "FeaturePreservation": {
+        "additionalProperties": false,
+        "description": "What a standard library save (openpyxl) keeps, measured on a temporary copy, never on the original.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "dropped_part_count": {
+            "title": "Dropped Part Count",
+            "type": "integer"
+          },
+          "dropped_parts": {
+            "description": "Part kinds with fewer parts after the save (renumbering ignored)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped Parts",
+            "type": "array"
+          },
+          "empty_text_cells_dropped": {
+            "default": 0,
+            "description": "Cells holding an empty string that the save did not write",
+            "title": "Empty Text Cells Dropped",
+            "type": "integer"
+          },
+          "formulas_changed": {
+            "title": "Formulas Changed",
+            "type": "integer"
+          },
+          "formulas_compared": {
+            "title": "Formulas Compared",
+            "type": "integer"
+          },
+          "keep_vba": {
+            "title": "Keep Vba",
+            "type": "boolean"
+          },
+          "library": {
+            "title": "Library",
+            "type": "string"
+          },
+          "safe_to_save_with_library": {
+            "description": "True only if no counted feature, part, formula or value changed",
+            "title": "Safe To Save With Library",
+            "type": "boolean"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "values_changed": {
+            "title": "Values Changed",
+            "type": "integer"
+          },
+          "values_compared": {
+            "title": "Values Compared",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "library",
+          "keep_vba",
+          "checks",
+          "dropped_parts",
+          "dropped_part_count",
+          "formulas_compared",
+          "formulas_changed",
+          "values_compared",
+          "values_changed",
+          "safe_to_save_with_library",
+          "summary",
+          "seconds"
+        ],
+        "title": "FeaturePreservation",
         "type": "object"
       },
       "FileFormat": {
@@ -3188,6 +4139,173 @@
         "title": "FormulaCell",
         "type": "object"
       },
+      "FormulaDependent": {
+        "additionalProperties": false,
+        "properties": {
+          "affects": {
+            "items": {
+              "enum": [
+                "add_employee",
+                "remove_employee",
+                "absence"
+              ],
+              "type": "string"
+            },
+            "title": "Affects",
+            "type": "array"
+          },
+          "counts_people": {
+            "default": false,
+            "description": "Uses COUNT/COUNTA/COUNTIF(S)/ROWS/COLUMNS on the block",
+            "title": "Counts People",
+            "type": "boolean"
+          },
+          "example_cell": {
+            "title": "Example Cell",
+            "type": "string"
+          },
+          "example_formula": {
+            "title": "Example Formula",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "families": {
+            "description": "Distinct relative formula forms among them",
+            "title": "Families",
+            "type": "integer"
+          },
+          "formula_cells": {
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "range_ends_at_last_person",
+              "range_extends_past_block",
+              "partial_block",
+              "whole_lines",
+              "per_person_family",
+              "specific_person",
+              "indirect"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "default": 1,
+            "description": "1 = reads the person block; 2+ = reads formulas of the previous level",
+            "title": "Level",
+            "type": "integer"
+          },
+          "person_lines_read": {
+            "description": "Person lines of the grid these formulas read",
+            "title": "Person Lines Read",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sheet",
+          "formula_cells",
+          "families",
+          "person_lines_read",
+          "example_cell",
+          "example_formula",
+          "affects",
+          "explanation"
+        ],
+        "title": "FormulaDependent",
+        "type": "object"
+      },
+      "FormulaFamily": {
+        "additionalProperties": false,
+        "properties": {
+          "cell_count": {
+            "title": "Cell Count",
+            "type": "integer"
+          },
+          "cells_scanned_per_eval": {
+            "description": "Total size of the ranges one member reads",
+            "title": "Cells Scanned Per Eval",
+            "type": "integer"
+          },
+          "complexity": {
+            "description": "Tokens x nesting depth of the example (higher = harder to review)",
+            "title": "Complexity",
+            "type": "integer"
+          },
+          "example_cell": {
+            "title": "Example Cell",
+            "type": "string"
+          },
+          "example_formula": {
+            "title": "Example Formula",
+            "type": "string"
+          },
+          "family_id": {
+            "title": "Family Id",
+            "type": "string"
+          },
+          "functions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Functions",
+            "type": "array"
+          },
+          "nesting_depth": {
+            "title": "Nesting Depth",
+            "type": "integer"
+          },
+          "normalized": {
+            "description": "Relative R1C1 form shared by every member",
+            "title": "Normalized",
+            "type": "string"
+          },
+          "ranges": {
+            "description": "Bounding ranges of the runs (at most 5 listed)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "target_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "family_id",
+          "sheet",
+          "normalized",
+          "example_cell",
+          "example_formula",
+          "cell_count",
+          "ranges",
+          "functions",
+          "complexity",
+          "nesting_depth",
+          "cells_scanned_per_eval",
+          "target_sheets"
+        ],
+        "title": "FormulaFamily",
+        "type": "object"
+      },
       "FormulaGroup": {
         "additionalProperties": false,
         "description": "A maximal run of adjacent cells (same row or column) sharing one normalised formula.",
@@ -3617,6 +4735,312 @@
         "title": "FunctionCall",
         "type": "object"
       },
+      "GridAxis": {
+        "additionalProperties": false,
+        "properties": {
+          "duplicate_days": {
+            "default": 0,
+            "description": "Days that appear more than once on the axis (the first is used)",
+            "title": "Duplicate Days",
+            "type": "integer"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "first": {
+            "description": "1-based first cell of the axis along the other dimension",
+            "title": "First",
+            "type": "integer"
+          },
+          "gaps": {
+            "description": "Calendar days inside the span that the source does not contain",
+            "title": "Gaps",
+            "type": "integer"
+          },
+          "index": {
+            "description": "1-based row (people_rows) or column (days_rows, long_list) holding the days",
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "dates",
+              "day_numbers"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last": {
+            "title": "Last",
+            "type": "integer"
+          },
+          "source_days": {
+            "description": "Cells on the axis that carry a day",
+            "title": "Source Days",
+            "type": "integer"
+          },
+          "span_days": {
+            "description": "Calendar days from first to last date",
+            "title": "Span Days",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First date (None for a day-number axis: the user must give it)",
+            "title": "Start Date"
+          },
+          "suggested_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Day-number axis only: a date found above the grid; a hint the user must confirm",
+            "title": "Suggested Start"
+          },
+          "weekdays_present": {
+            "description": "0 = Monday",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays Present",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "index",
+          "first",
+          "last",
+          "start_date",
+          "end_date",
+          "source_days",
+          "span_days",
+          "weekdays_present",
+          "gaps"
+        ],
+        "title": "GridAxis",
+        "type": "object"
+      },
+      "GridCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "$ref": "#/components/schemas/GridAxis"
+          },
+          "candidate_id": {
+            "description": "Stable within one proposal, e.g. 'c1'",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "empty_cells": {
+            "description": "Empty cells of the people suggested for import",
+            "title": "Empty Cells",
+            "type": "integer"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "formula_cells": {
+            "default": 0,
+            "description": "Grid cells holding formulas (cached or not): a computed copy cannot be written back",
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "label_index": {
+            "description": "1-based row (days_rows) or column (people_rows) holding the people labels; for long_list the person column",
+            "title": "Label Index",
+            "type": "integer"
+          },
+          "layout": {
+            "enum": [
+              "people_rows",
+              "days_rows",
+              "long_list"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonCandidate"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "sheet_state": {
+            "enum": [
+              "visible",
+              "hidden",
+              "veryHidden"
+            ],
+            "title": "Sheet State",
+            "type": "string"
+          },
+          "uncertainties": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uncertainties",
+            "type": "array"
+          },
+          "unknown_cells": {
+            "title": "Unknown Cells",
+            "type": "integer"
+          },
+          "value_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "long_list only: the column holding the value",
+            "title": "Value Column"
+          },
+          "values": {
+            "description": "Distinct values, most frequent first",
+            "items": {
+              "$ref": "#/components/schemas/ValueSuggestion"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "values_truncated": {
+            "default": false,
+            "title": "Values Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "sheet",
+          "sheet_state",
+          "layout",
+          "axis",
+          "label_index",
+          "range",
+          "people",
+          "values",
+          "empty_cells",
+          "unknown_cells",
+          "confidence",
+          "evidence",
+          "uncertainties"
+        ],
+        "title": "GridCandidate",
+        "type": "object"
+      },
+      "GridGeometry": {
+        "additionalProperties": false,
+        "description": "Where the imported grid sits, so that a schedule can be written back to the same cells.",
+        "properties": {
+          "axis_first": {
+            "title": "Axis First",
+            "type": "integer"
+          },
+          "axis_index": {
+            "title": "Axis Index",
+            "type": "integer"
+          },
+          "axis_kind": {
+            "enum": [
+              "dates",
+              "day_numbers"
+            ],
+            "title": "Axis Kind",
+            "type": "string"
+          },
+          "axis_last": {
+            "title": "Axis Last",
+            "type": "integer"
+          },
+          "employee_index": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Imported employee id -> person line (row or column)",
+            "title": "Employee Index",
+            "type": "object"
+          },
+          "label_index": {
+            "title": "Label Index",
+            "type": "integer"
+          },
+          "person_indexes": {
+            "description": "Every person line of the candidate, in order",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Person Indexes",
+            "type": "array"
+          },
+          "value_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Column"
+          }
+        },
+        "required": [
+          "axis_kind",
+          "axis_index",
+          "axis_first",
+          "axis_last",
+          "label_index",
+          "value_column",
+          "person_indexes",
+          "employee_index"
+        ],
+        "title": "GridGeometry",
+        "type": "object"
+      },
       "HardViolation": {
         "additionalProperties": false,
         "properties": {
@@ -3723,6 +5147,83 @@
           "count"
         ],
         "title": "HistogramBin",
+        "type": "object"
+      },
+      "ImportProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ValueDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "demand_derived": {
+            "title": "Demand Derived",
+            "type": "boolean"
+          },
+          "empty_means": {
+            "enum": [
+              "off",
+              "unknown"
+            ],
+            "title": "Empty Means",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GridGeometry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent on models imported before write-back existed"
+          },
+          "layout": {
+            "enum": [
+              "people_rows",
+              "days_rows",
+              "long_list"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "file_name",
+          "sha256",
+          "sheet",
+          "range",
+          "layout",
+          "empty_means",
+          "demand_derived",
+          "decisions"
+        ],
+        "title": "ImportProvenance",
         "type": "object"
       },
       "InferredType": {
@@ -4304,6 +5805,56 @@
         "title": "MethodDescriptor",
         "type": "object"
       },
+      "MissingCacheImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_by_sheet": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Affected By Sheet",
+            "type": "object"
+          },
+          "affected_downstream_formulas": {
+            "description": "Formulas with a cached value that depend on an unknown value",
+            "title": "Affected Downstream Formulas",
+            "type": "integer"
+          },
+          "complete": {
+            "description": "False if references could not be resolved (dynamic references, names)",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "missing_cache_cells": {
+            "title": "Missing Cache Cells",
+            "type": "integer"
+          },
+          "recalculation": {
+            "description": "Why WorkForge does not recalculate, and what a user can do",
+            "title": "Recalculation",
+            "type": "string"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "missing_cache_cells",
+          "affected_downstream_formulas",
+          "affected_by_sheet",
+          "rounds",
+          "complete",
+          "explanation",
+          "recalculation"
+        ],
+        "title": "MissingCacheImpact",
+        "type": "object"
+      },
       "MissingPattern": {
         "additionalProperties": false,
         "properties": {
@@ -4520,6 +6071,141 @@
         "title": "NumericSummary",
         "type": "object"
       },
+      "OptimisationPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": [
+              "construction",
+              "feasibility_search",
+              "local_search",
+              "cp_sat_polish"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Objective after the phase (recomputed from the schedule)",
+            "title": "Objective"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "seconds",
+          "outcome"
+        ],
+        "title": "OptimisationPhase",
+        "type": "object"
+      },
+      "OptimisationQuality": {
+        "description": "How far the fairness objective was optimised, stated from measurements only.",
+        "enum": [
+          "proven_optimal",
+          "optimised",
+          "partially_optimised",
+          "not_optimised"
+        ],
+        "title": "OptimisationQuality",
+        "type": "string"
+      },
+      "OptimisationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "construction_objective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Construction Objective"
+          },
+          "deterministic": {
+            "description": "True if the same input and seed give the same schedule",
+            "title": "Deterministic",
+            "type": "boolean"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "gap_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "(objective - lower_bound) / objective x 100; the true optimum lies between the two",
+            "title": "Gap Percent"
+          },
+          "lower_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Proven lower bound from CP-SAT for the same objective, if any",
+            "title": "Lower Bound"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Soft objective of the returned schedule, recomputed independently of the solver (penalty units: 10 = one weighted hour, one shift or one preference at weight 1)",
+            "title": "Objective"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/OptimisationPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/OptimisationQuality"
+          }
+        },
+        "required": [
+          "quality",
+          "objective",
+          "lower_bound",
+          "gap_percent",
+          "phases",
+          "deterministic",
+          "explanation"
+        ],
+        "title": "OptimisationReport",
+        "type": "object"
+      },
       "OutlierMethod": {
         "additionalProperties": false,
         "properties": {
@@ -4542,6 +6228,239 @@
           "threshold"
         ],
         "title": "OutlierMethod",
+        "type": "object"
+      },
+      "PersonCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "empty_cells": {
+            "default": 0,
+            "title": "Empty Cells",
+            "type": "integer"
+          },
+          "filled_cells": {
+            "title": "Filled Cells",
+            "type": "integer"
+          },
+          "index": {
+            "description": "1-based column (days_rows), row (people_rows) or ordinal of first appearance (long_list)",
+            "title": "Index",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "suggested_include": {
+            "default": true,
+            "title": "Suggested Include",
+            "type": "boolean"
+          },
+          "unknown_cells": {
+            "description": "Formula cells without a cached value (unknown, never 'off')",
+            "title": "Unknown Cells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "label",
+          "filled_cells",
+          "unknown_cells"
+        ],
+        "title": "PersonCandidate",
+        "type": "object"
+      },
+      "PersonDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "fte": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.5,
+            "title": "Fte",
+            "type": "number"
+          },
+          "include": {
+            "default": true,
+            "title": "Include",
+            "type": "boolean"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override of the label (default: the label)",
+            "title": "Name"
+          },
+          "qualifications": {
+            "items": {
+              "pattern": "^[a-z0-9_\\-]{1,32}$",
+              "type": "string"
+            },
+            "title": "Qualifications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index"
+        ],
+        "title": "PersonDecision",
+        "type": "object"
+      },
+      "PersonFairness": {
+        "additionalProperties": false,
+        "properties": {
+          "demand_target_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Target After"
+          },
+          "demand_target_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Weighted hours: demand workload x capacity share",
+            "title": "Demand Target Before"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "fte_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fte After"
+          },
+          "fte_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fte Before"
+          },
+          "run_deviation_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Same load measured against the re-shared target",
+            "title": "Run Deviation After"
+          },
+          "run_deviation_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Deviation Before"
+          },
+          "run_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Weighted load in the solved run (plus counted history)",
+            "title": "Run Load"
+          },
+          "share_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share After"
+          },
+          "share_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Capacity share (FTE x available days / total)",
+            "title": "Share Before"
+          },
+          "status": {
+            "enum": [
+              "unchanged",
+              "changed",
+              "added",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "status",
+          "fte_before",
+          "fte_after",
+          "share_before",
+          "share_after",
+          "demand_target_before",
+          "demand_target_after"
+        ],
+        "title": "PersonFairness",
         "type": "object"
       },
       "PrecheckReport": {
@@ -4847,6 +6766,103 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "PropagationPath": {
+        "additionalProperties": false,
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "weakest_edge_references": {
+            "title": "Weakest Edge References",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sheets",
+          "explanation",
+          "weakest_edge_references"
+        ],
+        "title": "PropagationPath",
+        "type": "object"
+      },
+      "QualificationCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "holders_after": {
+            "title": "Holders After",
+            "type": "integer"
+          },
+          "holders_before": {
+            "title": "Holders Before",
+            "type": "integer"
+          },
+          "peak_daily_need": {
+            "description": "Most people with this qualification required on one day",
+            "title": "Peak Daily Need",
+            "type": "integer"
+          },
+          "qualification": {
+            "title": "Qualification",
+            "type": "string"
+          },
+          "shifts": {
+            "description": "Shift ids that require it",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shifts",
+            "type": "array"
+          },
+          "status_after": {
+            "enum": [
+              "ok",
+              "no_reserve",
+              "none",
+              "unused"
+            ],
+            "title": "Status After",
+            "type": "string"
+          },
+          "status_before": {
+            "enum": [
+              "ok",
+              "no_reserve",
+              "none",
+              "unused"
+            ],
+            "title": "Status Before",
+            "type": "string"
+          },
+          "teams_after": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Holders per team after the change ('' = no team)",
+            "title": "Teams After",
+            "type": "object"
+          }
+        },
+        "required": [
+          "qualification",
+          "shifts",
+          "peak_daily_need",
+          "holders_before",
+          "holders_after",
+          "status_before",
+          "status_after",
+          "teams_after"
+        ],
+        "title": "QualificationCoverage",
+        "type": "object"
+      },
       "QualityFinding": {
         "additionalProperties": false,
         "properties": {
@@ -5029,6 +7045,150 @@
         ],
         "title": "ReferenceRule",
         "type": "object"
+      },
+      "Region": {
+        "additionalProperties": false,
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/Classification"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "cell_states": {
+            "$ref": "#/components/schemas/CellStateCounts"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnInfo"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "detection": {
+            "enum": [
+              "declared",
+              "detected"
+            ],
+            "title": "Detection",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "labels": {
+            "description": "Secondary labels, e.g. 'hidden_operational'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "needs_review": {
+            "title": "Needs Review",
+            "type": "boolean"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "referenced_by_formulas": {
+            "default": 0,
+            "description": "Formula references (from anywhere) that point into this region",
+            "title": "Referenced By Formulas",
+            "type": "integer"
+          },
+          "references_out": {
+            "default": 0,
+            "description": "References from formulas in this region to other sheets",
+            "title": "References Out",
+            "type": "integer"
+          },
+          "region_id": {
+            "description": "Stable within the file: 'rg:<sheet>!<range>'",
+            "title": "Region Id",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nearest heading text above or inside the block, if any",
+            "title": "Title"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RegionType"
+          },
+          "uncertainties": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uncertainties",
+            "type": "array"
+          }
+        },
+        "required": [
+          "region_id",
+          "sheet",
+          "range",
+          "detection",
+          "type",
+          "confidence",
+          "needs_review",
+          "evidence",
+          "uncertainties",
+          "cell_states"
+        ],
+        "title": "Region",
+        "type": "object"
+      },
+      "RegionType": {
+        "enum": [
+          "excel_table",
+          "data_table",
+          "schedule_matrix",
+          "dashboard",
+          "configuration",
+          "lookup",
+          "calculation",
+          "log",
+          "documentation",
+          "form",
+          "unknown"
+        ],
+        "title": "RegionType",
+        "type": "string"
       },
       "RejectedFinding": {
         "additionalProperties": false,
@@ -5322,6 +7482,15 @@
             },
             "maxItems": 100,
             "title": "Questions",
+            "type": "array"
+          },
+          "schedule_model_ids": {
+            "description": "Scheduling models to include: findings of the latest run and change-impact analysis of each model's current version, and the model itself without employee names",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Schedule Model Ids",
             "type": "array"
           },
           "user_confirmed_contents": {
@@ -5697,6 +7866,26 @@
         "title": "ReviewRawContent",
         "type": "object"
       },
+      "ReviewScenarioRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Refuse if the model has another version",
+            "title": "Expected Version"
+          }
+        },
+        "title": "ReviewScenarioRequest",
+        "type": "object"
+      },
       "RiskItem": {
         "additionalProperties": false,
         "properties": {
@@ -5765,6 +7954,140 @@
           "mitigation"
         ],
         "title": "RiskItem",
+        "type": "object"
+      },
+      "RotationImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "default": "derived_from_demand",
+            "enum": [
+              "model",
+              "derived_from_demand",
+              "solved_run",
+              "workbook"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RotationItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "explanation",
+          "items"
+        ],
+        "title": "RotationImpact",
+        "type": "object"
+      },
+      "RotationItem": {
+        "additionalProperties": false,
+        "properties": {
+          "eligible_fte_after": {
+            "title": "Eligible Fte After",
+            "type": "number"
+          },
+          "eligible_fte_before": {
+            "title": "Eligible Fte Before",
+            "type": "number"
+          },
+          "eligible_people_after": {
+            "title": "Eligible People After",
+            "type": "integer"
+          },
+          "eligible_people_before": {
+            "title": "Eligible People Before",
+            "type": "integer"
+          },
+          "interval_weeks_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Weeks After"
+          },
+          "interval_weeks_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On average one such shift every N weeks per full-time person",
+            "title": "Interval Weeks Before"
+          },
+          "key": {
+            "description": "'weekend', 'tag:<tag>' or 'shift:<id>'",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "per_fte_per_4_weeks_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Fte Per 4 Weeks After"
+          },
+          "per_fte_per_4_weeks_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average such shifts per full-time person per 4 weeks",
+            "title": "Per Fte Per 4 Weeks Before"
+          },
+          "slots_after": {
+            "title": "Slots After",
+            "type": "integer"
+          },
+          "slots_before": {
+            "description": "Required assignments over the horizon (minimum demand)",
+            "title": "Slots Before",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "slots_before",
+          "slots_after",
+          "eligible_people_before",
+          "eligible_people_after",
+          "eligible_fte_before",
+          "eligible_fte_after",
+          "per_fte_per_4_weeks_before",
+          "per_fte_per_4_weeks_after",
+          "interval_weeks_before",
+          "interval_weeks_after"
+        ],
+        "title": "RotationItem",
         "type": "object"
       },
       "RowRule-Input": {
@@ -6852,6 +9175,831 @@
         "title": "ScenarioResult",
         "type": "object"
       },
+      "ScheduleExportRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted_losses_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The blocked export whose losses were accepted",
+            "title": "Accepted Losses Of"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "export_id": {
+            "title": "Export Id",
+            "type": "string"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "mode": {
+            "enum": [
+              "new_workbook",
+              "write_back"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "original_unchanged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Unchanged"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritebackPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preservation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeaturePreservation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "write_back: the measured save on a temporary copy when blocked; the written copy compared with the original (target cells excluded) when written"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "recalculate_on_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the written file asks Excel to recalculate formulas when it is opened",
+            "title": "Recalculate On Open"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "source_file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File Id"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256"
+          },
+          "status": {
+            "enum": [
+              "written",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportValidation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "export_id",
+          "project_id",
+          "run_id",
+          "result",
+          "mode",
+          "created_at",
+          "status",
+          "file_name",
+          "sha256",
+          "size_bytes",
+          "warnings",
+          "summary"
+        ],
+        "title": "ScheduleExportRecord",
+        "type": "object"
+      },
+      "ScheduleExportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_losses": {
+            "default": false,
+            "description": "write_back: write even though the measured save would lose features (the losses are listed in the blocked record)",
+            "title": "Accept Losses",
+            "type": "boolean"
+          },
+          "blocked_export_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required with accept_losses: the blocked export whose listed losses the user accepted",
+            "title": "Blocked Export Id"
+          },
+          "mode": {
+            "enum": [
+              "new_workbook",
+              "write_back"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "write_back: the imported model whose source workbook is used",
+            "title": "Model Id"
+          },
+          "result": {
+            "default": "baseline",
+            "description": "'baseline' or a scenario id of the run",
+            "title": "Result",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "mode"
+        ],
+        "title": "ScheduleExportRequest",
+        "type": "object"
+      },
+      "ScheduleFileLink": {
+        "additionalProperties": false,
+        "description": "A scheduling model imported from a project file, and whether the file has changed since.",
+        "properties": {
+          "imported_sha256": {
+            "title": "Imported Sha256",
+            "type": "string"
+          },
+          "latest_inspection_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Inspection At"
+          },
+          "latest_inspection_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Inspection Sha256"
+          },
+          "layout": {
+            "title": "Layout",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "integer"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "status": {
+            "description": "Compared with the file's latest File Intelligence inspection (impact analysis and write-back re-hash the file itself)",
+            "enum": [
+              "unchanged",
+              "changed",
+              "not_inspected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id",
+          "model_name",
+          "model_version",
+          "sheet",
+          "range",
+          "layout",
+          "imported_sha256",
+          "latest_inspection_sha256",
+          "latest_inspection_at",
+          "status"
+        ],
+        "title": "ScheduleFileLink",
+        "type": "object"
+      },
+      "ScheduleImpactRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "impact_id": {
+            "description": "'SCI-<yyyymmdd>-<8 hex>'",
+            "title": "Impact Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "problem_fingerprint": {
+            "title": "Problem Fingerprint",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ScheduleImpactReport"
+          },
+          "request": {
+            "$ref": "#/components/schemas/ScheduleImpactRequest"
+          }
+        },
+        "required": [
+          "impact_id",
+          "project_id",
+          "model_id",
+          "created_at",
+          "problem_fingerprint",
+          "request",
+          "report"
+        ],
+        "title": "ScheduleImpactRecord",
+        "type": "object"
+      },
+      "ScheduleImpactReport": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_warnings": {
+            "description": "Changes that could not be applied, and why",
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied Warnings",
+            "type": "array"
+          },
+          "capacity": {
+            "$ref": "#/components/schemas/CapacityImpact"
+          },
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "absence": "#/components/schemas/AbsenceChange",
+                  "add_employee": "#/components/schemas/AddEmployeeChange",
+                  "demand_delta": "#/components/schemas/DemandDeltaChange",
+                  "remove_employee": "#/components/schemas/RemoveEmployeeChange",
+                  "set_fte": "#/components/schemas/SetFteChange"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AbsenceChange"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/AddEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/DemandDeltaChange"
+                },
+                {
+                  "$ref": "#/components/schemas/SetFteChange"
+                }
+              ]
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "composition": {
+            "$ref": "#/components/schemas/CompositionImpact"
+          },
+          "fairness": {
+            "$ref": "#/components/schemas/FairnessImpact"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "risks": {
+            "description": "Consequences worth acting on, with fixed thresholds",
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "rotation": {
+            "$ref": "#/components/schemas/RotationImpact"
+          },
+          "summary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "workbook": {
+            "$ref": "#/components/schemas/WorkbookImpact"
+          }
+        },
+        "required": [
+          "model_name",
+          "changes",
+          "applied_warnings",
+          "composition",
+          "capacity",
+          "rotation",
+          "fairness",
+          "workbook",
+          "risks",
+          "summary"
+        ],
+        "title": "ScheduleImpactReport",
+        "type": "object"
+      },
+      "ScheduleImpactRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "absence": "#/components/schemas/AbsenceChange",
+                  "add_employee": "#/components/schemas/AddEmployeeChange",
+                  "demand_delta": "#/components/schemas/DemandDeltaChange",
+                  "remove_employee": "#/components/schemas/RemoveEmployeeChange",
+                  "set_fte": "#/components/schemas/SetFteChange"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AbsenceChange"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/AddEmployeeChange"
+                },
+                {
+                  "$ref": "#/components/schemas/DemandDeltaChange"
+                },
+                {
+                  "$ref": "#/components/schemas/SetFteChange"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "include_workbook": {
+            "default": true,
+            "description": "Analyse the source workbook's formulas (imported models only)",
+            "title": "Include Workbook",
+            "type": "boolean"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A solved run of this model: adds per-person deviations under the re-shared workload. Ignored (with a note) when the run was solved from a different problem",
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ScheduleImpactRequest",
+        "type": "object"
+      },
+      "ScheduleImportProposal": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "description": "Best first; may be empty",
+            "items": {
+              "$ref": "#/components/schemas/GridCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file_id",
+          "file_name",
+          "sha256",
+          "candidates",
+          "warnings",
+          "seconds"
+        ],
+        "title": "ScheduleImportProposal",
+        "type": "object"
+      },
+      "ScheduleImportRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedImport"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "import_id": {
+            "title": "Import Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ScheduleImportProposal"
+          }
+        },
+        "required": [
+          "import_id",
+          "project_id",
+          "file_id",
+          "created_at",
+          "proposal"
+        ],
+        "title": "ScheduleImportRecord",
+        "type": "object"
+      },
+      "ScheduleImportReport": {
+        "additionalProperties": false,
+        "properties": {
+          "absence_days": {
+            "title": "Absence Days",
+            "type": "integer"
+          },
+          "assignments": {
+            "title": "Assignments",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "days_not_in_source": {
+            "title": "Days Not In Source",
+            "type": "integer"
+          },
+          "demand_rows": {
+            "title": "Demand Rows",
+            "type": "integer"
+          },
+          "employees": {
+            "title": "Employees",
+            "type": "integer"
+          },
+          "ignored_cells": {
+            "title": "Ignored Cells",
+            "type": "integer"
+          },
+          "off_cells": {
+            "title": "Off Cells",
+            "type": "integer"
+          },
+          "original_unchanged": {
+            "title": "Original Unchanged",
+            "type": "boolean"
+          },
+          "source_days": {
+            "title": "Source Days",
+            "type": "integer"
+          },
+          "unknown_cells": {
+            "description": "Formula cells without a cached value plus empty cells when empty means unknown: no assignment, no absence",
+            "title": "Unknown Cells",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "employees",
+          "days",
+          "source_days",
+          "days_not_in_source",
+          "assignments",
+          "absence_days",
+          "off_cells",
+          "ignored_cells",
+          "unknown_cells",
+          "demand_rows",
+          "warnings",
+          "original_unchanged"
+        ],
+        "title": "ScheduleImportReport",
+        "type": "object"
+      },
+      "ScheduleImportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "derive_demand": {
+            "default": false,
+            "description": "Derive minimum/maximum staffing per shift and weekday from the imported schedule (labelled as derived)",
+            "title": "Derive Demand",
+            "type": "boolean"
+          },
+          "empty_confirmed": {
+            "default": false,
+            "title": "Empty Confirmed",
+            "type": "boolean"
+          },
+          "empty_means": {
+            "description": "What an empty cell means (an assumption to confirm)",
+            "enum": [
+              "off",
+              "unknown"
+            ],
+            "title": "Empty Means",
+            "type": "string"
+          },
+          "model_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model Name",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonDecision"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "sha256": {
+            "description": "Hash from the proposal; the import is refused if the file changed",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "shift_times_confirmed": {
+            "default": false,
+            "title": "Shift Times Confirmed",
+            "type": "boolean"
+          },
+          "shifts": {
+            "description": "Shift definitions with times the user supplied or confirmed",
+            "items": {
+              "$ref": "#/components/schemas/ShiftType"
+            },
+            "title": "Shifts",
+            "type": "array"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for a day-number axis; must then be confirmed",
+            "title": "Start Date"
+          },
+          "start_date_confirmed": {
+            "default": false,
+            "title": "Start Date Confirmed",
+            "type": "boolean"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ValueDecision"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sha256",
+          "candidate_id",
+          "model_name",
+          "empty_means",
+          "people",
+          "values",
+          "shifts"
+        ],
+        "title": "ScheduleImportRequest",
+        "type": "object"
+      },
+      "ScheduleImportResult": {
+        "additionalProperties": false,
+        "properties": {
+          "import_id": {
+            "title": "Import Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ImportProvenance"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ScheduleImportReport"
+          }
+        },
+        "required": [
+          "import_id",
+          "model_id",
+          "report",
+          "provenance"
+        ],
+        "title": "ScheduleImportResult",
+        "type": "object"
+      },
       "ScheduleModel": {
         "additionalProperties": false,
         "properties": {
@@ -6884,6 +10032,17 @@
             "maxItems": 20,
             "title": "Scenarios",
             "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the model was imported from a workbook; kept on every update, never set by a client"
           },
           "updated_at": {
             "format": "date-time",
@@ -7070,6 +10229,16 @@
               }
             ],
             "title": "Objective"
+          },
+          "optimisation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptimisationReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "risks": {
             "items": {
@@ -7442,6 +10611,45 @@
         "title": "Severity",
         "type": "string"
       },
+      "SheetCategory": {
+        "enum": [
+          "dashboard",
+          "data_input",
+          "configuration",
+          "reference_data",
+          "calculation_engine",
+          "historical_records",
+          "output",
+          "reporting",
+          "documentation",
+          "hidden_operational",
+          "unknown"
+        ],
+        "title": "SheetCategory",
+        "type": "string"
+      },
+      "SheetCycle": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sheets",
+          "note"
+        ],
+        "title": "SheetCycle",
+        "type": "object"
+      },
       "SheetEdge": {
         "additionalProperties": false,
         "properties": {
@@ -7470,6 +10678,165 @@
           "reference_count"
         ],
         "title": "SheetEdge",
+        "type": "object"
+      },
+      "SheetStructure": {
+        "additionalProperties": false,
+        "properties": {
+          "autofilter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autofilter"
+          },
+          "cell_roles": {
+            "$ref": "#/components/schemas/CellRoleCounts"
+          },
+          "cell_states": {
+            "$ref": "#/components/schemas/CellStateCounts"
+          },
+          "chart_count": {
+            "title": "Chart Count",
+            "type": "integer"
+          },
+          "classifications": {
+            "items": {
+              "$ref": "#/components/schemas/Classification"
+            },
+            "title": "Classifications",
+            "type": "array"
+          },
+          "conditional_format_count": {
+            "title": "Conditional Format Count",
+            "type": "integer"
+          },
+          "data_validation_count": {
+            "title": "Data Validation Count",
+            "type": "integer"
+          },
+          "excel_table_count": {
+            "title": "Excel Table Count",
+            "type": "integer"
+          },
+          "formula_count": {
+            "title": "Formula Count",
+            "type": "integer"
+          },
+          "formula_family_count": {
+            "title": "Formula Family Count",
+            "type": "integer"
+          },
+          "freeze_panes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeze Panes"
+          },
+          "inbound_references": {
+            "description": "References from other sheets into this sheet",
+            "title": "Inbound References",
+            "type": "integer"
+          },
+          "largest_merged_cells": {
+            "title": "Largest Merged Cells",
+            "type": "integer"
+          },
+          "merged_range_count": {
+            "title": "Merged Range Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outbound_references": {
+            "description": "References from this sheet to other sheets",
+            "title": "Outbound References",
+            "type": "integer"
+          },
+          "primary_category": {
+            "$ref": "#/components/schemas/SheetCategory"
+          },
+          "print_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Area"
+          },
+          "regions": {
+            "description": "region_ids on this sheet, top-left first",
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "visible",
+              "hidden",
+              "veryHidden"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unknown_downstream_formulas": {
+            "default": 0,
+            "description": "Formulas here whose result depends (transitively) on a formula without a cached value",
+            "title": "Unknown Downstream Formulas",
+            "type": "integer"
+          },
+          "used_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Range"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "used_range",
+          "classifications",
+          "primary_category",
+          "regions",
+          "cell_states",
+          "cell_roles",
+          "formula_count",
+          "formula_family_count",
+          "merged_range_count",
+          "largest_merged_cells",
+          "data_validation_count",
+          "conditional_format_count",
+          "chart_count",
+          "excel_table_count",
+          "freeze_panes",
+          "autofilter",
+          "print_area",
+          "inbound_references",
+          "outbound_references"
+        ],
+        "title": "SheetStructure",
         "type": "object"
       },
       "SheetSummary": {
@@ -7528,6 +10895,61 @@
           "incoming_reference_count"
         ],
         "title": "SheetSummary",
+        "type": "object"
+      },
+      "ShiftCapacity": {
+        "additionalProperties": false,
+        "properties": {
+          "eligible_person_days_after": {
+            "title": "Eligible Person Days After",
+            "type": "integer"
+          },
+          "eligible_person_days_before": {
+            "description": "Sum over operated days of available, qualified people",
+            "title": "Eligible Person Days Before",
+            "type": "integer"
+          },
+          "impossible_cells_after": {
+            "title": "Impossible Cells After",
+            "type": "integer"
+          },
+          "impossible_cells_before": {
+            "title": "Impossible Cells Before",
+            "type": "integer"
+          },
+          "required_after": {
+            "title": "Required After",
+            "type": "integer"
+          },
+          "required_before": {
+            "title": "Required Before",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "string"
+          },
+          "tight_cells_after": {
+            "title": "Tight Cells After",
+            "type": "integer"
+          },
+          "tight_cells_before": {
+            "title": "Tight Cells Before",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "required_before",
+          "required_after",
+          "eligible_person_days_before",
+          "eligible_person_days_after",
+          "tight_cells_before",
+          "tight_cells_after",
+          "impossible_cells_before",
+          "impossible_cells_after"
+        ],
+        "title": "ShiftCapacity",
         "type": "object"
       },
       "ShiftType": {
@@ -7636,6 +11058,77 @@
           }
         },
         "title": "SolverOptions",
+        "type": "object"
+      },
+      "StructureRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "affected": {
+            "description": "[{sheet, range}] to highlight",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Affected",
+            "type": "array"
+          },
+          "consequence": {
+            "title": "Consequence",
+            "type": "string"
+          },
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "confirmed_issue",
+              "potential_risk",
+              "information"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "risk_id": {
+            "title": "Risk Id",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "informational"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "risk_id",
+          "kind",
+          "severity",
+          "title",
+          "evidence",
+          "affected",
+          "consequence"
+        ],
+        "title": "StructureRisk",
         "type": "object"
       },
       "SystemInfo": {
@@ -7863,6 +11356,37 @@
         "title": "TableRef",
         "type": "object"
       },
+      "TeamCount": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "integer"
+          },
+          "before": {
+            "title": "Before",
+            "type": "integer"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "team",
+          "before",
+          "after"
+        ],
+        "title": "TeamCount",
+        "type": "object"
+      },
       "Theme": {
         "enum": [
           "system",
@@ -7993,6 +11517,140 @@
           "decision"
         ],
         "title": "UserDecisionCreate",
+        "type": "object"
+      },
+      "ValueDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "description": "Required for every value the proposal marked needs_confirmation",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "shift",
+              "absence",
+              "off",
+              "ignore"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required when kind = shift",
+            "title": "Shift Id"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "kind"
+        ],
+        "title": "ValueDecision",
+        "type": "object"
+      },
+      "ValueSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "examples": [
+                  "07:00"
+                ],
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "kind": {
+            "enum": [
+              "shift",
+              "absence",
+              "off",
+              "ignore",
+              "unknown"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "needs_confirmation": {
+            "title": "Needs Confirmation",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "shift_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Name"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "examples": [
+                  "07:00"
+                ],
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "value": {
+            "description": "Cell text exactly as stored, trimmed",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count",
+          "kind",
+          "confidence",
+          "needs_confirmation",
+          "reason"
+        ],
+        "title": "ValueSuggestion",
         "type": "object"
       },
       "VerificationRecord": {
@@ -8248,6 +11906,169 @@
         "title": "Violation",
         "type": "object"
       },
+      "WorkbookImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "default": "workbook",
+            "enum": [
+              "model",
+              "derived_from_demand",
+              "solved_run",
+              "workbook"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "dependents": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaDependent"
+            },
+            "title": "Dependents",
+            "type": "array"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "formulas_scanned": {
+            "default": 0,
+            "title": "Formulas Scanned",
+            "type": "integer"
+          },
+          "last_person_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Row (people as rows) or column number of the last person",
+            "title": "Last Person Line"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "person_block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Range of the person lines (with the day span)",
+            "title": "Person Block"
+          },
+          "person_lines": {
+            "default": 0,
+            "title": "Person Lines",
+            "type": "integer"
+          },
+          "reads_of_removed_lines": {
+            "default": 0,
+            "description": "Formula cells reading a removed person's line",
+            "title": "Reads Of Removed Lines",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "removed_lines": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Removed employee id -> person line",
+            "title": "Removed Lines",
+            "type": "object"
+          },
+          "seconds": {
+            "default": 0,
+            "title": "Seconds",
+            "type": "number"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "status": {
+            "enum": [
+              "analysed",
+              "not_available",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "WorkbookImpact",
+        "type": "object"
+      },
       "WorkbookMetadata": {
         "additionalProperties": false,
         "properties": {
@@ -8330,6 +12151,201 @@
           "conditional_format_count"
         ],
         "title": "WorkbookMetadata",
+        "type": "object"
+      },
+      "WorkbookStructure": {
+        "additionalProperties": false,
+        "properties": {
+          "builtin_names": {
+            "items": {
+              "$ref": "#/components/schemas/BuiltInName"
+            },
+            "title": "Builtin Names",
+            "type": "array"
+          },
+          "cell_level_cycles_verified": {
+            "description": "Cell-level circular references are only claimed when verified on the cell graph",
+            "enum": [
+              "none_found",
+              "found",
+              "not_analysed"
+            ],
+            "title": "Cell Level Cycles Verified",
+            "type": "string"
+          },
+          "cell_states": {
+            "$ref": "#/components/schemas/CellStateCounts"
+          },
+          "dependency_edges": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyEdge"
+            },
+            "title": "Dependency Edges",
+            "type": "array"
+          },
+          "engine_version": {
+            "default": "1.0",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "features": {
+            "$ref": "#/components/schemas/FeatureInventory"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "formula_families": {
+            "description": "Largest families first (at most 500 listed)",
+            "items": {
+              "$ref": "#/components/schemas/FormulaFamily"
+            },
+            "title": "Formula Families",
+            "type": "array"
+          },
+          "formula_family_total": {
+            "title": "Formula Family Total",
+            "type": "integer"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "missing_cache": {
+            "$ref": "#/components/schemas/MissingCacheImpact"
+          },
+          "propagation_paths": {
+            "items": {
+              "$ref": "#/components/schemas/PropagationPath"
+            },
+            "title": "Propagation Paths",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/Region"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/StructureRisk"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheet_cycles": {
+            "items": {
+              "$ref": "#/components/schemas/SheetCycle"
+            },
+            "title": "Sheet Cycles",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetStructure"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Timings Ms",
+            "type": "object"
+          }
+        },
+        "required": [
+          "file_name",
+          "sha256",
+          "sheets",
+          "regions",
+          "formula_families",
+          "formula_family_total",
+          "dependency_edges",
+          "propagation_paths",
+          "sheet_cycles",
+          "cell_level_cycles_verified",
+          "missing_cache",
+          "risks",
+          "builtin_names",
+          "features",
+          "cell_states",
+          "timings_ms",
+          "limitations"
+        ],
+        "title": "WorkbookStructure",
+        "type": "object"
+      },
+      "WorkbookStructureRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "preservation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeaturePreservation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured result of a standard library save on a temporary copy (None if the check failed)"
+          },
+          "preservation_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preservation Error"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/WorkbookStructure"
+          },
+          "structure_id": {
+            "description": "'wst_<16 hex>'",
+            "title": "Structure Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "structure_id",
+          "file_id",
+          "project_id",
+          "created_at",
+          "sha256",
+          "structure"
+        ],
+        "title": "WorkbookStructureRecord",
         "type": "object"
       },
       "WorkbookXRay": {
@@ -8474,6 +12490,124 @@
           "elapsed_ms"
         ],
         "title": "WorkbookXRay",
+        "type": "object"
+      },
+      "WritebackPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "absence_cells_kept": {
+            "title": "Absence Cells Kept",
+            "type": "integer"
+          },
+          "cells_to_change": {
+            "title": "Cells To Change",
+            "type": "integer"
+          },
+          "cells_unchanged": {
+            "title": "Cells Unchanged",
+            "type": "integer"
+          },
+          "employees_not_in_workbook": {
+            "description": "Employees of the result with no row/column in the workbook (e.g. added in a scenario)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Employees Not In Workbook",
+            "type": "array"
+          },
+          "employees_without_result": {
+            "description": "Workbook people not in the result (e.g. removed in a scenario): their cells are left unchanged",
+            "items": {
+              "type": "string"
+            },
+            "title": "Employees Without Result",
+            "type": "array"
+          },
+          "formula_cells_skipped": {
+            "description": "Target cells holding a formula: never overwritten",
+            "title": "Formula Cells Skipped",
+            "type": "integer"
+          },
+          "ignored_cells_kept": {
+            "title": "Ignored Cells Kept",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "off_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code written where a shift is removed (None = the cell is cleared)",
+            "title": "Off Code"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "sheet_state": {
+            "title": "Sheet State",
+            "type": "string"
+          },
+          "shift_codes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Shift id -> code written into the workbook",
+            "title": "Shift Codes",
+            "type": "object"
+          },
+          "target_cells": {
+            "description": "Cells of imported people on days of the source",
+            "title": "Target Cells",
+            "type": "integer"
+          },
+          "unwritable_cells": {
+            "description": "Assignments that cannot be expressed in the workbook",
+            "title": "Unwritable Cells",
+            "type": "integer"
+          },
+          "unwritable_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unwritable Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sheet",
+          "sheet_state",
+          "range",
+          "target_cells",
+          "cells_to_change",
+          "cells_unchanged",
+          "formula_cells_skipped",
+          "absence_cells_kept",
+          "ignored_cells_kept",
+          "unwritable_cells",
+          "unwritable_reasons",
+          "employees_not_in_workbook",
+          "employees_without_result",
+          "shift_codes",
+          "off_code",
+          "notes"
+        ],
+        "title": "WritebackPlan",
         "type": "object"
       },
       "XRayDiffRequest": {
@@ -9743,6 +13877,261 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/files/{file_id}/schedule-import": {
+      "get": {
+        "operationId": "latest_schedule_import_api_v1_projects__project_id__files__file_id__schedule_import_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleImportRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Latest schedule-import proposal for a workbook, with every apply made from it",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "operationId": "start_schedule_import_api_v1_projects__project_id__files__file_id__schedule_import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a job that proposes schedule grids in a workbook (read-only; nothing is imported yet)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/scheduling-links": {
+      "get": {
+        "operationId": "schedule_file_links_api_v1_projects__project_id__files__file_id__scheduling_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleFileLink"
+                  },
+                  "title": "Response Schedule File Links Api V1 Projects  Project Id  Files  File Id  Scheduling Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Scheduling models imported from this file, and whether the file changed since",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/structure": {
+      "get": {
+        "operationId": "latest_structure_api_v1_projects__project_id__files__file_id__structure_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookStructureRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Latest deep workbook structure record for a file",
+        "tags": [
+          "workbook-xray"
+        ]
+      },
+      "post": {
+        "operationId": "start_structure_api_v1_projects__project_id__files__file_id__structure_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a deep workbook structure analysis job (regions, sheet roles, dependency map, risks)",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/files/{file_id}/tables": {
       "get": {
         "operationId": "list_file_tables_api_v1_projects__project_id__files__file_id__tables_get",
@@ -10501,6 +14890,75 @@
           }
         },
         "summary": "Record a user decision on a finding (never changes rules, files or models)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/schedule-scenario": {
+      "post": {
+        "description": "An explicit user action: the model's baseline is unchanged; the scenario is solved in the Scheduling Lab.",
+        "operationId": "add_schedule_scenario_api_v1_projects__project_id__reviews_findings__finding_key__schedule_scenario_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_key",
+            "required": true,
+            "schema": {
+              "title": "Finding Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReviewScenarioRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Add a reviewer's schedule_scenario proposal to its scheduling model as a saved scenario",
         "tags": [
           "reviews"
         ]
@@ -11423,6 +15881,391 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/schedule-imports/{import_id}/apply": {
+      "post": {
+        "operationId": "apply_schedule_import_api_v1_projects__project_id__schedule_imports__import_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Create a scheduling model from confirmed decisions; refused if the workbook changed or any value or assumption is unconfirmed",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/exports": {
+      "get": {
+        "operationId": "list_schedule_exports_api_v1_projects__project_id__scheduling_exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleExportRecord"
+                  },
+                  "title": "Response List Schedule Exports Api V1 Projects  Project Id  Scheduling Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Schedule exports, newest first (optionally for one run)",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "operationId": "start_schedule_export_api_v1_projects__project_id__scheduling_exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start an Excel export of a schedule result (a new file; originals are never written)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/exports/{export_id}": {
+      "get": {
+        "operationId": "get_schedule_export_api_v1_projects__project_id__scheduling_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleExportRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One schedule export with its plan, measured preservation and validation",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/exports/{export_id}/content": {
+      "get": {
+        "operationId": "schedule_export_content_api_v1_projects__project_id__scheduling_exports__export_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.ms-excel.sheet.macroEnabled.12": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "The exported workbook, unchanged"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Download the exported workbook (desktop main process only)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/impacts": {
+      "get": {
+        "operationId": "list_schedule_impacts_api_v1_projects__project_id__scheduling_impacts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleImpactRecord"
+                  },
+                  "title": "Response List Schedule Impacts Api V1 Projects  Project Id  Scheduling Impacts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Impact analyses, newest first (optionally for one model)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/impacts/{impact_id}": {
+      "get": {
+        "operationId": "get_schedule_impact_api_v1_projects__project_id__scheduling_impacts__impact_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "impact_id",
+            "required": true,
+            "schema": {
+              "title": "Impact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleImpactRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One impact analysis",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/scheduling/models": {
       "get": {
         "operationId": "list_models_api_v1_projects__project_id__scheduling_models_get",
@@ -11690,6 +16533,67 @@
           }
         },
         "summary": "Replace a scheduling model (optimistic concurrency with expected_version)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scheduling/models/{model_id}/impact": {
+      "post": {
+        "operationId": "start_schedule_impact_api_v1_projects__project_id__scheduling_models__model_id__impact_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleImpactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a change-impact analysis (composition, capacity, rotation, fairness, workbook formulas)",
         "tags": [
           "scheduling"
         ]

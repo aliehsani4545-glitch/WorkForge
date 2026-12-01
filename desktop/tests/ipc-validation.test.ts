@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs } from '../electron/ipc-validation';
+import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs, validateSaveScheduleExportArgs } from '../electron/ipc-validation';
 
 describe('validateApiRequest', () => {
   it('accepts normal API calls', () => {
@@ -52,6 +52,8 @@ describe('validateApiRequest', () => {
     ['GET', '/api/v1/projects/prj_0123456789abcdef/reviews/exports/REV-20261116-abcd1234/content'],
     ['GET', '/api/v1/projects/prj_0123456789abcdef/reviews/exports/REV-20261116-abcd1234/content/'],
     ['GET', '/api/v1/projects/x/reviews/exports/y/content?download=1'],
+    ['GET', '/api/v1/projects/prj_0123456789abcdef/scheduling/exports/SCX-20261130-abcd1234/content'],
+    ['GET', '/api/v1/projects/prj_0123456789abcdef/scheduling/exports/SCX-20261130-abcd1234/content/'],
   ])('blocks main-only route %s %s', (m, p) => {
     const r = validateApiRequest(m, p, m === 'POST' ? {} : undefined);
     expect(r.ok).toBe(false);
@@ -101,6 +103,17 @@ describe('isTrustedSenderUrl', () => {
   it('matches by origin for the dev server', () => {
     expect(isTrustedSenderUrl('http://localhost:5173/x', 'http://localhost:5173/')).toBe(true);
     expect(isTrustedSenderUrl('http://localhost:5174/', 'http://localhost:5173/')).toBe(false);
+  });
+});
+
+describe('validateSaveScheduleExportArgs', () => {
+  it('accepts only schedule export ids and still allows reading export records', () => {
+    expect(validateSaveScheduleExportArgs('prj_0123456789abcdef', 'SCX-20261130-abcd1234').ok).toBe(true);
+    for (const [p, e] of [['prj_0123456789abcdef', 'REV-20261116-abcd1234'], ['prj_0123456789abcdef', '../x'], ['x', 'SCX-20261130-abcd1234'], ['prj_0123456789abcdef', 7]] as const) {
+      expect(validateSaveScheduleExportArgs(p, e).ok).toBe(false);
+    }
+    expect(validateApiRequest('GET', '/api/v1/projects/p/scheduling/exports/SCX-20261130-abcd1234', undefined).ok).toBe(true);
+    expect(safeDefaultFileName('SCX-20261130-abcd1234.xlsm', 'x.xlsx')).toBe('SCX-20261130-abcd1234.xlsm');
   });
 });
 

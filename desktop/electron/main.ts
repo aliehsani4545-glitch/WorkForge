@@ -9,7 +9,7 @@ import path from 'node:path';
 import { IPC, type ApiResult, type FileGrant, type SaveExportResult } from '../../shared/contracts/bridge';
 import { BackendManager, resolveLaunchCommand } from './backend';
 import { APP_HOST, APP_SCHEME, contentTypeFor, resolveAppAsset } from './app-protocol';
-import { FILE_FILTERS, isTrustedSenderUrl, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs } from './ipc-validation';
+import { FILE_FILTERS, isTrustedSenderUrl, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs, validateSaveScheduleExportArgs } from './ipc-validation';
 
 // desktop/dist/main.cjs -> repo root is two levels up.
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -100,14 +100,10 @@ function registerIpc(be: BackendManager): void {
     return { ok: true, status: 200, data: grants };
   });
 
-  ipcMain.handle(IPC.filesSaveExport, async (event, rawProject: unknown, rawExport: unknown): Promise<ApiResult<SaveExportResult>> => {
-    if (!assertTrusted(event)) return forbidden('untrusted sender');
-    const v = validateSaveExportArgs(rawProject, rawExport);
-    if (!v.ok) return forbidden(v.reason);
-    const { projectId, exportId } = v.value;
-    const dl = await be.download(`/api/v1/projects/${projectId}/reviews/exports/${exportId}/content`);
+  const saveDownloaded = async (event: IpcMainInvokeEvent, contentPath: string, fallbackName: string): Promise<ApiResult<SaveExportResult>> => {
+    const dl = await be.download(contentPath);
     if (!dl.ok) return { ok: false, status: dl.status, error: dl.error };
-    const defaultName = safeDefaultFileName(dl.fileName, `${exportId}.zip`);
+    const defaultName = safeDefaultFileName(dl.fileName, fallbackName);
     const win = BrowserWindow.fromWebContents(event.sender);
     const ext = path.extname(defaultName).slice(1) || 'zip';
     const saveOptions: Electron.SaveDialogOptions = { defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
@@ -119,6 +115,23 @@ function registerIpc(be: BackendManager): void {
       return { ok: false, status: 500, error: { code: 'write_failed', message: (e as Error).message } };
     }
     return { ok: true, status: 200, data: { saved: true, file_name: path.basename(res.filePath), size_bytes: dl.bytes.byteLength } };
+  };
+
+  ipcMain.handle(IPC.filesSaveExport, async (event, rawProject: unknown, rawExport: unknown): Promise<ApiResult<SaveExportResult>> => {
+    if (!assertTrusted(event)) return forbidden('untrusted sender');
+    const v = validateSaveExportArgs(rawProject, rawExport);
+    if (!v.ok) return forbidden(v.reason);
+    const { projectId, exportId } = v.value;
+    return saveDownloaded(event, `/api/v1/projects/${projectId}/reviews/exports/${exportId}/content`, `${exportId}.zip`);
+  });
+
+  ipcMain.handle(IPC.filesSaveScheduleExport, async (event, rawProject: unknown, rawExport: unknown): Promise<ApiResult<SaveExportResult>> => {
+    if (!assertTrusted(event)) return forbidden('untrusted sender');
+    const v = validateSaveScheduleExportArgs(rawProject, rawExport);
+    if (!v.ok) return forbidden(v.reason);
+    const { projectId, exportId } = v.value;
+    // Exports are new files in the project's export folder; the user picks where the copy is saved.
+    return saveDownloaded(event, `/api/v1/projects/${projectId}/scheduling/exports/${exportId}/content`, `${exportId}.xlsx`);
   });
 
   be.on('status', (status) => {

@@ -3,13 +3,13 @@
  * CP-SAT engine, compare scenarios and inspect fairness and risks. Everything runs
  * on the local backend; nothing leaves the machine.
  */
-import { CalendarClock, FolderKanban, Play, Plus, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { CalendarClock, FileSpreadsheet, FolderKanban, Play, Plus, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
 import { useBackendApi, useBackendStatus } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
 import type { ErrorBody, Job, Project } from '@/api/types';
-import type { PrecheckReport, ScheduleModelBody } from '@/api/schedulingTypes';
+import type { PrecheckReport, ScheduleModel, ScheduleModelBody } from '@/api/schedulingTypes';
 import { useNavigation } from '@/app/navigation';
 import { QueryView } from '@/components/QueryView';
 import { Badge, Button, Checkbox, EmptyState, ErrorState, LoadingState, Panel, Select, cn } from '@/components/ui';
@@ -19,6 +19,9 @@ import { ProjectPicker, readLastProjectId, resolveInitialProject, writeLastProje
 import { errorMessages } from '@/pages/rule-builder/ruleModel';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
 
+import { ExportPanel } from './ExportPanel';
+import { ImpactPanel } from './ImpactPanel';
+import { ImportPanel } from './ImportPanel';
 import { ScheduleEditor } from './ScheduleEditor';
 import { ScheduleRunView } from './ScheduleRunView';
 import { STATUS_TONE, blankProblem, bodyFromProblem, fmt, scheduleRunIdFromJob } from './scheduleModel';
@@ -70,6 +73,8 @@ function SchedulingProjectView({ project }: { project: Project }) {
   const [timeLimit, setTimeLimit] = useState('10');
   const [resilience, setResilience] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [source, setSource] = useState<ScheduleModel['source']>(null);
   const request = useRef<ScheduleModelBody | null>(null);
 
   const run = useBackendApi(() => endpoints.getScheduleRun(project.id, runId ?? ''), [project.id, runId], { enabled: runId !== null });
@@ -113,6 +118,7 @@ function SchedulingProjectView({ project }: { project: Project }) {
     }
     setModelId(null);
     setVersion(null);
+    setSource(null);
     setDirty(true);
     setPrecheck(null);
   };
@@ -123,6 +129,7 @@ function SchedulingProjectView({ project }: { project: Project }) {
     setBusy(null);
     if (!r.ok) return setError({ title: 'Could not open the model', e: { ...r.error, status: r.status } });
     setDraft({ name: r.data.name, problem: r.data.problem, scenarios: r.data.scenarios });
+    setSource(r.data.source ?? null);
     setModelId(r.data.id);
     setVersion(r.data.version);
     setDirty(false);
@@ -176,6 +183,9 @@ function SchedulingProjectView({ project }: { project: Project }) {
           <Button size="sm" variant="secondary" onClick={() => void openNew(true)} loading={busy === 'example'} disabled={!ready}>
             Load example (20 people, 4 weeks)
           </Button>
+          <Button size="sm" variant="secondary" icon={<FileSpreadsheet size={13} aria-hidden="true" />} onClick={() => setImporting(true)} disabled={!ready}>
+            Import from Excel
+          </Button>
           <QueryView state={models} resource="models" compact isEmpty={(d) => d.length === 0} empty={<p className="px-1 text-xs text-fg-muted">No saved models.</p>}>
             {(list) => (
               <ul className="flex flex-col gap-1" aria-label="Scheduling models">
@@ -196,7 +206,10 @@ function SchedulingProjectView({ project }: { project: Project }) {
 
       <div className="flex min-w-0 flex-col gap-3">
         {error && <ErrorState compact title={error.title} code={error.e.code} message={errorDetails(error.e)} status={error.e.status} />}
-        {!draft ? (
+        {importing ? (
+          <ImportPanel projectId={project.id} onClose={() => setImporting(false)}
+            onImported={(id) => { setImporting(false); models.refetch(); void openModel(id); }} />
+        ) : !draft ? (
           <Panel>
             <EmptyState icon={CalendarClock} title="No model open"
               description="Open a saved model, start a new one, or load the example. WorkForge models staff, shifts, demand, hard rules and a fairness policy, then solves it locally with a deterministic optimiser." />
@@ -204,7 +217,7 @@ function SchedulingProjectView({ project }: { project: Project }) {
         ) : (
           <Panel
             title={draft.problem.name}
-            subtitle={<>{modelId ? `Saved model v${version}` : 'Not saved'}{dirty && <Badge tone="warning" className="ml-2">unsaved changes</Badge>}</>}
+            subtitle={<>{modelId ? `Saved model v${version}` : 'Not saved'}{dirty && <Badge tone="warning" className="ml-2">unsaved changes</Badge>}{modelId && source && <span className="ml-2" data-testid="model-source">· imported from {source.file_name}, sheet {source.sheet} {source.range} (SHA-256 {source.sha256.slice(0, 12)}…)</span>}</>}
             actions={
               <>
                 {modelId && <Button size="icon" variant="ghost" aria-label="Delete model" onClick={() => void remove()} disabled={busy !== null}><Trash2 size={14} aria-hidden="true" /></Button>}
@@ -235,7 +248,8 @@ function SchedulingProjectView({ project }: { project: Project }) {
               {jobState?.error && !solving && <ErrorState compact title={jobState.error.title} code={jobState.error.code} message={errorDetails(jobState.error)} status={jobState.error.status} />}
               {jobState?.job?.status === 'cancelled' && !jobState.error && <p className="text-xs text-warning">Solve cancelled; nothing was stored.</p>}
               {precheck && <PrecheckView report={precheck} />}
-              <p className="text-[11px] text-fg-subtle">Deterministic: 1 worker, fixed seed. The time limit is the solver's deterministic time per solve (baseline and each scenario); wall-clock time per solver call is capped at 3× the limit. If the fairness search finds no schedule in time, a fallback search with the same budget looks for any schedule that meets every hard rule (labelled as not fairness-optimised). “Optimal” is shown only when proven; a time-limited result is “feasible”. Solving never changes your files.</p>
+              {modelId && <ImpactPanel key={modelId} projectId={project.id} modelId={modelId} problem={draft.problem} scenarios={draft.scenarios} runId={runId} dirty={dirty} />}
+              <p className="text-[11px] text-fg-subtle">Deterministic: fixed seed and fixed work budgets. Each solve builds a schedule that meets every hard rule, improves fairness with a seeded local search, then lets CP-SAT try to improve it and compute a proven lower bound, all within the time limit (baseline and each scenario). The result says how far fairness was optimised: “proven optimal” only when CP-SAT proves it, otherwise the objective, the bound and the gap between them. If no valid schedule is found the run is labelled not fairness-optimised. Solving never changes your files.</p>
             </div>
           </Panel>
         )}
@@ -266,7 +280,10 @@ function SchedulingProjectView({ project }: { project: Project }) {
             ) : run.error ? (
               <ErrorState compact title="Could not load the run" code={run.error.code} message={run.error.message} status={run.errorStatus} onRetry={run.refetch} />
             ) : currentRun ? (
-              <ScheduleRunView run={currentRun} />
+              <>
+                <ScheduleRunView run={currentRun} />
+                <ExportPanel projectId={project.id} run={currentRun} model={modelId ? { id: modelId, source } : null} />
+              </>
             ) : (
               <LoadingState label="Loading run…" />
             )}

@@ -72,6 +72,8 @@ export interface WorkForgeBridge {
      * chosen path never reach the renderer. Cancelled -> { saved: false }.
      */
     saveExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
+    /** Save a stored schedule export (.xlsx / .xlsm) through a native Save dialog; same guarantees. */
+    saveScheduleExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
   };
   app: {
     version: string;
@@ -87,4 +89,5 @@ export const IPC = {
   backendStatusEvent: 'wf:backend:status',
   filesPick: 'wf:files:pick',
   filesSaveExport: 'wf:files:save-export',
+  filesSaveScheduleExport: 'wf:files:save-schedule-export',
 } as const;

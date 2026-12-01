@@ -217,7 +217,7 @@ def test_catalogue_descriptors_validate_against_wrp_schema():
         assert set(m.parameters_schema["required"]) <= set(m.parameters_schema["properties"])
         assert m.status == "available" and m.version == "1.0"
     ids = [m.method_id for m in CATALOGUE]
-    assert len(ids) == len(set(ids)) == 8
+    assert len(ids) == len(set(ids)) == 9
 
 
 # ---------------------------------------------------------------- properties

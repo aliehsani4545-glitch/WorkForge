@@ -16,6 +16,10 @@ import type {
   ScheduleRunSummary,
   SchedulingProblem,
 } from './schedulingTypes';
+import type { ScheduleExportRecord, ScheduleExportRequest } from './scheduleExportTypes';
+import type { ScheduleFileLink, ScheduleImpactRecord, ScheduleImpactRequest } from './scheduleImpactTypes';
+import type { ScheduleImportRecord, ScheduleImportRequest, ScheduleImportResult } from './scheduleImportTypes';
+import type { WorkbookStructureRecord } from './structureTypes';
 import type {
   AppSettings,
   AppSettingsUpdate,
@@ -113,6 +117,10 @@ export const endpoints = {
     call<XRayRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray`)),
   getFormulaPattern: (projectId: string, fileId: string, sheet: string, cell: string) =>
     call<FormulaPatternComparison>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/xray/pattern`, { sheet, cell })),
+  analyzeStructure: (projectId: string, fileId: string) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/structure`)),
+  getStructure: (projectId: string, fileId: string) =>
+    call<WorkbookStructureRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/structure`)),
   diffWorkbooks: (projectId: string, body: XRayDiffRequest) =>
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/xray/diff`), body),
 
@@ -162,6 +170,9 @@ export const endpoints = {
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/verify`), body),
   verifyAllFindings: (projectId: string, importId: string, onlyPending = true) =>
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/verify-all`), { only_pending: onlyPending }),
+  addScheduleScenarioFromFinding: (projectId: string, key: string, expectedVersion?: number) =>
+    call<ScheduleModel>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/schedule-scenario`),
+      expectedVersion === undefined ? {} : { expected_version: expectedVersion }),
   createDecision: (projectId: string, key: string, body: UserDecisionCreate) =>
     call<UserDecision>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/decisions`), body),
   startVerificationResponse: (projectId: string, importId: string, body: VerificationResponseRequest) =>
@@ -177,6 +188,26 @@ export const endpoints = {
     call<ScheduleModelSummary[]>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/models`)),
   getScheduleModel: (projectId: string, modelId: string) =>
     call<ScheduleModel>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/models/${seg(modelId)}`)),
+  startScheduleExport: (projectId: string, body: ScheduleExportRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/scheduling/exports`), body),
+  listScheduleExports: (projectId: string, runId?: string) =>
+    call<ScheduleExportRecord[]>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/exports`, runId ? { run_id: runId } : undefined)),
+  getScheduleExport: (projectId: string, exportId: string) =>
+    call<ScheduleExportRecord>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/exports/${seg(exportId)}`)),
+  startScheduleImpact: (projectId: string, modelId: string, body: ScheduleImpactRequest) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/scheduling/models/${seg(modelId)}/impact`), body),
+  listScheduleImpacts: (projectId: string, modelId?: string) =>
+    call<ScheduleImpactRecord[]>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/impacts`, modelId ? { model_id: modelId } : undefined)),
+  getScheduleImpact: (projectId: string, impactId: string) =>
+    call<ScheduleImpactRecord>('GET', apiPath(`/projects/${seg(projectId)}/scheduling/impacts/${seg(impactId)}`)),
+  scheduleFileLinks: (projectId: string, fileId: string) =>
+    call<ScheduleFileLink[]>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/scheduling-links`)),
+  startScheduleImport: (projectId: string, fileId: string) =>
+    call<Job>('POST', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/schedule-import`)),
+  getScheduleImport: (projectId: string, fileId: string) =>
+    call<ScheduleImportRecord>('GET', apiPath(`/projects/${seg(projectId)}/files/${seg(fileId)}/schedule-import`)),
+  applyScheduleImport: (projectId: string, importId: string, body: ScheduleImportRequest) =>
+    call<ScheduleImportResult>('POST', apiPath(`/projects/${seg(projectId)}/schedule-imports/${seg(importId)}/apply`), body),
   createScheduleModel: (projectId: string, body: ScheduleModelBody) =>
     call<ScheduleModel>('POST', apiPath(`/projects/${seg(projectId)}/scheduling/models`), body),
   updateScheduleModel: (projectId: string, modelId: string, body: ScheduleModelBody, expectedVersion?: number) =>

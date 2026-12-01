@@ -1002,6 +1002,8 @@ export interface ReviewExportRequest {
   max_rows_per_table: number;
   anonymize_columns: string[];
   questions: string[];
+  /** Scheduling models whose current results are included (employee names withheld). */
+  schedule_model_ids?: string[];
   /** Must be true for the export job; preview accepts false. */
   user_confirmed_contents: boolean;
 }

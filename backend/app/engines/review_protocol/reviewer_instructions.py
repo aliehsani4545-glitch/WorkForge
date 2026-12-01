@@ -78,6 +78,24 @@ REQUIRED_FIELDS_TEXT = (
 )
 
 
+SCHEDULING_TEXT = "\n".join([
+    "## Scheduling models",
+    "",
+    "The package's `scheduling` section describes scheduling models: shifts, demand, rules, the fairness policy "
+    "and employees **by id only** (names are withheld), plus the latest run and change-impact analysis. Refer to "
+    "people only by employee id.",
+    "",
+    "To propose a change to a schedule, write a finding with `finding_type` \"recommendation\", category "
+    "\"scheduling_recommendation\", and `suggested_verification` "
+    "`{\"method\": \"schedule_scenario\", \"parameters\": {\"model_id\": ..., \"problem_fingerprint\": ..., "
+    "\"changes\": [...], \"claim\": \"feasible\" or \"fairer\"}}`, copying `model_id` and "
+    "`problem_fingerprint` from `scheduling.models[]` and using only the change kinds in "
+    "`scheduling.scenario_change_kinds`. WorkForge solves the current model and your scenario with the same "
+    "deterministic options and reports measured results; it does not apply your proposal to the model. Cite "
+    "WorkForge findings you build on in `related_finding_ids` (their `WF-...` ids).",
+])
+
+
 def _param_names(method: MethodDescriptor) -> list[str]:
     props = method.parameters_schema.get("properties") if isinstance(method.parameters_schema, dict) else None
     return sorted(props) if isinstance(props, dict) else []
@@ -123,11 +141,12 @@ def _response_section(response_schema_file: str, example_file: str, review_id: s
 def build_reviewer_instructions(round: int, methods: list[MethodDescriptor], response_schema_file: str,
                                 example_file: str, *, review_id: str = "<review_id from the package>",
                                 project_id: str = "<project_id from the package>",
-                                version: str = "1.0") -> str:
+                                version: str = "1.0", scheduling: bool = False) -> str:
     return "\n\n".join([
         "# Reviewer instructions",
         BASE_INSTRUCTION,
         method_catalogue_text(methods),
+        *([SCHEDULING_TEXT] if scheduling else []),
         _response_section(response_schema_file, example_file, review_id, project_id, round, version),
     ])
 

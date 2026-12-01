@@ -47,9 +47,11 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P10-01 | Scheduling engine: CP-SAT, hard rules, fairness, infeasibility core, validation, scenarios, resilience | lead | ✅ |
 | P10-02 | Scheduling API + storage (models, append-only runs) | lead | ✅ |
 | P10-03 | Scheduling Lab UI | lead | ✅ |
-| P10-04 | Import scheduling model from attached XLSX/CSV; export schedule to new XLSX | — | ⏳ |
-| P10-05 | Scheduling runs in WRP packages; verify reviewer-proposed schedules | — | ⏳ |
+| P10-04 | Import scheduling model from attached XLSX/CSV; export schedule to new XLSX or write back to a copy (docs/SCHEDULE_IMPORT.md, docs/SCHEDULE_EXPORT.md) | lead | ✅ |
+| P10-05 | Scheduling runs and change-impact analyses in WRP packages and internal findings; verify reviewer-proposed scenarios and add them to the model (docs/SCHEDULE_INTEGRATION.md, docs/CLAUDE_EXCHANGE_E2E.md) | lead | ✅ |
+| P10-07 | Change impact: composition, capacity, rotation, fairness, workbook formula dependents | lead | ✅ |
 | P10-06 | Scheduling Lab e2e test (example → pre-check → solve → results) | lead | ✅ |
+| P10-08 | Offline verification: whole desktop workflow and all suites with networking unavailable (docs/OFFLINE_VERIFICATION.md) | lead | ✅ |
 
 ## Known risks
 - ⚠️ Windows Smart App Control blocks new native wheels (ADR-004). Distribution needs code signing.
@@ -57,7 +59,8 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 - OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008). Re-check on upgrade.
 
 ## Next action
-P10-04 (import a scheduling model from attached files), then P10-05 (scheduling in the review loop).
+Milestone complete (P1-P6, see docs/MILESTONE_REPORT.md); all work is uncommitted on `milestone-excel-fairness`
+and awaits review and an authorised commit.
 
 ## Known risks (added)
 - Backup restore not implemented yet.

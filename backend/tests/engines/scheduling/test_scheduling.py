@@ -9,7 +9,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.engines.scheduling import apply_scenario, evaluate, example_problem, feasible_without, precheck, solve
-from app.models.scheduling import (EvaluateRequest, Scenario, SchedulingProblem, SolverOptions, SolveStatus)
+from app.models.scheduling import (EvaluateRequest, OptimisationQuality, Scenario, SchedulingProblem, SolverOptions,
+                                   SolveStatus)
 
 FAST = SolverOptions(time_limit_seconds=5)
 
@@ -63,14 +64,119 @@ def test_status_is_never_optimal_without_proof():
     assert r.status_explanation.startswith("Optimal:") == (r.status == SolveStatus.optimal)
 
 
-def test_fallback_returns_valid_unoptimised_schedule_deterministically():
-    """A time limit too short for the fairness search falls back to a hard-rule-valid schedule."""
-    from app.engines.scheduling.solver import FALLBACK_NOTE
+def test_short_time_limit_still_gives_valid_reported_schedule_deterministically():
+    """Even a very short limit returns a hard-rule-valid schedule with an honest optimisation report."""
     a = solve(example_problem(), SolverOptions(time_limit_seconds=0.2))
     b = solve(example_problem(), SolverOptions(time_limit_seconds=0.2))
     assert a.status == SolveStatus.feasible and a.hard_violations == [] and a.coverage_shortfalls == []
-    assert FALLBACK_NOTE in a.notes
     assert a.assignments == b.assignments
+    rep = a.optimisation
+    assert rep is not None and rep.quality != OptimisationQuality.proven_optimal
+    assert [p.name for p in rep.phases][:2] == ["construction", "local_search"]
+    assert rep.objective is not None and rep.construction_objective is not None
+    assert rep.objective <= rep.construction_objective
+    if rep.lower_bound is not None:
+        assert rep.lower_bound <= rep.objective + 1e-6 and rep.gap_percent is not None
+
+
+def test_optimisation_report_never_claims_more_than_measured():
+    r = solve(problem(), FAST)
+    rep = r.optimisation
+    assert rep is not None
+    if rep.quality == OptimisationQuality.proven_optimal:
+        assert r.status == SolveStatus.optimal
+        assert rep.lower_bound is not None and rep.objective == pytest.approx(rep.lower_bound)
+        assert "Proven optimal" in rep.explanation
+    else:
+        assert r.status != SolveStatus.optimal
+        assert "not proven" in rep.explanation.lower() or "not optimised" in rep.explanation.lower()
+    # the reported objective is recomputed from the schedule, not copied from the solver
+    from app.engines.scheduling.heuristic import objective_value
+    from app.engines.scheduling.index import build_index
+    idx = build_index(problem())
+    grid = [[None] * idx.days for _ in idx.employees]
+    for a in r.assignments:
+        grid[idx.emp_pos[a.employee_id]][a.day] = idx.shift_pos[a.shift_id]
+    assert rep.objective == objective_value(idx, grid) == r.objective
+
+
+def test_small_problem_is_proven_optimal_with_matching_objective():
+    """CP-SAT, the local search and objective_value score schedules identically: when CP-SAT proves
+    optimality, the recomputed objective equals its bound."""
+    r = solve(problem(days=3), SolverOptions(time_limit_seconds=10))
+    assert r.status == SolveStatus.optimal
+    assert r.optimisation.quality == OptimisationQuality.proven_optimal
+    assert r.optimisation.objective == pytest.approx(r.optimisation.lower_bound)
+
+
+def test_heuristic_never_breaks_hard_rules_with_locks_limits_and_absences():
+    from app.engines.scheduling.heuristic import construct, improve
+    from app.engines.scheduling.index import build_index
+    from app.engines.scheduling.metrics import validate
+    from app.models.scheduling import Assignment
+    p = example_problem()
+    emps = [e.model_copy(update={"max_shifts": 18, "max_consecutive_days": 4}) if i % 3 == 0 else e
+            for i, e in enumerate(p.employees)]
+    locks = [{"employee_id": "E03", "day": 3, "shift_id": "N"}, {"employee_id": "E05", "day": 4},
+             {"employee_id": "E08", "day": 10, "shift_id": "D"}]
+    p = SchedulingProblem.model_validate({**p.model_dump(), "employees": [e.model_dump() for e in emps],
+                                          "locks": locks})
+    idx = build_index(p)
+    grid = construct(idx)
+
+    def to_assign(g):
+        return [Assignment(employee_id=idx.employees[e].id, day=d, shift_id=idx.shifts[s].id)
+                for e, row in enumerate(g) for d, s in enumerate(row) if s is not None]
+
+    assert validate(idx, to_assign(grid))[0] == []
+    for seed in range(3):
+        better, stats = improve(idx, grid, seed=seed, iterations=20_000)
+        assert validate(idx, to_assign(better))[0] == []
+        assert stats.final_objective <= stats.initial_objective
+
+
+def test_large_roster_is_balanced_within_limit():
+    """Regression for the scale problem: 100 employees over 12 weeks used to come back unbalanced
+    (worst deviation 185 weighted hours). Now the worst deviation stays within a few hours."""
+    from app.engines.scheduling.examples import benchmark_problem
+    r = solve(benchmark_problem(100, 84), SolverOptions(time_limit_seconds=10))
+    assert r.status == SolveStatus.feasible and r.hard_violations == []
+    assert r.fairness is not None and r.fairness.max_abs_deviation <= 10
+    assert r.optimisation.quality in (OptimisationQuality.optimised, OptimisationQuality.partially_optimised)
+
+
+def test_large_roster_respects_time_limit_and_says_when_bound_is_missing():
+    """200 employees x 84 days: building the CP-SAT model alone takes seconds, so with a short limit
+    the polish is skipped and the report must say there is no lower bound (no invented gap)."""
+    import time
+    from app.engines.scheduling.examples import benchmark_problem
+    t = time.perf_counter()
+    r = solve(benchmark_problem(200, 84), SolverOptions(time_limit_seconds=10))
+    assert time.perf_counter() - t < 10 * 1.5
+    assert r.status == SolveStatus.feasible and r.hard_violations == []
+    if r.optimisation.lower_bound is None:
+        assert r.optimisation.gap_percent is None
+        assert any("no lower bound" in n for n in r.notes)
+
+
+def test_large_roster_report_is_reproducible_including_bound():
+    """Same input and seed: identical schedule and identical optimisation report (quality, objectives,
+    phases run), apart from measured seconds and the wall-clock-limited CP-SAT bound."""
+    from app.engines.scheduling.examples import benchmark_problem
+
+    def report(r):
+        # the CP-SAT lower bound is wall-clock limited (documented), everything else must match
+        d = r.optimisation.model_dump(exclude={"lower_bound", "gap_percent", "explanation"})
+        for ph in d["phases"]:
+            ph.pop("seconds")
+            if ph["name"] == "cp_sat_polish":
+                ph.pop("outcome")
+        return d
+    a = solve(benchmark_problem(60, 56), SolverOptions(time_limit_seconds=10))
+    b = solve(benchmark_problem(60, 56), SolverOptions(time_limit_seconds=10))
+    assert a.assignments == b.assignments
+    if a.optimisation.deterministic and b.optimisation.deterministic:
+        assert report(a) == report(b)
 
 
 def test_single_worker_runs_are_reproducible():
@@ -249,3 +355,37 @@ def test_tag_balance_regression_ortools_abs_offset():
 def test_structural_errors_are_rejected(over, msg):
     with pytest.raises(ValidationError, match=msg):
         problem(**over)
+
+
+
+def ward_problem(tmp_path) -> SchedulingProblem:
+    """The synthetic ward roster (sample_data/ward_roster.py) imported as the e2e test imports it."""
+    from tests.test_claude_exchange_e2e import KIND, SHIFTS, WARD
+    from app.engines.schedule_import import build_problem, propose
+    from app.models.schedule_import import PersonDecision, ScheduleImportRequest, ValueDecision
+    from app.models.scheduling import ShiftType
+    path = WARD.build(tmp_path / "ward.xlsx")
+    prop = propose(path, "f", "ward")
+    c = prop.candidates[0]
+    req = ScheduleImportRequest(
+        sha256=prop.sha256, candidate_id=c.candidate_id, model_name="ward", empty_means="off", empty_confirmed=True,
+        derive_demand=True, people=[PersonDecision(index=x.index, include=True) for x in c.people],
+        values=[ValueDecision(value=v.value, kind=KIND[v.value][0], shift_id=KIND[v.value][1], confirmed=True)
+                for v in c.values],
+        shifts=[ShiftType.model_validate(s) for s in SHIFTS], shift_times_confirmed=True)
+    return build_problem(path, "f", "ward", c, req)[0]
+
+
+def test_infeasible_scenario_with_failed_construction_does_not_abort(tmp_path):
+    """Regression (found by the Claude-exchange e2e test): seven of fourteen nurses on leave in the same week make
+    the ward infeasible and its construction invalid. CP-SAT 9.12's interleaved portfolio aborted the whole
+    process when given that invalid construction as a hint; the feasibility search now runs without it."""
+    p = ward_problem(tmp_path)
+    changes = [{"kind": "absence", "employee_id": e.id, "from_day": 14, "to_day": 20} for e in p.employees[:7]]
+    scen, _ = apply_scenario(p, Scenario(id="x", name="leave", changes=changes))
+    r = solve(scen, SolverOptions(time_limit_seconds=2))
+    assert r.status == SolveStatus.infeasible and r.conflicts
+    six = [{"kind": "absence", "employee_id": e.id, "from_day": 14, "to_day": 20} for e in p.employees[:6]]
+    tight, _ = apply_scenario(p, Scenario(id="y", name="leave", changes=six))
+    entry = feasible_without(tight, tight.employees[-1].id, SolverOptions(time_limit_seconds=2))
+    assert entry.status in (SolveStatus.infeasible, SolveStatus.feasible, SolveStatus.optimal, SolveStatus.unknown)

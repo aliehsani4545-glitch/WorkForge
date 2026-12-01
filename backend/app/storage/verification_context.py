@@ -38,7 +38,8 @@ import polars as pl
 from openpyxl.utils import coordinate_to_tuple
 
 from app.core.errors import NotFoundError, ValidationFailed, WorkForgeError
-from app.engines.cross_validation.providers import Ambiguous, FileRef, FileResolution, NotFound
+from app.engines.cross_validation.providers import (Ambiguous, FileRef, FileResolution, NotFound,
+                                                   ScheduleModelRef)
 from app.engines.datasets import LoadedTable, list_tables, load_table
 from app.engines.file_intelligence.hashing import sha256_file
 from app.models.rules import ReferenceRule, Rule
@@ -46,6 +47,7 @@ from app.models.xray import WorkbookXRay, XRayRecord
 from app.storage.audit import ProjectDatabases
 from app.storage.grants import GrantService
 from app.storage.project_files import is_project_file_id
+from app.storage.schedule_store import ScheduleModel, fingerprint
 
 WORKBOOK_EXTENSIONS = frozenset({"xlsx", "xlsm"})
 MAX_CACHED_TABLES = 32
@@ -228,3 +230,17 @@ class ProjectVerificationContext:
         for r in ws.iter_rows(min_row=row, max_row=row, min_col=col, max_col=col, values_only=True):
             return r[0] if r else None
         return None
+
+    def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
+        if not isinstance(model_id, str):
+            return None
+        with self._dbs.connect(self._project_id) as conn:
+            try:
+                row = conn.execute("SELECT record FROM schedule_models WHERE id = ?", (model_id,)).fetchone()
+            except sqlite3.Error:
+                return None
+        if row is None:
+            return None
+        m = ScheduleModel.model_validate_json(row["record"])
+        return ScheduleModelRef(model_id=m.id, name=m.name, version=m.version, problem=m.problem,
+                                fingerprint=fingerprint(m.problem))

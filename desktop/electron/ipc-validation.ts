@@ -21,6 +21,7 @@ const MAIN_ONLY: ReadonlyArray<{ method: HttpMethod | '*'; pattern: RegExp }> = 
   { method: 'POST', pattern: /^\/api\/v1\/files\/grants$/ },
   // Raw export bytes are written to disk by main after a native Save dialog.
   { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/reviews\/exports\/[^/]+\/content$/ },
+  { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/scheduling\/exports\/[^/]+\/content$/ },
 ];
 
 export function isMainOnlyRoute(method: string, pathname: string): boolean {
@@ -64,6 +65,7 @@ export function validateApiRequest(method: unknown, fullPath: unknown, body: unk
 
 const PROJECT_ID_RE = /^prj_[0-9a-f]{16}$/;
 const EXPORT_ID_RE = /^(REV|VRS)-[0-9]{8}-[0-9a-f]{8}$/;
+const SCHEDULE_EXPORT_ID_RE = /^SCX-[0-9]{8}-[0-9a-f]{8}$/;
 
 export function validateSaveExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
   if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
@@ -71,10 +73,16 @@ export function validateSaveExportArgs(projectId: unknown, exportId: unknown): V
   return { ok: true, value: { projectId, exportId } };
 }
 
+export function validateSaveScheduleExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
+  if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
+  if (typeof exportId !== 'string' || !SCHEDULE_EXPORT_ID_RE.test(exportId)) return { ok: false, reason: 'invalid export id' };
+  return { ok: true, value: { projectId, exportId } };
+}
+
 /** Keep only a safe base name for the Save dialog default. */
 export function safeDefaultFileName(name: string | null, fallback: string): string {
   const base = (name ?? '').split(/[\\/]/).pop() ?? '';
-  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md)$/.test(base) ? base : fallback;
+  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md|xlsx|xlsm)$/.test(base) ? base : fallback;
 }
 
 export function validatePickOptions(raw: unknown): Validation<PickFilesOptions> {

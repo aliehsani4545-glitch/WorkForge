@@ -1,7 +1,7 @@
 /** Results of one schedule run: status, conflicts, risks, fairness, schedule grid, scenarios, resilience. */
 import { useState } from 'react';
 
-import type { RiskItem, ScheduleResult, ScheduleRun } from '@/api/schedulingTypes';
+import type { OptimisationQuality, OptimisationReport, RiskItem, ScheduleResult, ScheduleRun } from '@/api/schedulingTypes';
 import { Badge, Tabs, cn } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 
@@ -18,7 +18,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Risks({ risks }: { risks: RiskItem[] }) {
+export function Risks({ risks }: { risks: RiskItem[] }) {
   if (risks.length === 0) return <p className="text-xs text-fg-muted">No risks detected by the documented checks.</p>;
   return (
     <ul className="flex flex-col gap-2" aria-label="Risk register">
@@ -38,6 +38,59 @@ function Risks({ risks }: { risks: RiskItem[] }) {
   );
 }
 
+const QUALITY_LABEL: Record<OptimisationQuality, string> = {
+  proven_optimal: 'proven optimal',
+  optimised: 'optimised (not proven optimal)',
+  partially_optimised: 'partially optimised (stopped early)',
+  not_optimised: 'not fairness-optimised',
+};
+const QUALITY_TONE: Record<OptimisationQuality, 'success' | 'info' | 'warning' | 'neutral'> = {
+  proven_optimal: 'success',
+  optimised: 'info',
+  partially_optimised: 'warning',
+  not_optimised: 'warning',
+};
+const PHASE_LABEL: Record<string, string> = {
+  construction: 'Construction',
+  feasibility_search: 'Feasibility search (CP-SAT)',
+  local_search: 'Local search',
+  cp_sat_polish: 'CP-SAT polish and bound',
+};
+
+/** What the optimiser measured: quality label, objective vs proven bound, and each phase. */
+function OptimisationPanel({ report }: { report: OptimisationReport }) {
+  return (
+    <section aria-label="Optimisation report" className="rounded-md border border-line p-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-fg">Fairness optimisation</span>
+        <Badge tone={QUALITY_TONE[report.quality]}>{QUALITY_LABEL[report.quality]}</Badge>
+        {report.deterministic ? <span className="text-fg-subtle">reproducible with the same input and seed</span>
+          : <span className="text-warning">not guaranteed reproducible (a wall-clock guard fired)</span>}
+      </div>
+      <p className="mt-1 text-fg-muted">{report.explanation}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+        <Stat label="Objective (lower is fairer)" value={fmt(report.objective, 0)} hint="Recomputed from the returned schedule. 10 units = one weighted hour (or one shift) of deviation at weight 1." />
+        <Stat label="Proven lower bound" value={report.lower_bound === null ? 'none' : fmt(report.lower_bound, 0)} hint="No schedule can score below this. 'none' = CP-SAT did not produce a bound within the limit." />
+        <Stat label="Gap to bound" value={report.gap_percent === null ? 'unknown' : `${fmt(report.gap_percent, 1)} %`} hint="The true optimum lies between the bound and the objective. A large gap often reflects a weak bound, not a poor schedule." />
+        {report.construction_objective != null && <Stat label="Before improvement" value={fmt(report.construction_objective, 0)} />}
+      </div>
+      <table className="mt-2 w-full text-left" aria-label="Optimisation phases">
+        <thead><tr className="text-fg-muted"><th className="pr-2 font-medium">Phase</th><th className="pr-2 font-medium">Time</th><th className="pr-2 font-medium">Objective</th><th className="font-medium">Outcome</th></tr></thead>
+        <tbody>
+          {report.phases.map((ph, i) => (
+            <tr key={i} className="align-top">
+              <td className="pr-2 text-fg">{PHASE_LABEL[ph.name] ?? ph.name}</td>
+              <td className="pr-2 tabular-nums">{fmt(ph.seconds, 2)} s</td>
+              <td className="pr-2 tabular-nums">{ph.objective == null ? '–' : fmt(ph.objective, 0)}</td>
+              <td className="text-fg-muted">{ph.outcome}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function Overview({ result }: { result: ScheduleResult }) {
   const f = result.fairness;
   return (
@@ -46,6 +99,7 @@ function Overview({ result }: { result: ScheduleResult }) {
         <Badge tone={STATUS_TONE[result.status]} dot>{result.status}</Badge>
         <span className="text-xs text-fg-muted">{result.status_explanation}</span>
       </div>
+      {result.optimisation && <OptimisationPanel report={result.optimisation} />}
       {result.hard_violations.length > 0 && (
         <div role="alert" className="rounded-md border border-danger p-2 text-xs text-danger">
           Independent re-check found {result.hard_violations.length} hard-rule violation(s). Do not use this schedule.

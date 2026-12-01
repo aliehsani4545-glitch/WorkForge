@@ -101,3 +101,14 @@ Phase 12 stabilization. Note that the rule expression models now emit
 - Measurement caveat: two runs reported about 20,400 s of elapsed time for jobs that take seconds.
   An unrelated test run in parallel reported the same span, so the machine was suspended. These
   figures are not solver timings.
+
+### ADR-008 addendum: no hint for the interleaved feasibility search (2026-12-01)
+- Found by the Claude-exchange end-to-end test: an infeasible ward scenario (seven of fourteen nurses on
+  leave in one week) whose construction failed made CP-SAT 9.12 abort the Python process
+  (`Check failed: heuristics.fixed_search != nullptr`) in the interleaved portfolio. Reproduced in isolation:
+  plain search, hint alone, interleave alone and the assumption core all return INFEASIBLE; only
+  interleave + an infeasible hint aborts. `repair_hint` on or off, and dropping the `fs_random_no_lp`
+  subsolver, did not avoid it.
+- **Decision:** the deterministic feasibility search runs without the construction hint (the hint is
+  infeasible by definition there); parallel solves keep it; the polish keeps its hint (a valid schedule).
+  Regression test `test_infeasible_scenario_with_failed_construction_does_not_abort`. Re-check on upgrade.

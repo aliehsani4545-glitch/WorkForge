@@ -268,7 +268,7 @@ function RulesTab({ body, set }: { body: ScheduleModelBody; set: (b: ScheduleMod
   );
 }
 
-function changeLabel(c: ScenarioChange, name: (id: string) => string): string {
+export function changeLabel(c: ScenarioChange, name: (id: string) => string): string {
   switch (c.kind) {
     case 'absence': return `${name(c.employee_id)} absent days ${c.from_day + 1}-${c.to_day + 1}`;
     case 'remove_employee': return `Remove ${name(c.employee_id)}`;

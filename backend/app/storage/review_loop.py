@@ -197,6 +197,59 @@ class InternalFinding(ApiModel):
 
 
 # ---------------------------------------------------------------- helpers
+def reference_warnings(parsed: ParsedReview, index: dict[str, Any], export_id: str) -> list[str]:
+    """Warnings for identifiers a response cites that are not in the linked package.
+
+    Checked: ``related_finding_ids`` (WorkForge ``WF-`` ids against the package's findings, other ids against
+    the response's own findings) and, in ``suggested_verification.parameters``, scheduling model ids, their
+    fingerprints and the employee and shift ids in proposed changes. ``index`` is empty for packages exported
+    before these identifiers were recorded; nothing is checked then.
+    """
+    if not index:
+        return []
+    package_ids = set(index.get("finding_ids", []))
+    models: dict[str, Any] = index.get("schedule_models", {})
+    own = {str(vf.normalized.get("finding_id")) for vf in parsed.findings}
+    out: list[str] = []
+    for vf in parsed.findings:
+        n = vf.normalized
+        fid = truncate(n.get("finding_id"), 128)
+        for rid in n.get("related_finding_ids") or []:
+            r = str(rid)
+            if r.startswith("WF-") and r not in package_ids:
+                out.append(f"Finding {fid} cites WorkForge finding {truncate(r, 128)}, which is not in export {export_id}")
+            elif not r.startswith("WF-") and r not in own:
+                out.append(f"Finding {fid} cites finding {truncate(r, 128)}, which is neither in this response nor a "
+                           "WorkForge finding id")
+        sv = n.get("suggested_verification")
+        params = sv.get("parameters") if isinstance(sv, dict) else None
+        if not isinstance(params, dict) or "model_id" not in params:
+            continue
+        mid = str(params.get("model_id"))
+        model = models.get(mid)
+        if model is None:
+            out.append(f"Finding {fid} proposes a scenario for scheduling model {truncate(mid, 128)}, which is not in "
+                       f"export {export_id}")
+            continue
+        fp = params.get("problem_fingerprint")
+        if isinstance(fp, str) and fp and fp.lower() != model.get("fingerprint"):
+            out.append(f"Finding {fid}: problem_fingerprint does not match model {mid} in export {export_id}")
+        emp, shifts = set(model.get("employees", [])), set(model.get("shifts", []))
+        changes = params.get("changes")
+        for i, ch in enumerate(changes if isinstance(changes, list) else []):
+            if not isinstance(ch, dict):
+                continue
+            e = ch.get("employee_id")
+            if e is not None and str(e) not in emp:
+                out.append(f"Finding {fid}: change {i} names employee {truncate(e, 128)}, who is not in model {mid}")
+            sh = ch.get("shift_id")
+            if sh is not None and str(sh) not in shifts:
+                out.append(f"Finding {fid}: change {i} names shift {truncate(sh, 128)}, which is not in model {mid}")
+    if len(out) > MAX_SOURCE_WARNINGS:
+        out = out[:MAX_SOURCE_WARNINGS] + [f"{len(out) - MAX_SOURCE_WARNINGS} further reference warnings omitted"]
+    return out
+
+
 def _hex_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(8)}"
 
@@ -334,7 +387,7 @@ class ReviewLoopService:
                          parsed: ParsedReview) -> dict[str, Any]:
         warnings = list(parsed.warnings)
         review_id = str(parsed.review_id)
-        linked = conn.execute("SELECT id, round, source_file_ids, source_hashes FROM review_exports"
+        linked = conn.execute("SELECT id, round, source_file_ids, source_hashes, reference_index FROM review_exports"
                               " WHERE id = ? AND document_type = 'review_package'", (review_id,)).fetchone()
         mismatch = parsed.project_id != project_id
         accepted = False
@@ -356,6 +409,8 @@ class ReviewLoopService:
         if request.attach_to_review_id:
             warnings.append("attach_to_review_id is ignored for structured reviews")
         warnings += self._source_warnings(conn, parsed, linked)
+        if linked is not None:
+            warnings += reference_warnings(parsed, json.loads(linked["reference_index"]), linked["id"])
         return {"review_id": review_id, "linked_export_id": linked["id"] if linked is not None else None,
                 "round": round_, "warnings": warnings, "mismatch_accepted": accepted,
                 "provider": str(parsed.reviewer.get("provider", "unknown")),
@@ -861,10 +916,12 @@ class ReviewLoopService:
             ids = [r["id"] for r in conn.execute(
                 "SELECT id FROM project_files WHERE id IN (SELECT DISTINCT file_id FROM file_inspections)"
                 " ORDER BY seq").fetchall()]
-        if not ids:
+            models = [r["id"] for r in conn.execute("SELECT id FROM schedule_models ORDER BY created_at, id"
+                                                     ).fetchall()]
+        if not ids and not models:
             return []
         request = ReviewExportRequest(mode=ExportMode.findings_only, project_file_ids=ids,
-                                      user_confirmed_contents=True)
+                                      schedule_model_ids=models[:50], user_confirmed_contents=True)
         plan = self._reviews._plan(project_id, request, require_confirmation=False)  # noqa: SLF001
         pctx = PackageContext(
             review_id="INTERNAL", project_id=project_id, project_name=project.name, round=1, created_at=utcnow(),
@@ -874,7 +931,7 @@ class ReviewLoopService:
             xrays={s.file_id: s.xray.xray for s in plan.sources if s.xray is not None},
             quality_reports=[(s.file_id, q.report) for s in plan.sources for q in s.quality],
             rule_results=[r for s in plan.sources for r in s.rule_results], methods=list(CATALOGUE),
-            included=list(plan.included), excluded=list(plan.excluded))
+            included=list(plan.included), excluded=list(plan.excluded), schedules=list(plan.schedules))
         findings = build_review_package(pctx)["findings"]
         return [InternalFinding(**f, source_id=(f.get("location") or {}).get("source_id")) for f in findings]
 

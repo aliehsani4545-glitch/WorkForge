@@ -9,14 +9,17 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.services import Services, get_services
 from app.engines.scheduling import evaluate, example_problem, precheck
 from app.models.common import ApiModel, Job
 from app.models.scheduling import (Evaluation, EvaluateRequest, PrecheckReport, ScheduleRun, ScheduleRunRequest,
                                    ScheduleRunSummary, SchedulingProblem)
-from app.storage.schedule_store import ScheduleModel, ScheduleModelBody, ScheduleModelSummary
+from app.models.schedule_export import ScheduleExportRecord, ScheduleExportRequest
+from app.models.schedule_impact import ScheduleImpactRecord, ScheduleImpactRequest
+from app.models.schedule_import import ScheduleImportRecord, ScheduleImportRequest, ScheduleImportResult
+from app.storage.schedule_store import ScheduleFileLink, ScheduleModel, ScheduleModelBody, ScheduleModelSummary
 
 router = APIRouter(tags=["scheduling"])
 
@@ -99,3 +102,93 @@ def list_runs(project_id: str, svc: Svc,
             summary="One schedule run with all results")
 def get_run(project_id: str, run_id: str, svc: Svc) -> ScheduleRun:
     return svc.scheduling.get_run(project_id, run_id)
+
+
+# ---------------------------------------------------------------- import from a workbook
+@router.post("/projects/{project_id}/files/{file_id}/schedule-import", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a job that proposes schedule grids in a workbook (read-only; nothing is imported yet)")
+def start_schedule_import(project_id: str, file_id: str, svc: Svc) -> Job:
+    return svc.schedule_import.start(project_id, file_id)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/schedule-import", response_model=ScheduleImportRecord,
+            summary="Latest schedule-import proposal for a workbook, with every apply made from it")
+def latest_schedule_import(project_id: str, file_id: str, svc: Svc) -> ScheduleImportRecord:
+    return svc.schedule_import.latest(project_id, file_id)
+
+
+@router.post("/projects/{project_id}/schedule-imports/{import_id}/apply", response_model=ScheduleImportResult,
+             status_code=status.HTTP_201_CREATED,
+             summary="Create a scheduling model from confirmed decisions; refused if the workbook changed or any "
+                     "value or assumption is unconfirmed")
+def apply_schedule_import(project_id: str, import_id: str, body: ScheduleImportRequest,
+                          svc: Svc) -> ScheduleImportResult:
+    return svc.schedule_import.apply(project_id, import_id, body)
+
+
+# ---------------------------------------------------------------- export to Excel
+_XLSX = {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+         "application/vnd.ms-excel.sheet.macroEnabled.12": {}}
+
+
+@router.post("/projects/{project_id}/scheduling/exports", response_model=Job, status_code=status.HTTP_202_ACCEPTED,
+             summary="Start an Excel export of a schedule result (a new file; originals are never written)")
+def start_schedule_export(project_id: str, body: ScheduleExportRequest, svc: Svc) -> Job:
+    return svc.schedule_export.start(project_id, body)
+
+
+@router.get("/projects/{project_id}/scheduling/exports", response_model=list[ScheduleExportRecord],
+            summary="Schedule exports, newest first (optionally for one run)")
+def list_schedule_exports(project_id: str, svc: Svc, run_id: Annotated[str | None, Query()] = None
+                          ) -> list[ScheduleExportRecord]:
+    svc.projects.get(project_id)
+    return svc.schedule_export.list(project_id, run_id)
+
+
+@router.get("/projects/{project_id}/scheduling/exports/{export_id}", response_model=ScheduleExportRecord,
+            summary="One schedule export with its plan, measured preservation and validation")
+def get_schedule_export(project_id: str, export_id: str, svc: Svc) -> ScheduleExportRecord:
+    svc.projects.get(project_id)
+    return svc.schedule_export.get(project_id, export_id)
+
+
+@router.get("/projects/{project_id}/scheduling/exports/{export_id}/content", response_class=Response,
+            responses={200: {"content": _XLSX, "description": "The exported workbook, unchanged"}},
+            summary="Download the exported workbook (desktop main process only)")
+def schedule_export_content(project_id: str, export_id: str, svc: Svc) -> Response:
+    svc.projects.get(project_id)
+    data, media_type, file_name = svc.schedule_export.content(project_id, export_id)
+    return Response(content=data, media_type=media_type,
+                    headers={"Content-Disposition": f'attachment; filename="{file_name}"',
+                             "X-Content-Type-Options": "nosniff"})
+
+
+# ---------------------------------------------------------------- change impact
+@router.post("/projects/{project_id}/scheduling/models/{model_id}/impact", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start a change-impact analysis (composition, capacity, rotation, fairness, workbook formulas)")
+def start_schedule_impact(project_id: str, model_id: str, body: ScheduleImpactRequest, svc: Svc) -> Job:
+    return svc.schedule_impact.start(project_id, model_id, body)
+
+
+@router.get("/projects/{project_id}/scheduling/impacts", response_model=list[ScheduleImpactRecord],
+            summary="Impact analyses, newest first (optionally for one model)")
+def list_schedule_impacts(project_id: str, svc: Svc, model_id: Annotated[str | None, Query()] = None
+                          ) -> list[ScheduleImpactRecord]:
+    svc.projects.get(project_id)
+    return svc.schedule_impact.list(project_id, model_id)
+
+
+@router.get("/projects/{project_id}/scheduling/impacts/{impact_id}", response_model=ScheduleImpactRecord,
+            summary="One impact analysis")
+def get_schedule_impact(project_id: str, impact_id: str, svc: Svc) -> ScheduleImpactRecord:
+    svc.projects.get(project_id)
+    return svc.schedule_impact.get(project_id, impact_id)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/scheduling-links", response_model=list[ScheduleFileLink],
+            summary="Scheduling models imported from this file, and whether the file changed since")
+def schedule_file_links(project_id: str, file_id: str, svc: Svc) -> list[ScheduleFileLink]:
+    svc.project_files.get(project_id, file_id)
+    return svc.scheduling.file_links(project_id, file_id)

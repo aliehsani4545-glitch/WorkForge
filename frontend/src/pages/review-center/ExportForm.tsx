@@ -31,9 +31,10 @@ interface FormState {
   anonymize: string;
   questions: string[];
   format: ExportFormat;
+  scheduleModelIds: string[];
 }
 
-const INITIAL: FormState = { fileIds: [], mode: 'metadata_only', sheets: [], tables: [], maxRows: '200', anonymize: '', questions: [], format: 'zip' };
+const INITIAL: FormState = { fileIds: [], mode: 'metadata_only', sheets: [], tables: [], maxRows: '200', anonymize: '', questions: [], format: 'zip', scheduleModelIds: [] };
 
 function toggle(list: string[], value: string, on: boolean): string[] {
   return on ? (list.includes(value) ? list : [...list, value]) : list.filter((v) => v !== value);
@@ -49,6 +50,7 @@ function buildRequest(f: FormState): ReviewExportRequest {
     max_rows_per_table: Number(f.maxRows),
     anonymize_columns: f.mode === 'anonymized' ? splitList(f.anonymize) : [],
     questions: f.questions.map((q) => q.trim()).filter(Boolean),
+    ...(f.scheduleModelIds.length > 0 ? { schedule_model_ids: f.scheduleModelIds } : {}),
     user_confirmed_contents: false,
   };
 }
@@ -170,6 +172,7 @@ export function ExportForm({ files }: { files: readonly ProjectFile[] }) {
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<ApiError | null>(null);
 
+  const models = useBackendApi(() => endpoints.listScheduleModels(ctx.project.id), [ctx.project.id]);
   const jobState = ctx.exportJobs.get(EXPORT_KEY);
   const running = isKeyedJobActive(jobState);
 
@@ -228,6 +231,16 @@ export function ExportForm({ files }: { files: readonly ProjectFile[] }) {
             })
           )}
         </fieldset>
+
+        {(models.data ?? []).length > 0 && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-xs font-medium text-fg-muted">Scheduling models to include (findings of the latest run and impact analysis of each model&apos;s current version; employee names are withheld)</legend>
+            {(models.data ?? []).map((m) => (
+              <Checkbox key={m.id} label={`${m.name} (${m.employees} staff, v${m.version})`} checked={form.scheduleModelIds.includes(m.id)}
+                onChange={(on) => edit({ scheduleModelIds: toggle(form.scheduleModelIds, m.id, on) })} />
+            ))}
+          </fieldset>
+        )}
 
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1">

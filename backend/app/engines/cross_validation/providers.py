@@ -15,6 +15,7 @@ import polars as pl
 
 from app.engines.datasets import LoadedTable
 from app.models.rules import Rule
+from app.models.scheduling import SchedulingProblem
 from app.models.xray import WorkbookXRay
 
 
@@ -26,6 +27,17 @@ class FileRef:
     name: str
     sha256: str | None = None
     source_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ScheduleModelRef:
+    """The current version of a project scheduling model (read-only)."""
+
+    model_id: str
+    name: str
+    version: int
+    problem: SchedulingProblem
+    fingerprint: str  # SHA-256 of the canonical problem JSON, as in review packages
 
 
 @dataclass(frozen=True)
@@ -83,4 +95,8 @@ class VerificationContext(Protocol):
         ``sheet_not_found``) for an unknown sheet and ``ValidationFailed`` for an
         invalid address or a non-workbook file.
         """
+        ...
+
+    def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
+        """Current version of a scheduling model, or ``None`` if the project has no such model."""
         ...

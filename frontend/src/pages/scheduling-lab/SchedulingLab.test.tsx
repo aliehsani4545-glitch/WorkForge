@@ -74,6 +74,25 @@ describe('ScheduleRunView', () => {
     expect(grid.textContent).toContain('Ann');
     expect(grid.textContent).toContain('×'); // Bo absent on day 2
   });
+  it('shows the optimisation report without claiming optimality, including a missing bound', () => {
+    const r = run('feasible');
+    r.baseline.optimisation = {
+      quality: 'optimised', objective: 14738, lower_bound: null, gap_percent: null, construction_objective: 210476,
+      phases: [
+        { name: 'construction', seconds: 0.2, objective: 210476, outcome: 'Valid schedule built.' },
+        { name: 'local_search', seconds: 4.5, objective: 14738, outcome: '150000 of 150000 iterations.' },
+        { name: 'cp_sat_polish', seconds: 0, objective: 14738, outcome: 'Skipped: no time left within the limit.' },
+      ],
+      deterministic: true, explanation: 'Optimised but not proven optimal.',
+    };
+    render(<ScheduleRunView run={r} />);
+    const panel = screen.getByLabelText('Optimisation report');
+    expect(panel.textContent).toContain('optimised (not proven optimal)');
+    expect(panel.textContent).toContain('none');
+    expect(panel.textContent).toContain('unknown');
+    expect(panel.textContent).not.toContain('proven optimal ');
+    expect(screen.getByLabelText('Optimisation phases').textContent).toContain('Skipped: no time left');
+  });
   it('lists the conflicts of an infeasible run', () => {
     render(<ScheduleRunView run={run('infeasible')} />);
     expect(screen.getByLabelText('Conflicts').textContent).toContain('only 2 are available');

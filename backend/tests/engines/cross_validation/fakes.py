@@ -12,6 +12,7 @@ from openpyxl.utils import coordinate_to_tuple
 
 from app.core.errors import NotFoundError, ValidationFailed
 from app.engines.cross_validation import Ambiguous, FileRef, NotFound
+from app.engines.cross_validation.providers import ScheduleModelRef
 from app.engines.datasets import LoadedTable
 from app.models.reviews import Finding, VerificationStatus
 from app.models.rules import ReferenceRule, Rule
@@ -25,6 +26,7 @@ class FakeContext:
     xrays: dict[str, WorkbookXRay] = field(default_factory=dict)
     tables: dict[tuple[str, str], pl.DataFrame] = field(default_factory=dict)
     rules: dict[str, Rule] = field(default_factory=dict)
+    schedules: dict[str, ScheduleModelRef] = field(default_factory=dict)
     calls: list[tuple[str, Any]] = field(default_factory=list)
 
     def add_file(self, file_id: str, name: str, *, path: Path | None = None, sha256: str | None = None,
@@ -95,6 +97,10 @@ class FakeContext:
         finally:
             wb.close()
 
+
+    def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
+        self.calls.append(("get_schedule_model", model_id))
+        return self.schedules.get(model_id)
 
 def make_finding(**kw: Any) -> Finding:
     base: dict[str, Any] = dict(
