@@ -181,9 +181,13 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: Network,
     engines: ['graph_intelligence'],
     phase: 7,
-    implemented: false,
-    summary: 'Dependency graphs, paths, centrality and cycle detection.',
-    planned: ['Graph construction from data and workbook dependencies', 'Paths, centrality and cycle detection'],
+    implemented: true,
+    summary: 'Relationship graphs from workbook dependencies, table edge lists and scheduling models: components, paths, centrality, cycles, communities and impact.',
+    planned: [
+      'Graphs from Workbook X-Ray dependencies (sheets or formula cells), table edge lists and scheduling models',
+      'Components, shortest and weighted paths, centrality, cycles, communities, dependency chains and impact sets',
+      'Server-side filtering and capped, deterministic layouts with traceable node evidence',
+    ],
   },
   {
     id: 'scheduling-lab',
