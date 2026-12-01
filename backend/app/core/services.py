@@ -31,6 +31,7 @@ from app.storage.schedule_impact_store import ScheduleImpactService
 from app.storage.schedule_import_store import ScheduleImportService
 from app.storage.schedule_store import ScheduleService
 from app.storage.settings_store import SettingsService
+from app.storage.statistics_store import StatisticsService
 from app.storage.structure_store import StructureService
 from app.storage.xray_store import XRayService
 
@@ -60,6 +61,7 @@ class Services:
     schedule_export: ScheduleExportService
     schedule_impact: ScheduleImpactService
     results: ResultsService
+    statistics: StatisticsService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -77,6 +79,8 @@ def build_services(settings: Settings) -> Services:
     xray = XRayService(project_dbs, projects, grants, audit, jobs)
     reviews = ReviewService(layout, project_dbs, projects, grants, audit, jobs, app_version=settings.version)
     scheduling = ScheduleService(project_dbs, projects, audit, jobs)
+    quality = QualityService(project_dbs, projects, grants, audit, jobs)
+    results = ResultsService(project_dbs, audit)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
@@ -85,7 +89,7 @@ def build_services(settings: Settings) -> Services:
         project_files=ProjectFileService(project_dbs, projects, grants, audit, app_settings, jobs),
         xray=xray,
         structure=StructureService(project_dbs, projects, grants, audit, jobs, xray),
-        quality=QualityService(project_dbs, projects, grants, audit, jobs),
+        quality=quality,
         rules=RuleService(project_dbs, projects, grants, audit, jobs),
         reviews=reviews,
         review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
@@ -94,7 +98,8 @@ def build_services(settings: Settings) -> Services:
         schedule_import=ScheduleImportService(project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_export=ScheduleExportService(layout, project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_impact=ScheduleImpactService(project_dbs, grants, audit, jobs, xray, scheduling),
-        results=ResultsService(project_dbs, audit),
+        results=results,
+        statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
     )
 
 
