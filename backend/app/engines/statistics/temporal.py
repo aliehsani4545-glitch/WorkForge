@@ -95,10 +95,10 @@ def _trend_tests(b: Builder, x: np.ndarray, y: np.ndarray, unit: str, yname: str
                                            "than OLS; it is robust to outliers and non-normality.")],
                        interpretation=f"Monotonic trend {('statistically significant' if kt.pvalue < alpha else 'not statistically significant')} "
                                       f"(tau = {kt.statistic:.3f}, p = {fmt_p(float(kt.pvalue))}); robust slope {fmt(ts.slope)} per {unit}."))
-    b.metric(f"{key_prefix}.trend_slope_per_{unit.replace(' ', '_')}", f"Least-squares slope of {yname} per {unit}", lr.slope,
+    b.metric(f"{key_prefix}.trend_slope_per_{col_key(unit.replace(' ', '_'))}", f"Least-squares slope of {yname} per {unit}", lr.slope,
              basis="estimated", group=yname)
     b.metric(f"{key_prefix}.trend_p_value", f"Trend p-value of {yname} (OLS)", lr.pvalue, basis="estimated", group=yname)
-    b.metric(f"{key_prefix}.theil_sen_slope_per_{unit.replace(' ', '_')}", f"Theil-Sen slope of {yname} per {unit}", ts.slope,
+    b.metric(f"{key_prefix}.theil_sen_slope_per_{col_key(unit.replace(' ', '_'))}", f"Theil-Sen slope of {yname} per {unit}", ts.slope,
              basis="estimated", group=yname)
     b.metric(f"{key_prefix}.mann_kendall_p", f"Mann-Kendall p of {yname}", kt.pvalue, basis="estimated", group=yname)
     if dwc.status == AssumptionStatus.violated:

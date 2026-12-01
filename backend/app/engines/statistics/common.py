@@ -43,6 +43,7 @@ MAX_BOX_OUTLIERS = 200
 MAX_POINTS = 2000
 SHAPIRO_MAX_N = 5000
 _KEY_OK = re.compile(r"[^A-Za-z0-9_\-]")
+_KEY_FULL = re.compile(r"[^A-Za-z0-9_.:\-]")
 
 
 class AnalysisError(Exception):
@@ -107,6 +108,8 @@ def value_key(value: Any) -> str:
 
 def make_key(*parts: str) -> str:
     key = ".".join(p for p in parts if p)
+    if _KEY_FULL.search(key):  # safety net: no key may break the results-index pattern
+        key = _KEY_FULL.sub("_", key) + "-h" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:6]
     if len(key) > 120:
         key = key[:105] + "-h" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return key

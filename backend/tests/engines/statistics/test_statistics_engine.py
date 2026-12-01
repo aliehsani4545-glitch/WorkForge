@@ -384,3 +384,61 @@ def test_quality_context_findings():
 def test_request_role_validation(body):
     with pytest.raises(ValueError):
         StatisticsRequest(file_id=F, table_id="data", **body)
+
+
+# ---------------------------------------------------------------- results-index contract and capability coverage
+def _unfriendly_frame() -> pl.DataFrame:
+    rng = np.random.default_rng(11)
+    n = 40
+    x = rng.normal(5, 1, n)
+    return pl.DataFrame({
+        "Ålder (år)": x,
+        "x.y": 2 * x + rng.normal(0, 0.5, n),
+        "Dept #": [["Försäljning", "Drift"][i % 2] for i in range(n)],
+        "Kön": [["k", "m", "a"][i % 3] for i in range(n)],
+        "Datum": [dt.date(2023, 1, 1) + dt.timedelta(days=10 * i) for i in range(n)],
+    })
+
+
+@pytest.mark.parametrize("req", [
+    {"analysis": "descriptive", "variables": ["Ålder (år)", "x.y"]},
+    {"analysis": "distribution", "variables": ["Ålder (år)"]},
+    {"analysis": "frequency", "variables": ["Dept #"]},
+    {"analysis": "aggregate", "variables": ["x.y"], "group_by": ["Dept #", "Kön"]},
+    {"analysis": "outliers", "variables": ["x.y"], "options": {"outlier_method": "zscore"}},
+    {"analysis": "correlation", "variables": ["Ålder (år)", "x.y"], "options": {"correlation_method": "kendall"}},
+    {"analysis": "trend", "variables": ["x.y"], "x_column": "Ålder (år)"},
+    {"analysis": "timeseries", "variables": ["x.y"], "x_column": "Datum", "options": {"period": "month"}},
+    {"analysis": "group_comparison", "variables": ["x.y"], "group_by": ["Kön"]},
+    {"analysis": "missing"},
+    {"analysis": "quality_indicators", "variables": ["x.y", "Dept #"]},
+    {"analysis": "hypothesis_test", "variables": ["Dept #", "Kön"], "options": {"test": "chi_square"}},
+    {"analysis": "hypothesis_test", "variables": ["Ålder (år)"], "options": {"test": "normality"}},
+    {"analysis": "regression", "variables": ["x.y"], "predictors": ["Ålder (år)", "Dept #"]},
+])
+def test_every_analysis_builds_a_valid_results_envelope(req):
+    from app.storage.statistics_store import StatisticsService
+    body = dict(req)
+    r = _run(_unfriendly_frame(), analysis=body.pop("analysis"), **body)
+    assert r.status == "completed", r.status_explanation
+    env = StatisticsService._envelope(r.request, r, "t.csv")  # validates the Metric / Finding key patterns
+    assert len(env.metrics) == len(r.metrics) and len({m.key for m in env.metrics}) == len(env.metrics)
+
+
+def test_kendall_zscore_normality_and_fdr_capabilities():
+    rng = np.random.default_rng(2)
+    a, b, c = rng.normal(size=25), rng.normal(size=25), rng.normal(size=25)
+    df = pl.DataFrame({"a": a, "b": b, "c": c})
+    k = _run(df, analysis="correlation", variables=["a", "b"], options={"correlation_method": "kendall"})
+    assert _m(k)["corr.kendall:a:b"] == pytest.approx(st.kendalltau(a, b).statistic)
+    z = _run(pl.DataFrame({"x": X}), analysis="outliers", variables=["x"], options={"outlier_method": "zscore"})
+    sd = math.sqrt(32 / 7)
+    assert z.tables[0].rows[0]["lower"] == pytest.approx(5 - 3 * sd) and z.tables[0].rows[0]["upper"] == pytest.approx(5 + 3 * sd)
+    nt = _run(pl.DataFrame({"x": X}), analysis="hypothesis_test", variables=["x"], options={"test": "normality"})
+    assert _test(nt, "shapiro:x").p_value == pytest.approx(st.shapiro(X).pvalue)
+    f = _run(df, analysis="correlation", variables=["a", "b", "c"], options={"multiple_comparison": "fdr_bh"})
+    from statsmodels.stats.multitest import multipletests
+    rows = f.tables[0].rows
+    expected = dict(zip([r["p"] for r in rows], multipletests([r["p"] for r in rows], method="fdr_bh")[1]))
+    for row in rows:
+        assert row["p_adjusted"] == pytest.approx(expected[row["p"]])
