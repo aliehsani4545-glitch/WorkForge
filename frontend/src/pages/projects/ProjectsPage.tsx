@@ -10,6 +10,7 @@ import { Badge, Button, EmptyState, Input, Panel, Switch, Table, type Column, ty
 import { formatRelative } from '@/lib/format';
 
 import { CreateProjectDialog } from './CreateProjectDialog';
+import { BackupsList } from './BackupsList';
 import { ProjectDetail } from './ProjectDetail';
 import { filterAndSortProjects, type ProjectSortKey } from './projectFilters';
 
@@ -154,7 +155,8 @@ export function ProjectsPage() {
             onClose={() => setSelectedId(null)}
           />
         ) : (
-          <Panel className="h-full">
+          <div className="flex h-full flex-col gap-3">
+          <Panel>
             <EmptyState
               icon={FolderKanban}
               title={selectedId && projects.data ? 'Project not in the current list' : 'No project selected'}
@@ -165,6 +167,16 @@ export function ProjectsPage() {
               }
             />
           </Panel>
+          <Panel title="Restore from a backup">
+            <BackupsList
+              onRestored={(p) => {
+                setNotice(`"${p.name}" restored from a backup.`);
+                projects.refetch();
+                setSelectedId(p.id);
+              }}
+            />
+          </Panel>
+          </div>
         )}
       </div>
 

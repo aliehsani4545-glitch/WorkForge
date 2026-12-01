@@ -98,6 +98,9 @@ export const endpoints = {
     call<AuditEvent[]>('GET', apiPath(`/projects/${seg(id)}/activity`, { limit })),
   listBackups: (id: string) => call<BackupInfo[]>('GET', apiPath(`/projects/${seg(id)}/backups`)),
   createBackup: (id: string) => call<BackupInfo>('POST', apiPath(`/projects/${seg(id)}/backups`)),
+  listAllBackups: () => call<BackupInfo[]>('GET', apiPath('/backups')),
+  restoreBackup: (backupId: string, name?: string) =>
+    call<Project>('POST', apiPath(`/backups/${seg(backupId)}/restore`), name ? { name } : {}),
 
   listProjectFiles: (projectId: string) => call<ProjectFile[]>('GET', apiPath(`/projects/${seg(projectId)}/files`)),
   getProjectFile: (projectId: string, fileId: string) =>

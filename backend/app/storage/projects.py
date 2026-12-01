@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -139,6 +141,44 @@ class ProjectService:
                 raise _duplicate_name(name) from exc
         self._audit.record_audit(project_id, "user", "project.created", target=project_id,
                                  details={"name": name})
+        return self.get(project_id)
+
+    def adopt(self, project_id: str, name: str, description: str, populate: Callable[[Path], None]) -> Project:
+        """Register a project whose folder is produced by ``populate(folder)`` (used by backup restore).
+
+        The catalog row and the folder are created in one catalog transaction: if ``populate`` fails, the row
+        is rolled back and the partial folder removed. ``name`` gets a numbered suffix when it is taken.
+        """
+        if not is_project_id(project_id):
+            raise ValidationFailed("Invalid project id", code="invalid_project_id")
+        folder = self._layout.project_dir(project_id)
+        if folder.exists():
+            raise ConflictError("A project folder with this id already exists",
+                                details={"reason": "project_folder_exists"})
+        base = _normalize_name(name)
+        with self._catalog.connect() as conn:
+            for n in range(1, 1000):
+                candidate = base if n == 1 else f"{base} ({n})"
+                try:
+                    with transaction(conn):
+                        now = _next_timestamp(conn)
+                        conn.execute(
+                            "INSERT INTO projects (id, name, name_key, description, archived, created_at,"
+                            " updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+                            (project_id, candidate, candidate.casefold(), description, now, now))
+                        try:
+                            populate(folder)
+                        except BaseException:
+                            shutil.rmtree(folder, ignore_errors=True)
+                            raise
+                    break
+                except sqlite3.IntegrityError as exc:
+                    if "name_key" in str(exc):
+                        continue  # name taken by an active project: try the next suffix
+                    raise ConflictError("A project with this id already exists",
+                                        details={"reason": "project_exists"}) from exc
+            else:
+                raise _duplicate_name(base)
         return self.get(project_id)
 
     def update(self, project_id: str, patch: ProjectUpdate) -> Project:

@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
+from pydantic import Field
 
 from app.core.services import Services, get_services
 from app.models.common import ApiModel
@@ -75,3 +76,21 @@ def create_backup(project_id: str, svc: Svc) -> BackupInfo:
 @router.get("/projects/{project_id}/backups", response_model=list[BackupInfo])
 def list_backups(project_id: str, svc: Svc) -> list[BackupInfo]:
     return svc.backups.list(project_id)
+
+
+class RestoreRequest(ApiModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120,
+                             description="Name of the restored project (default: the backed-up name, marked as "
+                                         "restored when the original project still exists)")
+
+
+@router.get("/backups", response_model=list[BackupInfo],
+            summary="All backups, including backups of projects that no longer exist")
+def list_all_backups(svc: Svc) -> list[BackupInfo]:
+    return svc.backups.list_all()
+
+
+@router.post("/backups/{backup_id}/restore", response_model=Project, status_code=status.HTTP_201_CREATED,
+             summary="Restore a backup as a project (never overwrites an existing project)")
+def restore_backup(backup_id: str, svc: Svc, body: RestoreRequest | None = None) -> Project:
+    return svc.backups.restore(backup_id, name=body.name if body else None)
