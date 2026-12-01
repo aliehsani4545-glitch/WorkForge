@@ -35,9 +35,9 @@ describe('section registry', () => {
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(16);
   });
 
-  it('marks only Dashboard, Projects, File Explorer, Data Studio, Workbook X-Ray, Rule Builder, Scheduling Lab, Review Center and Settings as implemented, each with a page', () => {
+  it('marks only Dashboard, Projects, File Explorer, Data Studio, Workbook X-Ray, Rule Builder, Statistics Lab, Scheduling Lab, Review Center and Settings as implemented, each with a page', () => {
     const implemented = SECTIONS.filter((s) => s.implemented).map((s) => s.id);
-    expect(implemented).toEqual(['dashboard', 'projects', 'file-explorer', 'data-studio', 'workbook-xray', 'rule-builder', 'scheduling-lab', 'review-center', 'settings']);
+    expect(implemented).toEqual(['dashboard', 'projects', 'file-explorer', 'data-studio', 'workbook-xray', 'rule-builder', 'statistics-lab', 'scheduling-lab', 'review-center', 'settings']);
     for (const id of implemented) expect(IMPLEMENTED_PAGES[id]).toBeDefined();
   });
 

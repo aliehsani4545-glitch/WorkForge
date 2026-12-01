@@ -36,9 +36,9 @@ describe('App shell', () => {
     healthyBackend();
     render(<App />);
     await screen.findByTestId('backend-health');
-    fireEvent.click(screen.getByTestId('nav-statistics-lab'));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Statistics Lab');
-    expect(screen.getByText('Planned — Phase 7')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('nav-model-studio'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Model Studio');
+    expect(screen.getByText('Planned — Phase 11')).toBeTruthy();
     fireEvent.click(screen.getByTestId('nav-dashboard'));
     expect(screen.queryByTestId('planned-page')).toBeNull();
   });

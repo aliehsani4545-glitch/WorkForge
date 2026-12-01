@@ -139,12 +139,12 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: Sigma,
     engines: ['statistics'],
     phase: 7,
-    implemented: false,
-    summary: 'Descriptive statistics, hypothesis tests, regression and time series.',
+    implemented: true,
+    summary:
+      'Descriptive statistics, distributions, frequencies, aggregation, outliers, correlation, trends, time series, group comparisons, missing data, quality indicators, hypothesis tests and OLS regression, with assumptions checked.',
     planned: [
-      'Descriptive statistics and distribution fitting',
-      'Hypothesis tests with assumptions stated',
-      'Regression and time-series analysis with methodology notes',
+      'Little\'s MCAR test and multiple imputation',
+      'Mixed models and generalised linear models',
     ],
   },
   {
