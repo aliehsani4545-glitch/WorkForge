@@ -48,6 +48,8 @@ class RiskEntry(ApiModel):
     next_step: str | None = Field(default=None, description="The source's suggested check or mitigation; never run "
                                                              "automatically")
     recorded_at: datetime | None = None
+    stale: bool = Field(default=False, description="The file was re-inspected with a different SHA-256 after this "
+                                                   "analysis; the entry may describe an earlier version of the file")
 
 
 class CoverageItem(ApiModel):

@@ -15,6 +15,7 @@ from app.engines.file_intelligence.engine import SUPPORTED_EXTENSIONS
 from app.engines.risk_register import (CoverageItem, RiskEntry, RiskRegister, Source, build_register, from_quality,
                                        from_result, from_review_finding, from_schedule_run, from_structure)
 from app.storage.audit import ProjectDatabases
+from app.storage.fingerprints import current_file_hashes
 from app.storage.projects import ProjectService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.timeutil import utcnow
@@ -48,6 +49,7 @@ class RiskRegisterService:
         entries: list[RiskEntry] = []
         with self._dbs.connect(project_id) as conn:
             files = conn.execute("SELECT id, name, extension FROM project_files ORDER BY seq").fetchall()
+            hashes = current_file_hashes(conn)
             structures = _latest(conn.execute(
                 "SELECT file_id, record FROM workbook_structures ORDER BY seq DESC").fetchall(), "file_id")
             quality = conn.execute(
@@ -60,15 +62,24 @@ class RiskRegisterService:
                 "SELECT module, kind, input_fingerprint, created_at, envelope FROM analysis_results "
                 "ORDER BY seq DESC").fetchall()
 
+        def mark(new: list[RiskEntry], file_id: str, analysed_sha: str | None) -> list[RiskEntry]:
+            current = hashes.get(file_id)
+            if current and analysed_sha and current != analysed_sha:
+                for e in new:
+                    e.stale = True
+            return new
+
         for r in structures:
-            entries += from_structure(json.loads(r["record"]))
+            rec = json.loads(r["record"])
+            entries += mark(from_structure(rec), r["file_id"], rec.get("sha256"))
         seen_tables: set[tuple[str, str]] = set()
         for r in quality:
             k = (r["file_id"], r["table_id"])
             if k in seen_tables:
                 continue
             seen_tables.add(k)
-            entries += from_quality(json.loads(r["record"]))
+            rec = json.loads(r["record"])
+            entries += mark(from_quality(rec), r["file_id"], rec.get("sha256"))
         for r in runs:
             entries += from_schedule_run(json.loads(r["record"]))
         seen_results: set[tuple[str, str, str]] = set()
@@ -115,4 +126,10 @@ class RiskRegisterService:
         ]
         for c in coverage:
             c.not_analysed = [names.get(n, n) for n in c.not_analysed]
+        stale = sum(1 for e in entries if e.stale)
+        if stale:
+            for c in coverage:
+                if c.source in ("workbook_structure", "data_quality"):
+                    c.note = ((c.note or "") + f" {stale} entr{'y' if stale == 1 else 'ies'} come from an analysis "
+                              "of an earlier version of the file (marked stale); re-run the analysis to refresh.")
         return build_register(project_id, entries, coverage, now=utcnow(), min_severity=min_severity)

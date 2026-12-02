@@ -11,3 +11,4 @@ statisticsTypes
 simulationTypes
 optimizationTypes
 riskRegisterTypes
+caseTypes

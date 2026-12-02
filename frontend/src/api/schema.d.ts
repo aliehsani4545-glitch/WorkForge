@@ -280,6 +280,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List analytical cases */
+        get: operations["list_cases_api_v1_projects__project_id__cases_get"];
+        put?: never;
+        /** Create a case; its references are pinned with their current fingerprints as version 1 */
+        post: operations["create_case_api_v1_projects__project_id__cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A case version with every reference resolved as present, changed or missing */
+        get: operations["get_case_api_v1_projects__project_id__cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, describe or archive a case (does not create a version) */
+        patch: operations["update_case_api_v1_projects__project_id__cases__case_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/cases/{case_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin a new reference set as the next, permanent version */
+        post: operations["add_version_api_v1_projects__project_id__cases__case_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/datasets/compare": {
         parameters: {
             query?: never;
@@ -2186,6 +2239,184 @@ export interface components {
             servers: number;
             /** Start */
             start: number;
+        };
+        /** Case */
+        Case: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Latest Version */
+            latest_version: number;
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CaseCreate */
+        CaseCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default Created
+             */
+            note: string;
+            /** Refs */
+            refs?: components["schemas"]["CaseRefIn"][];
+        };
+        /** CaseDetail */
+        CaseDetail: {
+            case: components["schemas"]["Case"];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Resolved */
+            resolved: components["schemas"]["ResolvedRef"][];
+            version: components["schemas"]["CaseVersion"];
+            /** Versions */
+            versions: components["schemas"]["CaseVersionSummary"][];
+        };
+        /** CaseRef */
+        CaseRef: {
+            /**
+             * Fingerprint
+             * @description Fingerprint when pinned (SHA-256 or version); None if the item had none, e.g. a file never inspected
+             */
+            fingerprint: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "table" | "schedule_model" | "simulation_model" | "optimization_model" | "result" | "review_import";
+            /**
+             * Label
+             * @description Name of the item when pinned
+             */
+            label: string;
+            /**
+             * Ref
+             * @description Id of the referenced item (for 'table': the file id)
+             */
+            ref: string;
+            /**
+             * Role
+             * @description Free label, e.g. 'baseline' or 'current'
+             */
+            role?: string | null;
+            /**
+             * Table Id
+             * @description 'table' only: the table id
+             */
+            table_id?: string | null;
+        };
+        /** CaseRefIn */
+        CaseRefIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "table" | "schedule_model" | "simulation_model" | "optimization_model" | "result" | "review_import";
+            /**
+             * Ref
+             * @description Id of the referenced item (for 'table': the file id)
+             */
+            ref: string;
+            /**
+             * Role
+             * @description Free label, e.g. 'baseline' or 'current'
+             */
+            role?: string | null;
+            /**
+             * Table Id
+             * @description 'table' only: the table id
+             */
+            table_id?: string | null;
+        };
+        /** CaseUpdate */
+        CaseUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** CaseVersion */
+        CaseVersion: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Content Hash
+             * @description SHA-256 of the canonical reference list
+             */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Note */
+            note: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Refs */
+            refs: components["schemas"]["CaseRef"][];
+            /** Version */
+            version: number;
+        };
+        /** CaseVersionCreate */
+        CaseVersionCreate: {
+            /**
+             * Expected Version
+             * @description Refuse if the case has moved past this version
+             */
+            expected_version?: number | null;
+            /**
+             * Note
+             * @description What changed and why
+             */
+            note: string;
+            /** Refs */
+            refs: components["schemas"]["CaseRefIn"][];
+        };
+        /** CaseVersionSummary */
+        CaseVersionSummary: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Note */
+            note: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Ref Count */
+            ref_count: number;
+            /** Version */
+            version: number;
         };
         /** CategoryCount */
         CategoryCount: {
@@ -6231,6 +6462,21 @@ export interface components {
              */
             target: string;
         };
+        /** ResolvedRef */
+        ResolvedRef: {
+            /** Current Fingerprint */
+            current_fingerprint: string | null;
+            /** Current Label */
+            current_label: string | null;
+            /** Explanation */
+            explanation: string;
+            ref: components["schemas"]["CaseRef"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "changed" | "missing";
+        };
         /** RestoreRequest */
         RestoreRequest: {
             /**
@@ -6594,6 +6840,12 @@ export interface components {
              * @description Id of the record the entry comes from (structure, quality, run, result, finding)
              */
             source_ref: string;
+            /**
+             * Stale
+             * @description The file was re-inspected with a different SHA-256 after this analysis; the entry may describe an earlier version of the file
+             * @default false
+             */
+            stale: boolean;
             /** Title */
             title: string;
         };
@@ -10050,6 +10302,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupInfo"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_cases_api_v1_projects__project_id__cases_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_case_api_v1_projects__project_id__cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_case_api_v1_projects__project_id__cases__case_id__get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_case_api_v1_projects__project_id__cases__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_projects__project_id__cases__case_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseVersionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
                 };
             };
             /** @description Error envelope */

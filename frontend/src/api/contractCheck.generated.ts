@@ -13,6 +13,7 @@ import type * as statisticsTypes from './statisticsTypes';
 import type * as simulationTypes from './simulationTypes';
 import type * as optimizationTypes from './optimizationTypes';
 import type * as riskRegisterTypes from './riskRegisterTypes';
+import type * as caseTypes from './caseTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -260,3 +261,13 @@ export const res_TemplateResult: Fits<Out<S['TemplateResult']>, optimizationType
 export const res_RiskEntry: Fits<Out<S['RiskEntry']>, riskRegisterTypes.RiskEntry> = true;
 export const res_CoverageItem: Fits<Out<S['CoverageItem']>, riskRegisterTypes.CoverageItem> = true;
 export const res_RiskRegister: Fits<Out<S['RiskRegister']>, riskRegisterTypes.RiskRegister> = true;
+export const res_CaseRefIn: Fits<Out<S['CaseRefIn']>, caseTypes.CaseRefIn> = true;
+export const res_CaseRef: Fits<Out<S['CaseRef']>, caseTypes.CaseRef> = true;
+export const res_CaseVersion: Fits<Out<S['CaseVersion']>, caseTypes.CaseVersion> = true;
+export const res_CaseVersionSummary: Fits<Out<S['CaseVersionSummary']>, caseTypes.CaseVersionSummary> = true;
+export const res_Case: Fits<Out<S['Case']>, caseTypes.Case> = true;
+export const req_CaseCreate: Fits<caseTypes.CaseCreate, In<S['CaseCreate']>> = true;
+export const req_CaseUpdate: Fits<caseTypes.CaseUpdate, In<S['CaseUpdate']>> = true;
+export const req_CaseVersionCreate: Fits<caseTypes.CaseVersionCreate, In<S['CaseVersionCreate']>> = true;
+export const res_ResolvedRef: Fits<Out<S['ResolvedRef']>, caseTypes.ResolvedRef> = true;
+export const res_CaseDetail: Fits<Out<S['CaseDetail']>, caseTypes.CaseDetail> = true;

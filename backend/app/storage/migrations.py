@@ -344,4 +344,30 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
             record TEXT NOT NULL
         )""",
     ),
+    # v15: analytical cases. A case header (renamable, archivable, never deleted) and its versions: permanent
+    # reference sets with the fingerprints pinned at the time, each pointing at its parent version.
+    (
+        """CREATE TABLE analysis_cases (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            latest_version INTEGER NOT NULL,
+            archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+        )""",
+        """CREATE TABLE case_versions (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            case_id TEXT NOT NULL REFERENCES analysis_cases(id),
+            version INTEGER NOT NULL,
+            parent_id TEXT,
+            created_at TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            content_hash TEXT NOT NULL,
+            record TEXT NOT NULL,
+            UNIQUE (case_id, version)
+        )""",
+        *_append_only("case_versions"),
+    ),
 ]

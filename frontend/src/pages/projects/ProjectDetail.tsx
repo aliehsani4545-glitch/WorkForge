@@ -8,11 +8,12 @@ import { formatDateTime } from '@/lib/format';
 
 import { ActivityLog } from './ActivityLog';
 import { BackupsList } from './BackupsList';
+import { CasesPanel } from './CasesPanel';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { ProjectEditForm } from './ProjectEditForm';
 import { RiskRegisterPanel } from './RiskRegisterPanel';
 
-type DetailTab = 'details' | 'risks' | 'activity' | 'backups';
+type DetailTab = 'details' | 'risks' | 'cases' | 'activity' | 'backups';
 
 export interface ProjectDetailProps {
   project: Project;
@@ -85,6 +86,7 @@ export function ProjectDetail({ project, onChanged, onDeleted, onClose }: Projec
         items={[
           { value: 'details', label: 'Details' },
           { value: 'risks', label: 'Risks' },
+          { value: 'cases', label: 'Cases' },
           { value: 'activity', label: 'Activity' },
           { value: 'backups', label: 'Backups' },
         ]}
@@ -103,6 +105,7 @@ export function ProjectDetail({ project, onChanged, onDeleted, onClose }: Projec
           </div>
         )}
         {tab === 'risks' && <RiskRegisterPanel projectId={project.id} />}
+        {tab === 'cases' && <CasesPanel projectId={project.id} />}
         {tab === 'activity' && <ActivityLog projectId={project.id} refreshKey={activityKey} />}
         {tab === 'backups' && <BackupsList projectId={project.id} onCreated={() => setActivityKey((k) => k + 1)} />}
       </Tabs>

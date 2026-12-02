@@ -16,6 +16,7 @@ from app.core.config import Settings
 from app.jobs.manager import JobManager
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.backups import BackupService
+from app.storage.cases_store import CaseService
 from app.storage.catalog import Catalog
 from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
@@ -70,6 +71,7 @@ class Services:
     simulation: SimulationService
     optimization: OptimizationService
     risk_register: RiskRegisterService
+    cases: CaseService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -115,6 +117,7 @@ def build_services(settings: Settings) -> Services:
         simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
         optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
         risk_register=RiskRegisterService(project_dbs, projects, review_loop),
+        cases=CaseService(project_dbs, projects, audit),
     )
 
 
