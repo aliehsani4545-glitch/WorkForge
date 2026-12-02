@@ -23,6 +23,7 @@ from app.storage.layout import DataLayout
 from app.storage.project_files import ProjectFileService
 from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
+from app.storage.reports_store import ReportService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.results_store import ResultsService
 from app.storage.reviews_store import ReviewService
@@ -64,6 +65,7 @@ class Services:
     results: ResultsService
     graph: GraphService
     statistics: StatisticsService
+    reports: ReportService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -104,6 +106,7 @@ def build_services(settings: Settings) -> Services:
         results=results,
         graph=GraphService(project_dbs, projects, grants, jobs, xray, structure, scheduling, results),
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
+        reports=ReportService(project_dbs, projects, audit, results),
     )
 
 

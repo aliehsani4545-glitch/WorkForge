@@ -10,6 +10,7 @@ import type * as scheduleImpactTypes from './scheduleImpactTypes';
 import type * as structureTypes from './structureTypes';
 import type * as graphTypes from './graphTypes';
 import type * as statisticsTypes from './statisticsTypes';
+import type * as reportsTypes from './reportsTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -212,3 +213,28 @@ export const res_StatisticsOptions: Fits<Out<S['StatisticsOptions']>, statistics
 export const req_StatisticsRequest: Fits<statisticsTypes.StatisticsRequest, In<S['StatisticsRequest']>> = true;
 export const res_StatColumn: Fits<Out<S['StatColumn']>, statisticsTypes.StatColumn> = true;
 export const res_TableSchema: Fits<Out<S['TableSchema']>, statisticsTypes.TableSchema> = true;
+export const res_TextSection: Fits<Out<S['TextSection']>, reportsTypes.TextSection> = true;
+export const res_ResultSection: Fits<Out<S['ResultSection']>, reportsTypes.ResultSection> = true;
+export const res_ResultsTableSection: Fits<Out<S['ResultsTableSection']>, reportsTypes.ResultsTableSection> = true;
+export const res_MethodologySection: Fits<Out<S['MethodologySection']>, reportsTypes.MethodologySection> = true;
+export const req_ReportDefinitionCreate: Fits<reportsTypes.ReportDefinitionCreate, In<S['ReportDefinitionCreate']>> = true;
+export const req_ReportDefinitionUpdate: Fits<reportsTypes.ReportDefinitionUpdate, In<S['ReportDefinitionUpdate']>> = true;
+export const res_ReportDefinition: Fits<Out<S['ReportDefinition']>, reportsTypes.ReportDefinition> = true;
+export const res_ReportSummary: Fits<Out<S['ReportSummary']>, reportsTypes.ReportSummary> = true;
+export const res_ReportDeleted: Fits<Out<S['ReportDeleted']>, reportsTypes.ReportDeleted> = true;
+export const res_ResolvedMetric: Fits<Out<S['ResolvedMetric']>, reportsTypes.ResolvedMetric> = true;
+export const res_ReportMetricRow: Fits<Out<S['ReportMetricRow']>, reportsTypes.ReportMetricRow> = true;
+export const res_ResolvedFinding: Fits<Out<S['ResolvedFinding']>, reportsTypes.ResolvedFinding> = true;
+export const res_FindingGroup: Fits<Out<S['FindingGroup']>, reportsTypes.FindingGroup> = true;
+export const res_ResolvedProvenance: Fits<Out<S['ResolvedProvenance']>, reportsTypes.ResolvedProvenance> = true;
+export const res_ResultHeader: Fits<Out<S['ResultHeader']>, reportsTypes.ResultHeader> = true;
+export const res_ResolvedTextSection: Fits<Out<S['ResolvedTextSection']>, reportsTypes.ResolvedTextSection> = true;
+export const res_ResolvedResultSection: Fits<Out<S['ResolvedResultSection']>, reportsTypes.ResolvedResultSection> = true;
+export const res_ComparisonColumn: Fits<Out<S['ComparisonColumn']>, reportsTypes.ComparisonColumn> = true;
+export const res_ComparisonCell: Fits<Out<S['ComparisonCell']>, reportsTypes.ComparisonCell> = true;
+export const res_ComparisonRow: Fits<Out<S['ComparisonRow']>, reportsTypes.ComparisonRow> = true;
+export const res_ResolvedResultsTableSection: Fits<Out<S['ResolvedResultsTableSection']>, reportsTypes.ResolvedResultsTableSection> = true;
+export const res_MethodologyEntry: Fits<Out<S['MethodologyEntry']>, reportsTypes.MethodologyEntry> = true;
+export const res_ResolvedMethodologySection: Fits<Out<S['ResolvedMethodologySection']>, reportsTypes.ResolvedMethodologySection> = true;
+export const res_ResolvedReportInfo: Fits<Out<S['ResolvedReportInfo']>, reportsTypes.ResolvedReportInfo> = true;
+export const res_ResolvedReport: Fits<Out<S['ResolvedReport']>, reportsTypes.ResolvedReport> = true;

@@ -8,3 +8,4 @@ scheduleImpactTypes
 structureTypes
 graphTypes
 statisticsTypes
+reportsTypes
