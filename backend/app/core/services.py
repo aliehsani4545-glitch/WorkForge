@@ -17,6 +17,7 @@ from app.jobs.manager import JobManager
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.backups import BackupService
 from app.storage.catalog import Catalog
+from app.storage.comparison_store import ComparisonService
 from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
 from app.storage.layout import DataLayout
@@ -64,6 +65,7 @@ class Services:
     results: ResultsService
     graph: GraphService
     statistics: StatisticsService
+    comparison: ComparisonService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -84,6 +86,8 @@ def build_services(settings: Settings) -> Services:
     structure = StructureService(project_dbs, projects, grants, audit, jobs, xray)
     quality = QualityService(project_dbs, projects, grants, audit, jobs)
     results = ResultsService(project_dbs, audit)
+    review_loop = ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
+                                    app_version=settings.version)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
@@ -95,8 +99,7 @@ def build_services(settings: Settings) -> Services:
         quality=quality,
         rules=RuleService(project_dbs, projects, grants, audit, jobs),
         reviews=reviews,
-        review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
-                                      app_version=settings.version),
+        review_loop=review_loop,
         scheduling=scheduling,
         schedule_import=ScheduleImportService(project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_export=ScheduleExportService(layout, project_dbs, grants, audit, jobs, xray, scheduling),
@@ -104,6 +107,7 @@ def build_services(settings: Settings) -> Services:
         results=results,
         graph=GraphService(project_dbs, projects, grants, jobs, xray, structure, scheduling, results),
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
+        comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop),
     )
 
 

@@ -204,9 +204,9 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: GitCompare,
     engines: ['comparison'],
     phase: 10,
-    implemented: false,
-    summary: 'File, sheet, cell, dataset and scenario comparison.',
-    planned: ['File, sheet and cell level diffs', 'Dataset and scenario comparison'],
+    implemented: true,
+    summary: 'Result, dataset, workbook cell, schedule scenario and review comparison with comparability checks.',
+    planned: ['Move detection for inserted rows and columns in workbook diffs', 'Comparisons of more than two datasets or workbooks at once'],
   },
   {
     id: 'report-studio',
