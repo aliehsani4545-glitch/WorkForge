@@ -213,9 +213,9 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: FileText,
     engines: ['reporting'],
     phase: 11,
-    implemented: false,
-    summary: 'XLSX, CSV, PDF, JSON and HTML reports with methodology.',
-    planned: ['Report composition from findings and results', 'Export to XLSX, CSV, PDF, JSON and HTML with methodology'],
+    implemented: true,
+    summary: 'Reports from stored analysis results, with findings grouped by class and methodology from provenance; saved as PDF, DOCX, XLSX, HTML, Markdown, JSON or CSV.',
+    planned: ['Charts embedded in reports', 'Report templates shared between projects'],
   },
   {
     id: 'model-studio',

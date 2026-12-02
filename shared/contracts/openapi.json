@@ -3275,6 +3275,155 @@
         "title": "Comparison",
         "type": "object"
       },
+      "ComparisonCell": {
+        "additionalProperties": false,
+        "properties": {
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "present": {
+            "title": "Present",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "present",
+          "display"
+        ],
+        "title": "ComparisonCell",
+        "type": "object"
+      },
+      "ComparisonColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "missing": {
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "result_id",
+          "title",
+          "module",
+          "missing"
+        ],
+        "title": "ComparisonColumn",
+        "type": "object"
+      },
+      "ComparisonRow": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cells": {
+            "description": "One per column; empty when not comparable",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "comparable": {
+            "title": "Comparable",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the values are not shown side by side",
+            "title": "Reason"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "basis",
+          "comparable"
+        ],
+        "title": "ComparisonRow",
+        "type": "object"
+      },
       "ComponentsParams": {
         "additionalProperties": false,
         "properties": {
@@ -6143,6 +6292,43 @@
           "decisions"
         ],
         "title": "FindingDetail",
+        "type": "object"
+      },
+      "FindingGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "finding_class": {
+            "$ref": "#/components/schemas/FindingClass"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "omitted": {
+            "default": 0,
+            "description": "Findings of this class not shown because of the per-group cap",
+            "title": "Omitted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "finding_class",
+          "label",
+          "description",
+          "findings"
+        ],
+        "title": "FindingGroup",
         "type": "object"
       },
       "FindingPair": {
@@ -9637,6 +9823,100 @@
         "title": "MethodDescriptor",
         "type": "object"
       },
+      "MethodologyEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ResolvedProvenance"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_id",
+          "title",
+          "module",
+          "kind",
+          "created_at",
+          "status",
+          "quality",
+          "provenance"
+        ],
+        "title": "MethodologyEntry",
+        "type": "object"
+      },
+      "MethodologySection": {
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional heading; a default is used when empty",
+            "title": "Heading"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_\\-]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable section id; assigned by the server when omitted",
+            "title": "Id"
+          },
+          "type": {
+            "const": "methodology",
+            "default": "methodology",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "MethodologySection",
+        "type": "object"
+      },
       "Metric": {
         "additionalProperties": false,
         "properties": {
@@ -12609,6 +12889,409 @@
         "title": "RemoveEmployeeChange",
         "type": "object"
       },
+      "ReportDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Audience",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^rpt_[0-9a-f]{16}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "methodology": "#/components/schemas/MethodologySection",
+                  "result": "#/components/schemas/ResultSection",
+                  "results_table": "#/components/schemas/ResultsTableSection",
+                  "text": "#/components/schemas/TextSection"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultsTableSection"
+                },
+                {
+                  "$ref": "#/components/schemas/MethodologySection"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReportDefinition",
+        "type": "object"
+      },
+      "ReportDefinitionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Audience",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "methodology": "#/components/schemas/MethodologySection",
+                  "result": "#/components/schemas/ResultSection",
+                  "results_table": "#/components/schemas/ResultsTableSection",
+                  "text": "#/components/schemas/TextSection"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultsTableSection"
+                },
+                {
+                  "$ref": "#/components/schemas/MethodologySection"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ReportDefinitionCreate",
+        "type": "object"
+      },
+      "ReportDefinitionUpdate": {
+        "additionalProperties": false,
+        "description": "Full replacement of the editable fields. ``expected_version`` guards against lost updates.",
+        "properties": {
+          "audience": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Audience",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "sections": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "methodology": "#/components/schemas/MethodologySection",
+                  "result": "#/components/schemas/ResultSection",
+                  "results_table": "#/components/schemas/ResultsTableSection",
+                  "text": "#/components/schemas/TextSection"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResultsTableSection"
+                },
+                {
+                  "$ref": "#/components/schemas/MethodologySection"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ReportDefinitionUpdate",
+        "type": "object"
+      },
+      "ReportDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "ReportDeleted",
+        "type": "object"
+      },
+      "ReportFormat": {
+        "enum": [
+          "pdf",
+          "docx",
+          "xlsx",
+          "html",
+          "md",
+          "json",
+          "csv"
+        ],
+        "title": "ReportFormat",
+        "type": "string"
+      },
+      "ReportMetricRow": {
+        "additionalProperties": false,
+        "description": "One metric of one included result (the flat metric table behind the CSV and XLSX formats).",
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/MetricBasis"
+          },
+          "computable": {
+            "title": "Computable",
+            "type": "boolean"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "display": {
+            "description": "Value as shown in documents ('not computable' when value is None)",
+            "title": "Display",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "not_computable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Computable Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "display",
+          "computable",
+          "unit",
+          "basis",
+          "direction",
+          "result_id",
+          "module"
+        ],
+        "title": "ReportMetricRow",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "section_count": {
+            "title": "Section Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "audience",
+          "section_count",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReportSummary",
+        "type": "object"
+      },
       "ResilienceEntry": {
         "additionalProperties": false,
         "properties": {
@@ -12690,6 +13373,255 @@
         "title": "ResolvedDynamicRef",
         "type": "object"
       },
+      "ResolvedFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "description": "Evidence references as 'kind: ref (detail)'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "finding_class": {
+            "$ref": "#/components/schemas/FindingClass"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/app__models__results__Severity"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "finding_class",
+          "severity",
+          "statement",
+          "evidence"
+        ],
+        "title": "ResolvedFinding",
+        "type": "object"
+      },
+      "ResolvedMethodologySection": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "missing_result_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Result Ids",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "type": {
+            "const": "methodology",
+            "default": "methodology",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "entries",
+          "missing_result_ids"
+        ],
+        "title": "ResolvedMethodologySection",
+        "type": "object"
+      },
+      "ResolvedMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/MetricBasis"
+          },
+          "computable": {
+            "title": "Computable",
+            "type": "boolean"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "display": {
+            "description": "Value as shown in documents ('not computable' when value is None)",
+            "title": "Display",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "not_computable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Computable Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "display",
+          "computable",
+          "unit",
+          "basis",
+          "direction"
+        ],
+        "title": "ResolvedMetric",
+        "type": "object"
+      },
+      "ResolvedProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "deterministic": {
+            "title": "Deterministic",
+            "type": "boolean"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "input_fingerprint": {
+            "title": "Input Fingerprint",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/InputRef"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "parameters_text": {
+            "description": "Parameters as canonical JSON (truncated when very long)",
+            "title": "Parameters Text",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "required": [
+          "engine",
+          "engine_version",
+          "deterministic",
+          "seed",
+          "input_fingerprint",
+          "parameters",
+          "parameters_text",
+          "inputs"
+        ],
+        "title": "ResolvedProvenance",
+        "type": "object"
+      },
       "ResolvedRef": {
         "additionalProperties": false,
         "properties": {
@@ -12742,6 +13674,349 @@
         "title": "ResolvedRef",
         "type": "object"
       },
+      "ResolvedReport": {
+        "additionalProperties": false,
+        "properties": {
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "included_result_ids": {
+            "description": "Every result referenced by the report, in first-use order",
+            "items": {
+              "type": "string"
+            },
+            "title": "Included Result Ids",
+            "type": "array"
+          },
+          "metric_table": {
+            "description": "All metrics of every included result, each result once (capped)",
+            "items": {
+              "$ref": "#/components/schemas/ReportMetricRow"
+            },
+            "title": "Metric Table",
+            "type": "array"
+          },
+          "metric_table_omitted": {
+            "default": 0,
+            "title": "Metric Table Omitted",
+            "type": "integer"
+          },
+          "missing_result_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Result Ids",
+            "type": "array"
+          },
+          "notes": {
+            "description": "Notes about how the report was resolved",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ResolvedReportInfo"
+          },
+          "schema_version": {
+            "const": "workforge.report/1",
+            "default": "workforge.report/1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "methodology": "#/components/schemas/ResolvedMethodologySection",
+                  "result": "#/components/schemas/ResolvedResultSection",
+                  "results_table": "#/components/schemas/ResolvedResultsTableSection",
+                  "text": "#/components/schemas/ResolvedTextSection"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ResolvedTextSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResolvedResultSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResolvedResultsTableSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ResolvedMethodologySection"
+                }
+              ]
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine_version",
+          "generated_at",
+          "project_id",
+          "project_name",
+          "report",
+          "sections",
+          "included_result_ids",
+          "missing_result_ids"
+        ],
+        "title": "ResolvedReport",
+        "type": "object"
+      },
+      "ResolvedReportInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "audience",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ResolvedReportInfo",
+        "type": "object"
+      },
+      "ResolvedResultSection": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_groups": {
+            "items": {
+              "$ref": "#/components/schemas/FindingGroup"
+            },
+            "title": "Finding Groups",
+            "type": "array"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "include_findings": {
+            "title": "Include Findings",
+            "type": "boolean"
+          },
+          "include_metrics": {
+            "title": "Include Metrics",
+            "type": "boolean"
+          },
+          "include_provenance": {
+            "title": "Include Provenance",
+            "type": "boolean"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedMetric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "metrics_omitted": {
+            "default": 0,
+            "title": "Metrics Omitted",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Reason"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultHeader"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "result",
+            "default": "result",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "result_id",
+          "missing",
+          "include_metrics",
+          "include_findings",
+          "include_provenance"
+        ],
+        "title": "ResolvedResultSection",
+        "type": "object"
+      },
+      "ResolvedResultsTableSection": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "comparable": {
+            "description": "True when at least one metric could be shown side by side",
+            "title": "Comparable",
+            "type": "boolean"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "rows_omitted": {
+            "default": 0,
+            "title": "Rows Omitted",
+            "type": "integer"
+          },
+          "type": {
+            "const": "results_table",
+            "default": "results_table",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "columns",
+          "rows",
+          "comparable"
+        ],
+        "title": "ResolvedResultsTableSection",
+        "type": "object"
+      },
+      "ResolvedTextSection": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "body"
+        ],
+        "title": "ResolvedTextSection",
+        "type": "object"
+      },
       "RestoreRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12763,6 +14038,143 @@
         "title": "RestoreRequest",
         "type": "object"
       },
+      "ResultHeader": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultStatus"
+          },
+          "status_explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Explanation"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "kind",
+          "title",
+          "status",
+          "status_explanation",
+          "quality",
+          "summary",
+          "created_at"
+        ],
+        "title": "ResultHeader",
+        "type": "object"
+      },
+      "ResultSection": {
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional heading; a default is used when empty",
+            "title": "Heading"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_\\-]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable section id; assigned by the server when omitted",
+            "title": "Id"
+          },
+          "include_findings": {
+            "default": true,
+            "title": "Include Findings",
+            "type": "boolean"
+          },
+          "include_metrics": {
+            "default": true,
+            "title": "Include Metrics",
+            "type": "boolean"
+          },
+          "include_provenance": {
+            "default": true,
+            "title": "Include Provenance",
+            "type": "boolean"
+          },
+          "result_id": {
+            "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+            "title": "Result Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "result",
+            "default": "result",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_id"
+        ],
+        "title": "ResultSection",
+        "type": "object"
+      },
       "ResultStatus": {
         "enum": [
           "completed",
@@ -12774,6 +14186,75 @@
         ],
         "title": "ResultStatus",
         "type": "string"
+      },
+      "ResultsTableSection": {
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional heading; a default is used when empty",
+            "title": "Heading"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_\\-]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable section id; assigned by the server when omitted",
+            "title": "Id"
+          },
+          "metric_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9_.:\\-]{1,120}$",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only these metric keys (all shared keys when omitted)",
+            "title": "Metric Keys"
+          },
+          "result_ids": {
+            "items": {
+              "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Result Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "results_table",
+            "default": "results_table",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_ids"
+        ],
+        "title": "ResultsTableSection",
+        "type": "object"
       },
       "ReviewComparison": {
         "additionalProperties": false,
@@ -18547,6 +20028,52 @@
         "title": "Term",
         "type": "object"
       },
+      "TextSection": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "default": "",
+            "description": "User-written text (plain text or Markdown), always rendered as text",
+            "maxLength": 100000,
+            "title": "Body",
+            "type": "string"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional heading; a default is used when empty",
+            "title": "Heading"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_\\-]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable section id; assigned by the server when omitted",
+            "title": "Id"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "TextSection",
+        "type": "object"
+      },
       "Theme": {
         "enum": [
           "system",
@@ -23765,6 +25292,424 @@
         "summary": "Build a model from project data (cost table, demand/capacity, workload, scheduling, selection)",
         "tags": [
           "optimization"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reports": {
+      "get": {
+        "operationId": "list_reports_api_v1_projects__project_id__reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportSummary"
+                  },
+                  "title": "Response List Reports Api V1 Projects  Project Id  Reports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Report definitions, most recently updated first",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "create_report_api_v1_projects__project_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDefinitionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Create a report definition",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reports/{report_id}": {
+      "delete": {
+        "operationId": "delete_report_api_v1_projects__project_id__reports__report_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete a report definition (rendered results in the results index are kept)",
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "operationId": "get_report_api_v1_projects__project_id__reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One report definition",
+        "tags": [
+          "reports"
+        ]
+      },
+      "put": {
+        "operationId": "update_report_api_v1_projects__project_id__reports__report_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDefinitionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Replace a report definition's editable fields (409 when expected_version is stale)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reports/{report_id}/content": {
+      "get": {
+        "operationId": "report_content_api_v1_projects__project_id__reports__report_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportFormat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {},
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+              "text/csv": {},
+              "text/html": {},
+              "text/markdown": {}
+            },
+            "description": "The rendered report"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Render the report in one format (desktop main process downloads it)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reports/{report_id}/duplicate": {
+      "post": {
+        "operationId": "duplicate_report_api_v1_projects__project_id__reports__report_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Copy a report definition",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reports/{report_id}/preview": {
+      "get": {
+        "operationId": "preview_report_api_v1_projects__project_id__reports__report_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "The report resolved against the results index (what every format renders)",
+        "tags": [
+          "reports"
         ]
       }
     },

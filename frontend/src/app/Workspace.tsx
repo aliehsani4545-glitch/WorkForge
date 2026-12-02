@@ -11,6 +11,7 @@ import { ReviewCenterPage } from '@/pages/review-center/ReviewCenterPage';
 import { RuleBuilderPage } from '@/pages/rule-builder/RuleBuilderPage';
 import { SchedulingLabPage } from '@/pages/scheduling-lab/SchedulingLabPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { ReportStudioPage } from '@/pages/report-studio/ReportStudioPage';
 import { StatisticsLabPage } from '@/pages/statistics-lab/StatisticsLabPage';
 import { SimulationLabPage } from '@/pages/simulation-lab/SimulationLabPage';
 import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
@@ -31,6 +32,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'statistics-lab': StatisticsLabPage,
   'simulation-lab': SimulationLabPage,
   'optimization-lab': OptimizationLabPage,
+  'report-studio': ReportStudioPage,
   settings: SettingsPage,
 };
 

@@ -25,6 +25,7 @@ from app.storage.project_files import ProjectFileService
 from app.storage.optimization_store import OptimizationService
 from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
+from app.storage.reports_store import ReportService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.results_store import ResultsService
 from app.storage.risk_register_store import RiskRegisterService
@@ -72,6 +73,7 @@ class Services:
     optimization: OptimizationService
     risk_register: RiskRegisterService
     cases: CaseService
+    reports: ReportService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -118,6 +120,7 @@ def build_services(settings: Settings) -> Services:
         optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
         risk_register=RiskRegisterService(project_dbs, projects, review_loop),
         cases=CaseService(project_dbs, projects, audit),
+        reports=ReportService(project_dbs, projects, audit, results),
     )
 
 

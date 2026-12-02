@@ -370,4 +370,17 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         *_append_only("case_versions"),
     ),
+    # v16: Report Studio: editable report definitions (title, description, audience, ordered sections referencing
+    # results by id), stored whole as JSON with a version for optimistic concurrency.
+    (
+        """CREATE TABLE reports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+    ),
 ]

@@ -767,6 +767,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report definitions, most recently updated first */
+        get: operations["list_reports_api_v1_projects__project_id__reports_get"];
+        put?: never;
+        /** Create a report definition */
+        post: operations["create_report_api_v1_projects__project_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One report definition */
+        get: operations["get_report_api_v1_projects__project_id__reports__report_id__get"];
+        /** Replace a report definition's editable fields (409 when expected_version is stale) */
+        put: operations["update_report_api_v1_projects__project_id__reports__report_id__put"];
+        post?: never;
+        /** Delete a report definition (rendered results in the results index are kept) */
+        delete: operations["delete_report_api_v1_projects__project_id__reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reports/{report_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Render the report in one format (desktop main process downloads it) */
+        get: operations["report_content_api_v1_projects__project_id__reports__report_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reports/{report_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a report definition */
+        post: operations["duplicate_report_api_v1_projects__project_id__reports__report_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reports/{report_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The report resolved against the results index (what every format renders) */
+        get: operations["preview_report_api_v1_projects__project_id__reports__report_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/results": {
         parameters: {
             query?: never;
@@ -2793,6 +2881,48 @@ export interface components {
              */
             upper?: (components["schemas"]["ColumnRef"] | components["schemas"]["Literal_"] | components["schemas"]["FunctionCall-Output"] | components["schemas"]["Arithmetic-Output"] | components["schemas"]["Comparison-Output"] | components["schemas"]["Logical-Output"]) | null;
         };
+        /** ComparisonCell */
+        ComparisonCell: {
+            /** Display */
+            display: string;
+            /** Present */
+            present: boolean;
+            /** Value */
+            value?: number | string | boolean | null;
+        };
+        /** ComparisonColumn */
+        ComparisonColumn: {
+            /** Missing */
+            missing: boolean;
+            /** Module */
+            module: string | null;
+            /** Result Id */
+            result_id: string;
+            /** Title */
+            title: string | null;
+        };
+        /** ComparisonRow */
+        ComparisonRow: {
+            basis: components["schemas"]["MetricBasis"] | null;
+            /**
+             * Cells
+             * @description One per column; empty when not comparable
+             */
+            cells?: components["schemas"]["ComparisonCell"][];
+            /** Comparable */
+            comparable: boolean;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @description Why the values are not shown side by side
+             */
+            reason?: string | null;
+            /** Unit */
+            unit: string | null;
+        };
         /** ComponentsParams */
         ComponentsParams: {
             /**
@@ -4052,6 +4182,22 @@ export interface components {
              */
             verifications: components["schemas"]["VerificationRecord"][];
         };
+        /** FindingGroup */
+        FindingGroup: {
+            /** Description */
+            description: string;
+            finding_class: components["schemas"]["FindingClass"];
+            /** Findings */
+            findings: components["schemas"]["ResolvedFinding"][];
+            /** Label */
+            label: string;
+            /**
+             * Omitted
+             * @description Findings of this class not shown because of the per-group cap
+             * @default 0
+             */
+            omitted: number;
+        };
         /** FindingPair */
         FindingPair: {
             a: components["schemas"]["FindingRef"];
@@ -5254,6 +5400,44 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** MethodologyEntry */
+        MethodologyEntry: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Module */
+            module: string;
+            provenance: components["schemas"]["ResolvedProvenance"];
+            /** Quality */
+            quality: string | null;
+            /** Result Id */
+            result_id: string;
+            status: components["schemas"]["ResultStatus"];
+            /** Title */
+            title: string;
+        };
+        /** MethodologySection */
+        MethodologySection: {
+            /**
+             * Heading
+             * @description Optional heading; a default is used when empty
+             */
+            heading?: string | null;
+            /**
+             * Id
+             * @description Stable section id; assigned by the server when omitted
+             */
+            id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "methodology";
+        };
         /** Metric */
         Metric: {
             basis: components["schemas"]["MetricBasis"];
@@ -6424,6 +6608,148 @@ export interface components {
              */
             kind: "remove_employee";
         };
+        /** ReportDefinition */
+        ReportDefinition: {
+            /**
+             * Audience
+             * @default
+             */
+            audience: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Sections */
+            sections?: (components["schemas"]["TextSection"] | components["schemas"]["ResultSection"] | components["schemas"]["ResultsTableSection"] | components["schemas"]["MethodologySection"])[];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ReportDefinitionCreate */
+        ReportDefinitionCreate: {
+            /**
+             * Audience
+             * @default
+             */
+            audience: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Sections */
+            sections?: (components["schemas"]["TextSection"] | components["schemas"]["ResultSection"] | components["schemas"]["ResultsTableSection"] | components["schemas"]["MethodologySection"])[];
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReportDefinitionUpdate
+         * @description Full replacement of the editable fields. ``expected_version`` guards against lost updates.
+         */
+        ReportDefinitionUpdate: {
+            /**
+             * Audience
+             * @default
+             */
+            audience: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Expected Version */
+            expected_version?: number | null;
+            /** Sections */
+            sections?: (components["schemas"]["TextSection"] | components["schemas"]["ResultSection"] | components["schemas"]["ResultsTableSection"] | components["schemas"]["MethodologySection"])[];
+            /** Title */
+            title: string;
+        };
+        /** ReportDeleted */
+        ReportDeleted: {
+            /**
+             * Status
+             * @default deleted
+             * @constant
+             */
+            status: "deleted";
+        };
+        /**
+         * ReportFormat
+         * @enum {string}
+         */
+        ReportFormat: "pdf" | "docx" | "xlsx" | "html" | "md" | "json" | "csv";
+        /**
+         * ReportMetricRow
+         * @description One metric of one included result (the flat metric table behind the CSV and XLSX formats).
+         */
+        ReportMetricRow: {
+            basis: components["schemas"]["MetricBasis"];
+            /** Computable */
+            computable: boolean;
+            direction: components["schemas"]["Direction"];
+            /**
+             * Display
+             * @description Value as shown in documents ('not computable' when value is None)
+             */
+            display: string;
+            /** Group */
+            group?: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Module */
+            module: string;
+            /** Not Computable Reason */
+            not_computable_reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Result Id */
+            result_id: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /** Audience */
+            audience: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Section Count */
+            section_count: number;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** ResilienceEntry */
         ResilienceEntry: {
             /** Employee Id */
@@ -6462,6 +6788,88 @@ export interface components {
              */
             target: string;
         };
+        /** ResolvedFinding */
+        ResolvedFinding: {
+            /**
+             * Evidence
+             * @description Evidence references as 'kind: ref (detail)'
+             */
+            evidence: string[];
+            finding_class: components["schemas"]["FindingClass"];
+            /** Id */
+            id: string;
+            severity: components["schemas"]["app__models__results__Severity"];
+            /** Statement */
+            statement: string;
+        };
+        /** ResolvedMethodologySection */
+        ResolvedMethodologySection: {
+            /** Entries */
+            entries: components["schemas"]["MethodologyEntry"][];
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /** Missing Result Ids */
+            missing_result_ids: string[];
+            /** Notes */
+            notes?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "methodology";
+        };
+        /** ResolvedMetric */
+        ResolvedMetric: {
+            basis: components["schemas"]["MetricBasis"];
+            /** Computable */
+            computable: boolean;
+            direction: components["schemas"]["Direction"];
+            /**
+             * Display
+             * @description Value as shown in documents ('not computable' when value is None)
+             */
+            display: string;
+            /** Group */
+            group?: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Not Computable Reason */
+            not_computable_reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+        };
+        /** ResolvedProvenance */
+        ResolvedProvenance: {
+            /** Deterministic */
+            deterministic: boolean;
+            /** Engine */
+            engine: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Input Fingerprint */
+            input_fingerprint: string;
+            /** Inputs */
+            inputs: components["schemas"]["InputRef"][];
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /**
+             * Parameters Text
+             * @description Parameters as canonical JSON (truncated when very long)
+             */
+            parameters_text: string;
+            /** Seed */
+            seed: number | null;
+        };
         /** ResolvedRef */
         ResolvedRef: {
             /** Current Fingerprint */
@@ -6477,6 +6885,151 @@ export interface components {
              */
             status: "present" | "changed" | "missing";
         };
+        /** ResolvedReport */
+        ResolvedReport: {
+            /** Engine Version */
+            engine_version: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Included Result Ids
+             * @description Every result referenced by the report, in first-use order
+             */
+            included_result_ids: string[];
+            /**
+             * Metric Table
+             * @description All metrics of every included result, each result once (capped)
+             */
+            metric_table?: components["schemas"]["ReportMetricRow"][];
+            /**
+             * Metric Table Omitted
+             * @default 0
+             */
+            metric_table_omitted: number;
+            /** Missing Result Ids */
+            missing_result_ids: string[];
+            /**
+             * Notes
+             * @description Notes about how the report was resolved
+             */
+            notes?: string[];
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            report: components["schemas"]["ResolvedReportInfo"];
+            /**
+             * Schema Version
+             * @default workforge.report/1
+             * @constant
+             */
+            schema_version: "workforge.report/1";
+            /** Sections */
+            sections: (components["schemas"]["ResolvedTextSection"] | components["schemas"]["ResolvedResultSection"] | components["schemas"]["ResolvedResultsTableSection"] | components["schemas"]["ResolvedMethodologySection"])[];
+        };
+        /** ResolvedReportInfo */
+        ResolvedReportInfo: {
+            /** Audience */
+            audience: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ResolvedResultSection */
+        ResolvedResultSection: {
+            /** Finding Groups */
+            finding_groups?: components["schemas"]["FindingGroup"][];
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /** Include Findings */
+            include_findings: boolean;
+            /** Include Metrics */
+            include_metrics: boolean;
+            /** Include Provenance */
+            include_provenance: boolean;
+            /** Metrics */
+            metrics?: components["schemas"]["ResolvedMetric"][];
+            /**
+             * Metrics Omitted
+             * @default 0
+             */
+            metrics_omitted: number;
+            /** Missing */
+            missing: boolean;
+            /** Missing Reason */
+            missing_reason?: string | null;
+            provenance?: components["schemas"]["ResolvedProvenance"] | null;
+            result?: components["schemas"]["ResultHeader"] | null;
+            /** Result Id */
+            result_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "result";
+        };
+        /** ResolvedResultsTableSection */
+        ResolvedResultsTableSection: {
+            /** Columns */
+            columns: components["schemas"]["ComparisonColumn"][];
+            /**
+             * Comparable
+             * @description True when at least one metric could be shown side by side
+             */
+            comparable: boolean;
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /** Notes */
+            notes?: string[];
+            /** Rows */
+            rows: components["schemas"]["ComparisonRow"][];
+            /**
+             * Rows Omitted
+             * @default 0
+             */
+            rows_omitted: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "results_table";
+        };
+        /** ResolvedTextSection */
+        ResolvedTextSection: {
+            /** Body */
+            body: string;
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+        };
         /** RestoreRequest */
         RestoreRequest: {
             /**
@@ -6485,11 +7038,94 @@ export interface components {
              */
             name?: string | null;
         };
+        /** ResultHeader */
+        ResultHeader: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Module */
+            module: string;
+            /** Quality */
+            quality: string | null;
+            status: components["schemas"]["ResultStatus"];
+            /** Status Explanation */
+            status_explanation: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ResultSection */
+        ResultSection: {
+            /**
+             * Heading
+             * @description Optional heading; a default is used when empty
+             */
+            heading?: string | null;
+            /**
+             * Id
+             * @description Stable section id; assigned by the server when omitted
+             */
+            id?: string | null;
+            /**
+             * Include Findings
+             * @default true
+             */
+            include_findings: boolean;
+            /**
+             * Include Metrics
+             * @default true
+             */
+            include_metrics: boolean;
+            /**
+             * Include Provenance
+             * @default true
+             */
+            include_provenance: boolean;
+            /** Result Id */
+            result_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "result";
+        };
         /**
          * ResultStatus
          * @enum {string}
          */
         ResultStatus: "completed" | "partial" | "infeasible" | "not_computable" | "failed" | "cancelled";
+        /** ResultsTableSection */
+        ResultsTableSection: {
+            /**
+             * Heading
+             * @description Optional heading; a default is used when empty
+             */
+            heading?: string | null;
+            /**
+             * Id
+             * @description Stable section id; assigned by the server when omitted
+             */
+            id?: string | null;
+            /**
+             * Metric Keys
+             * @description Only these metric keys (all shared keys when omitted)
+             */
+            metric_keys?: string[] | null;
+            /** Result Ids */
+            result_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "results_table";
+        };
         /** ReviewComparison */
         ReviewComparison: {
             /** Counts */
@@ -8802,6 +9438,30 @@ export interface components {
             coef: number;
             /** Var */
             var: string;
+        };
+        /** TextSection */
+        TextSection: {
+            /**
+             * Body
+             * @description User-written text (plain text or Markdown), always rendered as text
+             * @default
+             */
+            body: string;
+            /**
+             * Heading
+             * @description Optional heading; a default is used when empty
+             */
+            heading?: string | null;
+            /**
+             * Id
+             * @description Stable section id; assigned by the server when omitted
+             */
+            id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
         };
         /**
          * Theme
@@ -11627,6 +12287,276 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateResult"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_projects__project_id__reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_report_api_v1_projects__project_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_projects__project_id__reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_report_api_v1_projects__project_id__reports__report_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_report_api_v1_projects__project_id__reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDeleted"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    report_content_api_v1_projects__project_id__reports__report_id__content_get: {
+        parameters: {
+            query: {
+                format: components["schemas"]["ReportFormat"];
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rendered report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                    "text/csv": unknown;
+                    "text/html": unknown;
+                    "text/markdown": unknown;
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    duplicate_report_api_v1_projects__project_id__reports__report_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_report_api_v1_projects__project_id__reports__report_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedReport"];
                 };
             };
             /** @description Error envelope */
