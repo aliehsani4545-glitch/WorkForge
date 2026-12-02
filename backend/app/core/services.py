@@ -20,6 +20,7 @@ from app.storage.catalog import Catalog
 from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
 from app.storage.layout import DataLayout
+from app.storage.model_studio_store import ModelStudioService
 from app.storage.project_files import ProjectFileService
 from app.storage.optimization_store import OptimizationService
 from app.storage.projects import ProjectService
@@ -68,6 +69,7 @@ class Services:
     statistics: StatisticsService
     simulation: SimulationService
     optimization: OptimizationService
+    model_studio: ModelStudioService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -89,7 +91,8 @@ def build_services(settings: Settings) -> Services:
     quality = QualityService(project_dbs, projects, grants, audit, jobs)
     results = ResultsService(project_dbs, audit)
     rules = RuleService(project_dbs, projects, grants, audit, jobs)
-    return Services(
+    # model_studio calls the other engines in process; it reads them from this container (late-bound).
+    container: Services = Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
         backups=BackupService(layout, projects, audit, app_version=settings.version),
@@ -111,7 +114,9 @@ def build_services(settings: Settings) -> Services:
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
         simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
         optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
+        model_studio=ModelStudioService(project_dbs, projects, audit, jobs, results, lambda: container),
     )
+    return container
 
 
 def get_services(request: Request) -> Services:

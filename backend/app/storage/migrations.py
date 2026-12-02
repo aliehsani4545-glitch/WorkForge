@@ -344,4 +344,26 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
             record TEXT NOT NULL
         )""",
     ),
+    # Model Studio: saved, editable workflow definitions (versioned on every update) and their runs (per-step status,
+    # updated while a run executes). Each finished run is also stored in analysis_results (kind workflow_run).
+    (
+        """CREATE TABLE workflows (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        """CREATE TABLE workflow_runs (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            workflow_id TEXT NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+            job_id TEXT,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_workflow_runs_workflow ON workflow_runs(workflow_id, seq)",
+    ),
 ]
