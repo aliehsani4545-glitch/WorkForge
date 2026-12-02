@@ -15,6 +15,7 @@ export function SystemPanel() {
   return (
     <Panel
       title="Backend"
+      data-testid="dashboard-backend"
       actions={
         <>
           <Badge tone={BACKEND_TONE[status.state]} dot>
