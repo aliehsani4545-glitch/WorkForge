@@ -29,7 +29,7 @@ test('optimization lab: example -> solve -> proven optimal result', async () => 
 
   const view = page.getByTestId('optimization-result');
   await expect(view).toBeVisible({ timeout: 120_000 });
-  await expect(view.getByText('proven optimal')).toBeVisible();
+  await expect(view.getByText('proven optimal', { exact: true })).toBeVisible();
   await expect(view.getByTestId('objective-value')).toHaveText('9');
   await expect(view).toContainText('every hard constraint holds');
 
