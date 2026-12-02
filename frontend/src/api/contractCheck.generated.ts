@@ -12,6 +12,7 @@ import type * as graphTypes from './graphTypes';
 import type * as statisticsTypes from './statisticsTypes';
 import type * as simulationTypes from './simulationTypes';
 import type * as optimizationTypes from './optimizationTypes';
+import type * as riskRegisterTypes from './riskRegisterTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -256,3 +257,6 @@ export const res_ExampleModel: Fits<Out<S['ExampleModel']>, optimizationTypes.Ex
 export const res_ValidateResponse: Fits<Out<S['ValidateResponse']>, optimizationTypes.ValidateResponse> = true;
 export const res_RuleMapping: Fits<Out<S['RuleMapping']>, optimizationTypes.RuleMapping> = true;
 export const res_TemplateResult: Fits<Out<S['TemplateResult']>, optimizationTypes.TemplateResult> = true;
+export const res_RiskEntry: Fits<Out<S['RiskEntry']>, riskRegisterTypes.RiskEntry> = true;
+export const res_CoverageItem: Fits<Out<S['CoverageItem']>, riskRegisterTypes.CoverageItem> = true;
+export const res_RiskRegister: Fits<Out<S['RiskRegister']>, riskRegisterTypes.RiskRegister> = true;

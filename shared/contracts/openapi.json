@@ -3158,6 +3158,52 @@
         "title": "CoverageCell",
         "type": "object"
       },
+      "CoverageItem": {
+        "additionalProperties": false,
+        "properties": {
+          "analysed": {
+            "description": "Inputs with a stored analysis (files, tables, models, imports, results)",
+            "title": "Analysed",
+            "type": "integer"
+          },
+          "not_analysed": {
+            "description": "Inputs that were never analysed (names)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Analysed",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "enum": [
+              "workbook_structure",
+              "data_quality",
+              "scheduling",
+              "review",
+              "analysis_results"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "analysed"
+        ],
+        "title": "CoverageItem",
+        "type": "object"
+      },
       "CyclesParams": {
         "additionalProperties": false,
         "properties": {
@@ -12909,6 +12955,132 @@
         "title": "ReviewScenarioRequest",
         "type": "object"
       },
+      "RiskEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "affected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected",
+            "type": "array"
+          },
+          "basis": {
+            "enum": [
+              "confirmed",
+              "potential",
+              "information"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "consequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequence"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "item_ref": {
+            "description": "The source's own id for the item",
+            "title": "Item Ref",
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable id: hash of source, record and the source's own item id",
+            "title": "Key",
+            "type": "string"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source's suggested check or mitigation; never run automatically",
+            "title": "Next Step"
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "workbook_structure",
+              "data_quality",
+              "scheduling",
+              "review",
+              "analysis_results"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_ref": {
+            "description": "Id of the record the entry comes from (structure, quality, run, result, finding)",
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "source_ref",
+          "item_ref",
+          "title",
+          "severity",
+          "basis"
+        ],
+        "title": "RiskEntry",
+        "type": "object"
+      },
       "RiskItem": {
         "additionalProperties": false,
         "properties": {
@@ -12977,6 +13149,71 @@
           "mitigation"
         ],
         "title": "RiskItem",
+        "type": "object"
+      },
+      "RiskRegister": {
+        "additionalProperties": false,
+        "properties": {
+          "counts_by_basis": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts By Basis",
+            "type": "object"
+          },
+          "counts_by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts By Severity",
+            "type": "object"
+          },
+          "counts_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts By Source",
+            "type": "object"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageItem"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RiskEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "method": {
+            "default": "Aggregated from the latest stored analysis of each input. Severity and basis are the source's own; no probabilities are estimated. Entries are deduplicated by source and item id.",
+            "title": "Method",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "generated_at",
+          "entries",
+          "counts_by_severity",
+          "counts_by_basis",
+          "counts_by_source",
+          "coverage"
+        ],
+        "title": "RiskRegister",
         "type": "object"
       },
       "RotationImpact": {
@@ -24010,6 +24247,94 @@
         "summary": "WorkForge's own current findings for the inspected project files (not stored)",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/risk-register": {
+      "get": {
+        "operationId": "risk_register_api_v1_projects__project_id__risk_register_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "workbook_structure",
+                    "data_quality",
+                    "scheduling",
+                    "review",
+                    "analysis_results"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskRegister"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Risks and issues from the latest stored analyses, with evidence and coverage (no probabilities)",
+        "tags": [
+          "risk-register"
         ]
       }
     },

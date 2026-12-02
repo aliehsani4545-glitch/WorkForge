@@ -14,6 +14,7 @@ from app.api import statistics
 from app.api import optimization
 from app.api import settings as settings_api
 from app.api import graph as graph_api
+from app.api import risk_register as risk_register_api
 from app.api import simulation
 from app.core.config import Settings
 from app.core.errors import install_error_handlers
@@ -63,6 +64,7 @@ def create_app(settings: Settings, *, request_shutdown: Callable[[], None] | Non
     app.include_router(statistics.router, prefix=API_PREFIX)
     app.include_router(simulation.router, prefix=API_PREFIX)
     app.include_router(optimization.router, prefix=API_PREFIX)
+    app.include_router(risk_register_api.router, prefix=API_PREFIX)
     app.include_router(settings_api.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
 

@@ -1054,6 +1054,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/risk-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risks and issues from the latest stored analyses, with evidence and coverage (no probabilities) */
+        get: operations["risk_register_api_v1_projects__project_id__risk_register_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/rules": {
         parameters: {
             query?: never;
@@ -2682,6 +2699,26 @@ export interface components {
             required: number;
             /** Shift Id */
             shift_id: string;
+        };
+        /** CoverageItem */
+        CoverageItem: {
+            /**
+             * Analysed
+             * @description Inputs with a stored analysis (files, tables, models, imports, results)
+             */
+            analysed: number;
+            /**
+             * Not Analysed
+             * @description Inputs that were never analysed (names)
+             */
+            not_analysed?: string[];
+            /** Note */
+            note?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "workbook_structure" | "data_quality" | "scheduling" | "review" | "analysis_results";
         };
         /** CyclesParams */
         CyclesParams: {
@@ -6510,6 +6547,56 @@ export interface components {
              */
             expected_version?: number | null;
         };
+        /** RiskEntry */
+        RiskEntry: {
+            /** Affected */
+            affected?: string[];
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "confirmed" | "potential" | "information";
+            /** Consequence */
+            consequence?: string | null;
+            /** Evidence */
+            evidence?: string[];
+            /** File Id */
+            file_id?: string | null;
+            /**
+             * Item Ref
+             * @description The source's own id for the item
+             */
+            item_ref: string;
+            /**
+             * Key
+             * @description Stable id: hash of source, record and the source's own item id
+             */
+            key: string;
+            /**
+             * Next Step
+             * @description The source's suggested check or mitigation; never run automatically
+             */
+            next_step?: string | null;
+            /** Recorded At */
+            recorded_at?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "workbook_structure" | "data_quality" | "scheduling" | "review" | "analysis_results";
+            /**
+             * Source Ref
+             * @description Id of the record the entry comes from (structure, quality, run, result, finding)
+             */
+            source_ref: string;
+            /** Title */
+            title: string;
+        };
         /** RiskItem */
         RiskItem: {
             /** Affected */
@@ -6535,6 +6622,37 @@ export interface components {
             severity: components["schemas"]["app__models__scheduling__Severity"];
             /** Title */
             title: string;
+        };
+        /** RiskRegister */
+        RiskRegister: {
+            /** Counts By Basis */
+            counts_by_basis: {
+                [key: string]: number;
+            };
+            /** Counts By Severity */
+            counts_by_severity: {
+                [key: string]: number;
+            };
+            /** Counts By Source */
+            counts_by_source: {
+                [key: string]: number;
+            };
+            /** Coverage */
+            coverage: components["schemas"]["CoverageItem"][];
+            /** Entries */
+            entries: components["schemas"]["RiskEntry"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Method
+             * @default Aggregated from the latest stored analysis of each input. Severity and basis are the source's own; no probabilities are estimated. Entries are deduplicated by source and item id.
+             */
+            method: string;
+            /** Project Id */
+            project_id: string;
         };
         /** RotationImpact */
         RotationImpact: {
@@ -11793,6 +11911,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalFinding"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    risk_register_api_v1_projects__project_id__risk_register_get: {
+        parameters: {
+            query?: {
+                min_severity?: ("critical" | "high" | "medium" | "low" | "info") | null;
+                source?: ("workbook_structure" | "data_quality" | "scheduling" | "review" | "analysis_results") | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskRegister"];
                 };
             };
             /** @description Error envelope */

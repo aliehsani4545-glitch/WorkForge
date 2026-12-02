@@ -10,3 +10,4 @@ graphTypes
 statisticsTypes
 simulationTypes
 optimizationTypes
+riskRegisterTypes

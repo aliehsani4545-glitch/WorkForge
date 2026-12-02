@@ -10,8 +10,9 @@ import { ActivityLog } from './ActivityLog';
 import { BackupsList } from './BackupsList';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { ProjectEditForm } from './ProjectEditForm';
+import { RiskRegisterPanel } from './RiskRegisterPanel';
 
-type DetailTab = 'details' | 'activity' | 'backups';
+type DetailTab = 'details' | 'risks' | 'activity' | 'backups';
 
 export interface ProjectDetailProps {
   project: Project;
@@ -83,6 +84,7 @@ export function ProjectDetail({ project, onChanged, onDeleted, onClose }: Projec
         onChange={setTab}
         items={[
           { value: 'details', label: 'Details' },
+          { value: 'risks', label: 'Risks' },
           { value: 'activity', label: 'Activity' },
           { value: 'backups', label: 'Backups' },
         ]}
@@ -100,6 +102,7 @@ export function ProjectDetail({ project, onChanged, onDeleted, onClose }: Projec
             <ProjectEditForm project={project} onSaved={changed} />
           </div>
         )}
+        {tab === 'risks' && <RiskRegisterPanel projectId={project.id} />}
         {tab === 'activity' && <ActivityLog projectId={project.id} refreshKey={activityKey} />}
         {tab === 'backups' && <BackupsList projectId={project.id} onCreated={() => setActivityKey((k) => k + 1)} />}
       </Tabs>

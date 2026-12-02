@@ -26,6 +26,7 @@ from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
 from app.storage.review_loop import ReviewLoopService
 from app.storage.results_store import ResultsService
+from app.storage.risk_register_store import RiskRegisterService
 from app.storage.reviews_store import ReviewService
 from app.storage.rules_store import RuleService
 from app.storage.schedule_export_store import ScheduleExportService
@@ -68,6 +69,7 @@ class Services:
     statistics: StatisticsService
     simulation: SimulationService
     optimization: OptimizationService
+    risk_register: RiskRegisterService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -88,6 +90,8 @@ def build_services(settings: Settings) -> Services:
     structure = StructureService(project_dbs, projects, grants, audit, jobs, xray)
     quality = QualityService(project_dbs, projects, grants, audit, jobs)
     results = ResultsService(project_dbs, audit)
+    review_loop = ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
+                                    app_version=settings.version)
     rules = RuleService(project_dbs, projects, grants, audit, jobs)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
@@ -100,8 +104,7 @@ def build_services(settings: Settings) -> Services:
         quality=quality,
         rules=rules,
         reviews=reviews,
-        review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
-                                      app_version=settings.version),
+        review_loop=review_loop,
         scheduling=scheduling,
         schedule_import=ScheduleImportService(project_dbs, grants, audit, jobs, xray, scheduling),
         schedule_export=ScheduleExportService(layout, project_dbs, grants, audit, jobs, xray, scheduling),
@@ -111,6 +114,7 @@ def build_services(settings: Settings) -> Services:
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
         simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
         optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
+        risk_register=RiskRegisterService(project_dbs, projects, review_loop),
     )
 
 
