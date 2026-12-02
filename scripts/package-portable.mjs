@@ -30,6 +30,9 @@ if (!args.has('--skip-build')) {
 for (const f of ['frontend/dist/index.html', 'desktop/dist/main.cjs', 'desktop/dist/preload.cjs']) {
   if (!existsSync(path.join(root, f))) throw new Error(`Missing build output ${f}; run npm run build first.`);
 }
+if (/ws:\/\/localhost|http:\/\/localhost/.test(readFileSync(path.join(root, 'frontend/dist/index.html'), 'utf8'))) {
+  throw new Error('frontend/dist/index.html still allows the dev server in its CSP; rebuild with npm run build.');
+}
 
 // ---------------------------------------------------------------- 2. electron runtime
 if (existsSync(outDir)) {
