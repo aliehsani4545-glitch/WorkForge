@@ -187,6 +187,10 @@ export const res_StructureRisk: Fits<Out<S['StructureRisk']>, structureTypes.Str
 export const res_BuiltInName: Fits<Out<S['BuiltInName']>, structureTypes.BuiltInName> = true;
 export const res_FeatureInventory: Fits<Out<S['FeatureInventory']>, structureTypes.FeatureInventory> = true;
 export const res_WorkbookStructure: Fits<Out<S['WorkbookStructure']>, structureTypes.WorkbookStructure> = true;
+export const res_ResolvedDynamicRef: Fits<Out<S['ResolvedDynamicRef']>, structureTypes.ResolvedDynamicRef> = true;
+export const res_UnresolvedDynamicRef: Fits<Out<S['UnresolvedDynamicRef']>, structureTypes.UnresolvedDynamicRef> = true;
+export const res_DynamicEdge: Fits<Out<S['DynamicEdge']>, structureTypes.DynamicEdge> = true;
+export const res_DynamicReferenceReport: Fits<Out<S['DynamicReferenceReport']>, structureTypes.DynamicReferenceReport> = true;
 export const res_FeatureCheck: Fits<Out<S['FeatureCheck']>, structureTypes.FeatureCheck> = true;
 export const res_FeaturePreservation: Fits<Out<S['FeaturePreservation']>, structureTypes.FeaturePreservation> = true;
 export const res_WorkbookStructureRecord: Fits<Out<S['WorkbookStructureRecord']>, structureTypes.WorkbookStructureRecord> = true;

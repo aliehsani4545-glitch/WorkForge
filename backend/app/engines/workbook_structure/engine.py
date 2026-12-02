@@ -22,6 +22,7 @@ from app.models.workbook_structure import (CellStateCounts, Classification, Evid
                                            WorkbookStructure)
 
 from . import deps
+from .dynamic import resolve_dynamic
 from .cells import F_CACHED, F_ERROR, F_MISSING, F_UNRESOLVED, F_UNSUPPORTED, LITERAL, STATE_NAMES, load
 from .package import read_package
 from .regions import build_region, features, split_blocks
@@ -89,6 +90,8 @@ def analyze_structure(path: Path, *, cancel_check: CancelCheck = None, progress:
     fams, fam_total, inconsistent, fam_examples = deps.families(wb)
     t = lap("families", t)
     edges = deps.sheet_edges(wb, rt)
+    dynamic_report = resolve_dynamic(wb, pkg.user_names)
+    t = lap("dynamic_references", t)
     report(0.6, "Propagating unknown values")
     affected, rounds, converged = deps.propagate_unknown(wb, rt)
     t = lap("unknown_propagation", t)
@@ -214,9 +217,11 @@ def analyze_structure(path: Path, *, cancel_check: CancelCheck = None, progress:
     t = lap("risks", t)
     limitations = [
         "Formulas are analysed statically as text; nothing is recalculated and macros are never executed.",
-        "References through defined names, structured table references, external workbooks and the targets of "
-        "INDIRECT/OFFSET are not resolved." + (f" {unresolved_feats} formulas use such references."
-                                               if unresolved_feats else " None were found in this workbook."),
+        "Dependency edges come only from references written in the formula text. INDIRECT/OFFSET targets and "
+        "defined names are resolved separately (dynamic_references) and only when every input is a literal; "
+        "anything computed stays unresolved with its reason. Structured table references and external workbooks "
+        "are not resolved." + (f" {unresolved_feats} formulas use dynamic or structured references."
+                               if unresolved_feats else " None were found in this workbook."),
         "Region boundaries come from layout analysis (blank rows/columns, headings, merged cells, validations); "
         "regions marked 'needs review' should be checked by a person.",
     ]
@@ -230,7 +235,7 @@ def analyze_structure(path: Path, *, cancel_check: CancelCheck = None, progress:
         formula_family_total=fam_total, dependency_edges=edges, propagation_paths=paths, sheet_cycles=cycles,
         cell_level_cycles_verified=cell_cycle, missing_cache=missing, risks=risks,
         builtin_names=pkg.builtin_names, features=pkg.features, cell_states=total_states, timings_ms=timings,
-        limitations=limitations)
+        limitations=limitations, dynamic_references=dynamic_report)
 
 
 def _region_locator(wb, sheet_regions):

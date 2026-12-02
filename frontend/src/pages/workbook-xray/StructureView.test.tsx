@@ -14,9 +14,9 @@ const record = fixture as unknown as WorkbookStructureRecord;
 const FILE = projectFile({ name: 'book.xlsx', extension: 'xlsx' });
 const PATH = `/api/v1/projects/${PROJECT.id}/files/${FILE.id}/structure`;
 
-function mount(found: boolean) {
+function mount(found: boolean, rec: WorkbookStructureRecord = record) {
   installMockBridge((method, path) => {
-    if (method === 'GET' && path === PATH) return found ? ok(record) : fail(404, 'not_analyzed', 'not yet');
+    if (method === 'GET' && path === PATH) return found ? ok(rec) : fail(404, 'not_analyzed', 'not yet');
     return fail(404, 'not_found', 'Not found');
   });
   let analysed = 0;
@@ -82,6 +82,24 @@ describe('StructureView', () => {
 });
 
 describe('File Intelligence source summary', () => {
+  it('shows dynamic references separately, and nothing for records analysed before they existed', async () => {
+    mount(true, { ...record, structure: { ...record.structure, dynamic_references: {
+      formulas_examined: 3, resolved: 2, unresolved: 1, unresolved_reasons: { input_is_formula: 1 }, defined_name_references: 1,
+      resolved_examples: [], unresolved_examples: [],
+      additional_sheet_edges: [{ precedent_sheet: 'Data', dependent_sheet: 'Calc', reference_count: 2, basis: 'dynamic_literal' }],
+    } } });
+    const box = await screen.findByRole('region', { name: 'Dynamic references' });
+    expect(box.textContent).toContain('2 INDIRECT/OFFSET resolved, 1 unresolved');
+    expect(box.textContent).toContain('input is formula (1)');
+    expect(box.textContent).toContain('Data → Calc · 2 · INDIRECT/OFFSET from literals');
+  });
+
+  it('shows no dynamic-reference section for an older record', async () => {
+    mount(true);
+    await screen.findByText('Workbook structure');
+    expect(screen.queryByRole('region', { name: 'Dynamic references' })).toBeNull();
+  });
+
   it('never reports worksheets as Excel tables', async () => {
     const { sourceSummary } = await import('@/pages/file-explorer/TablesPanel');
     const t = (kind: 'worksheet' | 'excel_table') => ({ kind }) as never;

@@ -260,6 +260,42 @@ class FeatureInventory(ApiModel):
     workbook_protection: bool
 
 
+class ResolvedDynamicRef(ApiModel):
+    cell: str = Field(description="Sheet!A1 of the formula")
+    function: Literal["INDIRECT", "OFFSET", "NAME"]
+    expression: str
+    target: str = Field(description="Resolved Sheet!range")
+    basis: Literal["dynamic_literal", "defined_name"]
+
+
+class UnresolvedDynamicRef(ApiModel):
+    cell: str
+    function: Literal["INDIRECT", "OFFSET"]
+    reason: str = Field(description="e.g. input_is_formula, r1c1_style, computed_argument, unknown_sheet")
+    expression: str
+
+
+class DynamicEdge(ApiModel):
+    """A sheet relationship found only by resolving INDIRECT/OFFSET or a defined name (not by plain references)."""
+    precedent_sheet: str
+    dependent_sheet: str
+    reference_count: int
+    basis: Literal["dynamic_literal", "defined_name"]
+
+
+class DynamicReferenceReport(ApiModel):
+    """INDIRECT/OFFSET and defined names resolved statically where every input is a literal; the rest is
+    unresolved with a reason. These edges are kept apart from ``dependency_edges``."""
+    formulas_examined: int
+    resolved: int
+    unresolved: int
+    unresolved_reasons: dict[str, int]
+    defined_name_references: int
+    resolved_examples: list[ResolvedDynamicRef] = Field(description="At most 500")
+    unresolved_examples: list[UnresolvedDynamicRef] = Field(description="At most 500")
+    additional_sheet_edges: list[DynamicEdge]
+
+
 class WorkbookStructure(ApiModel):
     file_name: str
     sha256: str
@@ -279,6 +315,8 @@ class WorkbookStructure(ApiModel):
     cell_states: CellStateCounts
     timings_ms: dict[str, float]
     limitations: list[str]
+    dynamic_references: DynamicReferenceReport | None = Field(
+        default=None, description="Absent in analyses made before dynamic reference resolution existed")
     engine_version: str = "1.0"
 
 

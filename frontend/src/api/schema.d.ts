@@ -2584,6 +2584,54 @@ export interface components {
              */
             key_columns: string[];
         };
+        /**
+         * DynamicEdge
+         * @description A sheet relationship found only by resolving INDIRECT/OFFSET or a defined name (not by plain references).
+         */
+        DynamicEdge: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "dynamic_literal" | "defined_name";
+            /** Dependent Sheet */
+            dependent_sheet: string;
+            /** Precedent Sheet */
+            precedent_sheet: string;
+            /** Reference Count */
+            reference_count: number;
+        };
+        /**
+         * DynamicReferenceReport
+         * @description INDIRECT/OFFSET and defined names resolved statically where every input is a literal; the rest is
+         *     unresolved with a reason. These edges are kept apart from ``dependency_edges``.
+         */
+        DynamicReferenceReport: {
+            /** Additional Sheet Edges */
+            additional_sheet_edges: components["schemas"]["DynamicEdge"][];
+            /** Defined Name References */
+            defined_name_references: number;
+            /** Formulas Examined */
+            formulas_examined: number;
+            /** Resolved */
+            resolved: number;
+            /**
+             * Resolved Examples
+             * @description At most 500
+             */
+            resolved_examples: components["schemas"]["ResolvedDynamicRef"][];
+            /** Unresolved */
+            unresolved: number;
+            /**
+             * Unresolved Examples
+             * @description At most 500
+             */
+            unresolved_examples: components["schemas"]["UnresolvedDynamicRef"][];
+            /** Unresolved Reasons */
+            unresolved_reasons: {
+                [key: string]: number;
+            };
+        };
         /** Employee */
         Employee: {
             /** Absences */
@@ -4958,6 +5006,31 @@ export interface components {
             name: string;
             status: components["schemas"]["SolveStatus"];
         };
+        /** ResolvedDynamicRef */
+        ResolvedDynamicRef: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "dynamic_literal" | "defined_name";
+            /**
+             * Cell
+             * @description Sheet!A1 of the formula
+             */
+            cell: string;
+            /** Expression */
+            expression: string;
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "INDIRECT" | "OFFSET" | "NAME";
+            /**
+             * Target
+             * @description Resolved Sheet!range
+             */
+            target: string;
+        };
         /** RestoreRequest */
         RestoreRequest: {
             /**
@@ -6815,6 +6888,23 @@ export interface components {
              */
             kind: "unique";
         };
+        /** UnresolvedDynamicRef */
+        UnresolvedDynamicRef: {
+            /** Cell */
+            cell: string;
+            /** Expression */
+            expression: string;
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "INDIRECT" | "OFFSET";
+            /**
+             * Reason
+             * @description e.g. input_is_formula, r1c1_style, computed_argument, unknown_sheet
+             */
+            reason: string;
+        };
         /** UserDecision */
         UserDecision: {
             /**
@@ -7195,6 +7285,8 @@ export interface components {
             cell_states: components["schemas"]["CellStateCounts"];
             /** Dependency Edges */
             dependency_edges: components["schemas"]["DependencyEdge"][];
+            /** @description Absent in analyses made before dynamic reference resolution existed */
+            dynamic_references?: components["schemas"]["DynamicReferenceReport"] | null;
             /**
              * Engine Version
              * @default 1.0

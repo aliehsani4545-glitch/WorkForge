@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 
 import { useBackendApi } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
-import type { FeaturePreservation, StructureRisk, WorkbookStructure, WorkbookStructureRecord } from '@/api/structureTypes';
+import type { DynamicReferenceReport, FeaturePreservation, StructureRisk, WorkbookStructure, WorkbookStructureRecord } from '@/api/structureTypes';
 import type { ProjectFile } from '@/api/types';
 import { Badge, Button, EmptyState, ErrorState, LoadingState, Panel, Tabs, cn } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
@@ -67,6 +67,7 @@ function Overview({ s }: { s: WorkbookStructure }) {
           <p className="mt-1 text-fg-muted">{s.missing_cache.recalculation}</p>
         </div>
       )}
+      {s.dynamic_references && s.dynamic_references.formulas_examined > 0 && <DynamicRefs d={s.dynamic_references} />}
       {s.limitations.length > 0 && (
         <div>
           <h4 className="mb-1 text-xs font-semibold text-fg">Limitations of this analysis</h4>
@@ -74,6 +75,33 @@ function Overview({ s }: { s: WorkbookStructure }) {
         </div>
       )}
     </div>
+  );
+}
+
+const BASIS_LABEL = { dynamic_literal: 'INDIRECT/OFFSET from literals', defined_name: 'defined name' } as const;
+
+function DynamicRefs({ d }: { d: DynamicReferenceReport }) {
+  const reasons = Object.entries(d.unresolved_reasons);
+  return (
+    <section aria-label="Dynamic references" className="rounded-md border border-line p-2 text-xs">
+      <h4 className="mb-1 font-semibold text-fg">Dynamic references and defined names</h4>
+      <p className="text-fg-muted">
+        {d.resolved} INDIRECT/OFFSET resolved, {d.unresolved} unresolved, {d.defined_name_references} defined-name references. A target is
+        resolved only when every input is a literal; values computed by formulas are never followed.
+      </p>
+      {reasons.length > 0 && (
+        <p className="mt-1 text-fg-subtle">Unresolved because: {reasons.map(([r, n]) => `${r.replaceAll('_', ' ')} (${n})`).join(', ')}</p>
+      )}
+      {d.additional_sheet_edges.length > 0 && (
+        <ul className="mt-1 list-disc pl-5" aria-label="Relationships found only through dynamic references">
+          {d.additional_sheet_edges.map((e) => (
+            <li key={`${e.precedent_sheet}>${e.dependent_sheet}:${e.basis}`}>
+              {e.precedent_sheet} → {e.dependent_sheet} · {e.reference_count} · {BASIS_LABEL[e.basis]}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

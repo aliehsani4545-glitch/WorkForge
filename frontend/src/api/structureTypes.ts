@@ -181,7 +181,24 @@ export interface WorkbookStructure {
   cell_states: CellStateCounts;
   timings_ms: Record<string, number>;
   limitations: string[];
+  /** Absent in analyses made before dynamic reference resolution existed. */
+  dynamic_references?: DynamicReferenceReport | null;
   engine_version: string;
+}
+
+export interface ResolvedDynamicRef { cell: string; function: 'INDIRECT' | 'OFFSET' | 'NAME'; expression: string; target: string; basis: 'dynamic_literal' | 'defined_name' }
+export interface UnresolvedDynamicRef { cell: string; function: 'INDIRECT' | 'OFFSET'; reason: string; expression: string }
+export interface DynamicEdge { precedent_sheet: string; dependent_sheet: string; reference_count: number; basis: 'dynamic_literal' | 'defined_name' }
+/** INDIRECT/OFFSET and defined names resolved only when every input is a literal; kept apart from dependency_edges. */
+export interface DynamicReferenceReport {
+  formulas_examined: number;
+  resolved: number;
+  unresolved: number;
+  unresolved_reasons: Record<string, number>;
+  defined_name_references: number;
+  resolved_examples: ResolvedDynamicRef[];
+  unresolved_examples: UnresolvedDynamicRef[];
+  additional_sheet_edges: DynamicEdge[];
 }
 
 export interface FeatureCheck { feature: string; before: string; after: string; status: 'preserved' | 'lost' | 'changed' | 'not_present' }

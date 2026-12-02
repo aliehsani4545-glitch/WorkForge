@@ -3120,6 +3120,104 @@
         "title": "DuplicateReport",
         "type": "object"
       },
+      "DynamicEdge": {
+        "additionalProperties": false,
+        "description": "A sheet relationship found only by resolving INDIRECT/OFFSET or a defined name (not by plain references).",
+        "properties": {
+          "basis": {
+            "enum": [
+              "dynamic_literal",
+              "defined_name"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "dependent_sheet": {
+            "title": "Dependent Sheet",
+            "type": "string"
+          },
+          "precedent_sheet": {
+            "title": "Precedent Sheet",
+            "type": "string"
+          },
+          "reference_count": {
+            "title": "Reference Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "precedent_sheet",
+          "dependent_sheet",
+          "reference_count",
+          "basis"
+        ],
+        "title": "DynamicEdge",
+        "type": "object"
+      },
+      "DynamicReferenceReport": {
+        "additionalProperties": false,
+        "description": "INDIRECT/OFFSET and defined names resolved statically where every input is a literal; the rest is\nunresolved with a reason. These edges are kept apart from ``dependency_edges``.",
+        "properties": {
+          "additional_sheet_edges": {
+            "items": {
+              "$ref": "#/components/schemas/DynamicEdge"
+            },
+            "title": "Additional Sheet Edges",
+            "type": "array"
+          },
+          "defined_name_references": {
+            "title": "Defined Name References",
+            "type": "integer"
+          },
+          "formulas_examined": {
+            "title": "Formulas Examined",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "resolved_examples": {
+            "description": "At most 500",
+            "items": {
+              "$ref": "#/components/schemas/ResolvedDynamicRef"
+            },
+            "title": "Resolved Examples",
+            "type": "array"
+          },
+          "unresolved": {
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "unresolved_examples": {
+            "description": "At most 500",
+            "items": {
+              "$ref": "#/components/schemas/UnresolvedDynamicRef"
+            },
+            "title": "Unresolved Examples",
+            "type": "array"
+          },
+          "unresolved_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Unresolved Reasons",
+            "type": "object"
+          }
+        },
+        "required": [
+          "formulas_examined",
+          "resolved",
+          "unresolved",
+          "unresolved_reasons",
+          "defined_name_references",
+          "resolved_examples",
+          "unresolved_examples",
+          "additional_sheet_edges"
+        ],
+        "title": "DynamicReferenceReport",
+        "type": "object"
+      },
       "Employee": {
         "additionalProperties": false,
         "properties": {
@@ -8905,6 +9003,51 @@
         "title": "ResilienceEntry",
         "type": "object"
       },
+      "ResolvedDynamicRef": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "enum": [
+              "dynamic_literal",
+              "defined_name"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Sheet!A1 of the formula",
+            "title": "Cell",
+            "type": "string"
+          },
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "function": {
+            "enum": [
+              "INDIRECT",
+              "OFFSET",
+              "NAME"
+            ],
+            "title": "Function",
+            "type": "string"
+          },
+          "target": {
+            "description": "Resolved Sheet!range",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "function",
+          "expression",
+          "target",
+          "basis"
+        ],
+        "title": "ResolvedDynamicRef",
+        "type": "object"
+      },
       "RestoreRequest": {
         "additionalProperties": false,
         "properties": {
@@ -13631,6 +13774,40 @@
         "title": "UniqueRule",
         "type": "object"
       },
+      "UnresolvedDynamicRef": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "function": {
+            "enum": [
+              "INDIRECT",
+              "OFFSET"
+            ],
+            "title": "Function",
+            "type": "string"
+          },
+          "reason": {
+            "description": "e.g. input_is_formula, r1c1_style, computed_argument, unknown_sheet",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "function",
+          "reason",
+          "expression"
+        ],
+        "title": "UnresolvedDynamicRef",
+        "type": "object"
+      },
       "UserDecision": {
         "additionalProperties": false,
         "properties": {
@@ -14533,6 +14710,17 @@
             },
             "title": "Dependency Edges",
             "type": "array"
+          },
+          "dynamic_references": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DynamicReferenceReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent in analyses made before dynamic reference resolution existed"
           },
           "engine_version": {
             "default": "1.0",
