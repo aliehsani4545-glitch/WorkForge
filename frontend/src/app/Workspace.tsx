@@ -4,6 +4,7 @@ import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { DataStudioPage } from '@/pages/data-studio/DataStudioPage';
 import { FileExplorerPage } from '@/pages/file-explorer/FileExplorerPage';
 import { GraphStudioPage } from '@/pages/graph-studio/GraphStudioPage';
+import { OptimizationLabPage } from '@/pages/optimization-lab/OptimizationLabPage';
 import { PlannedPage } from '@/pages/planned/PlannedPage';
 import { ProjectsPage } from '@/pages/projects/ProjectsPage';
 import { ReviewCenterPage } from '@/pages/review-center/ReviewCenterPage';
@@ -29,6 +30,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'graph-studio': GraphStudioPage,
   'statistics-lab': StatisticsLabPage,
   'simulation-lab': SimulationLabPage,
+  'optimization-lab': OptimizationLabPage,
   settings: SettingsPage,
 };
 

@@ -332,4 +332,16 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         "CREATE INDEX ix_simulation_models_updated ON simulation_models(updated_at)",
     ),
+    # v14: Optimization Lab saved, editable model definitions (versioned on every update). Solves are stored in
+    # analysis_results, not here.
+    (
+        """CREATE TABLE optimization_models (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+    ),
 ]

@@ -21,6 +21,7 @@ from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
 from app.storage.layout import DataLayout
 from app.storage.project_files import ProjectFileService
+from app.storage.optimization_store import OptimizationService
 from app.storage.projects import ProjectService
 from app.storage.quality_store import QualityService
 from app.storage.review_loop import ReviewLoopService
@@ -66,6 +67,7 @@ class Services:
     graph: GraphService
     statistics: StatisticsService
     simulation: SimulationService
+    optimization: OptimizationService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -86,6 +88,7 @@ def build_services(settings: Settings) -> Services:
     structure = StructureService(project_dbs, projects, grants, audit, jobs, xray)
     quality = QualityService(project_dbs, projects, grants, audit, jobs)
     results = ResultsService(project_dbs, audit)
+    rules = RuleService(project_dbs, projects, grants, audit, jobs)
     return Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
@@ -95,7 +98,7 @@ def build_services(settings: Settings) -> Services:
         xray=xray,
         structure=structure,
         quality=quality,
-        rules=RuleService(project_dbs, projects, grants, audit, jobs),
+        rules=rules,
         reviews=reviews,
         review_loop=ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
                                       app_version=settings.version),
@@ -107,6 +110,7 @@ def build_services(settings: Settings) -> Services:
         graph=GraphService(project_dbs, projects, grants, jobs, xray, structure, scheduling, results),
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
         simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
+        optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
     )
 
 

@@ -11,6 +11,7 @@ import type * as structureTypes from './structureTypes';
 import type * as graphTypes from './graphTypes';
 import type * as statisticsTypes from './statisticsTypes';
 import type * as simulationTypes from './simulationTypes';
+import type * as optimizationTypes from './optimizationTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -235,3 +236,23 @@ export const res_SimulationModel: Fits<Out<S['SimulationModel']>, simulationType
 export const res_SimulationModelSummary: Fits<Out<S['SimulationModelSummary']>, simulationTypes.SimulationModelSummary> = true;
 export const req_SimulationRunRequest: Fits<simulationTypes.SimulationRunRequest, In<S['SimulationRunRequest']>> = true;
 export const res_NumericColumn: Fits<Out<S['NumericColumn']>, simulationTypes.NumericColumn> = true;
+export const res_SetMember: Fits<Out<S['SetMember']>, optimizationTypes.SetMember> = true;
+export const res_IndexSet: Fits<Out<S['IndexSet']>, optimizationTypes.IndexSet> = true;
+export const res_VariableDef: Fits<Out<S['VariableDef']>, optimizationTypes.VariableDef> = true;
+export const res_Term: Fits<Out<S['Term']>, optimizationTypes.Term> = true;
+export const res_ConstraintDef: Fits<Out<S['ConstraintDef']>, optimizationTypes.ConstraintDef> = true;
+export const res_AllDifferentDef: Fits<Out<S['AllDifferentDef']>, optimizationTypes.AllDifferentDef> = true;
+export const res_ObjectiveDef: Fits<Out<S['ObjectiveDef']>, optimizationTypes.ObjectiveDef> = true;
+export const res_OptimizationModel: Fits<Out<S['OptimizationModel']>, optimizationTypes.OptimizationModel> = true;
+export const res_SolverSettings: Fits<Out<S['SolverSettings']>, optimizationTypes.SolverSettings> = true;
+export const res_ParametricStudy: Fits<Out<S['ParametricStudy']>, optimizationTypes.ParametricStudy> = true;
+export const res_AnalysisOptions: Fits<Out<S['AnalysisOptions']>, optimizationTypes.AnalysisOptions> = true;
+export const req_OptimizeRequest: Fits<optimizationTypes.OptimizeRequest, In<S['OptimizeRequest']>> = true;
+export const res_ModelSummary: Fits<Out<S['ModelSummary']>, optimizationTypes.ModelSummary> = true;
+export const res_OptimizationModelBody: Fits<Out<S['OptimizationModelBody']>, optimizationTypes.OptimizationModelBody> = true;
+export const res_SavedOptimizationModel: Fits<Out<S['SavedOptimizationModel']>, optimizationTypes.SavedOptimizationModel> = true;
+export const res_SavedOptimizationModelSummary: Fits<Out<S['SavedOptimizationModelSummary']>, optimizationTypes.SavedOptimizationModelSummary> = true;
+export const res_ExampleModel: Fits<Out<S['ExampleModel']>, optimizationTypes.ExampleModel> = true;
+export const res_ValidateResponse: Fits<Out<S['ValidateResponse']>, optimizationTypes.ValidateResponse> = true;
+export const res_RuleMapping: Fits<Out<S['RuleMapping']>, optimizationTypes.RuleMapping> = true;
+export const res_TemplateResult: Fits<Out<S['TemplateResult']>, optimizationTypes.TemplateResult> = true;

@@ -157,6 +157,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/optimization/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Solver backends in this build */
+        get: operations["capabilities_api_v1_optimization_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/optimization/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in example models with hand-checkable optima */
+        get: operations["list_examples_api_v1_optimization_examples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/optimization/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a model and show which backend would solve it */
+        post: operations["validate_api_v1_optimization_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -586,6 +637,77 @@ export interface paths {
         get: operations["table_columns_api_v1_projects__project_id__graph_files__file_id__columns_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/optimization/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_v1_projects__project_id__optimization_models_get"];
+        put?: never;
+        /** Create Model */
+        post: operations["create_model_api_v1_projects__project_id__optimization_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/optimization/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_api_v1_projects__project_id__optimization_models__model_id__get"];
+        /** Update Model */
+        put: operations["update_model_api_v1_projects__project_id__optimization_models__model_id__put"];
+        post?: never;
+        /** Delete Model */
+        delete: operations["delete_model_api_v1_projects__project_id__optimization_models__model_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/optimization/solve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a solve job; the result is stored in the results index */
+        post: operations["start_solve_api_v1_projects__project_id__optimization_solve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/optimization/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build a model from project data (cost table, demand/capacity, workload, scheduling, selection) */
+        post: operations["build_template_api_v1_projects__project_id__optimization_templates_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1556,6 +1678,115 @@ export interface components {
              */
             when?: (components["schemas"]["ColumnRef"] | components["schemas"]["Literal_"] | components["schemas"]["FunctionCall-Output"] | components["schemas"]["Arithmetic-Output"] | components["schemas"]["Comparison-Output"] | components["schemas"]["Logical-Output"]) | null;
         };
+        /**
+         * AllDifferentDef
+         * @description Constraint-satisfaction constraint: the listed integer variables take pairwise different values.
+         *     Only CP-SAT supports it.
+         */
+        AllDifferentDef: {
+            /** Name */
+            name: string;
+            /** Vars */
+            vars: string[];
+        };
+        /**
+         * AllocationTemplate
+         * @description Allocate resource capacity to demands at minimum cost; unmet demand is a soft constraint (or hard).
+         */
+        AllocationTemplate: {
+            /** Capacity Column */
+            capacity_column: string;
+            capacity_table: components["schemas"]["ColumnTableRef"];
+            /**
+             * Default Unmet Penalty
+             * @default 1000
+             */
+            default_unmet_penalty: number;
+            /** Demand Amount Column */
+            demand_amount_column: string;
+            /** Demand Id Column */
+            demand_id_column: string;
+            /**
+             * Demand Penalty Column
+             * @description Penalty per unmet unit (per demand)
+             */
+            demand_penalty_column?: string | null;
+            demand_table: components["schemas"]["ColumnTableRef"];
+            /**
+             * Expansion Cost Column
+             * @description Cost per unit of extra capacity; when given, capacity may be expanded (capacity planning)
+             */
+            expansion_cost_column?: string | null;
+            /**
+             * Integer Allocation
+             * @default false
+             */
+            integer_allocation: boolean;
+            /** Resource Id Column */
+            resource_id_column: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            template: "allocation";
+            /**
+             * Unit Cost Column
+             * @description Cost per allocated unit (per resource)
+             */
+            unit_cost_column?: string | null;
+            /**
+             * Unmet Demand
+             * @default soft
+             * @enum {string}
+             */
+            unmet_demand: "soft" | "hard";
+        };
+        /** AnalysisOptions */
+        AnalysisOptions: {
+            /**
+             * Alternative Tolerance
+             * @description Relative objective degradation allowed for alternatives (0 = equally good)
+             * @default 0
+             */
+            alternative_tolerance: number;
+            /**
+             * Alternatives
+             * @description Number of alternative solutions to look for
+             * @default 0
+             */
+            alternatives: number;
+            /**
+             * Baseline
+             * @description A solution to evaluate under the same model
+             */
+            baseline?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Conflict Time Limit Seconds
+             * @default 10
+             */
+            conflict_time_limit_seconds: number;
+            /**
+             * Diagnose Infeasibility
+             * @default true
+             */
+            diagnose_infeasibility: boolean;
+            /**
+             * Max Conflict Constraints
+             * @description The deletion filter (minimal conflict set) runs only up to this many candidate constraints
+             * @default 300
+             */
+            max_conflict_constraints: number;
+            /** Parametric */
+            parametric?: components["schemas"]["ParametricStudy"][];
+            /**
+             * Sensitivity
+             * @description LP duals (shadow prices) and reduced costs, when the solver gives them
+             * @default true
+             */
+            sensitivity: boolean;
+        };
         /** AnalysisResult */
         AnalysisResult: {
             /**
@@ -1720,6 +1951,50 @@ export interface components {
             /** Shift Id */
             shift_id: string;
         };
+        /**
+         * AssignmentTemplate
+         * @description Rows of a cost table are agents, the chosen numeric columns are tasks. A blank or non-numeric cost
+         *     means the pair is not allowed (never cost 0).
+         */
+        AssignmentTemplate: {
+            /**
+             * Column Coverage
+             * @default exactly
+             * @enum {string}
+             */
+            column_coverage: "exactly" | "at_most";
+            /**
+             * Cost Columns
+             * @description Empty = every numeric column
+             */
+            cost_columns?: string[];
+            /**
+             * Row Coverage
+             * @default at_most
+             * @enum {string}
+             */
+            row_coverage: "exactly" | "at_most";
+            /** Row Label Column */
+            row_label_column?: string | null;
+            /**
+             * Sense
+             * @default minimize
+             * @enum {string}
+             */
+            sense: "minimize" | "maximize";
+            table: components["schemas"]["ColumnTableRef"];
+            /**
+             * Tasks Per Row
+             * @description Maximum tasks per agent
+             * @default 1
+             */
+            tasks_per_row: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            template: "assignment";
+        };
         /** AuditEvent */
         AuditEvent: {
             /**
@@ -1830,6 +2105,13 @@ export interface components {
             sheet: string | null;
             /** Value */
             value: string;
+        };
+        /** Capabilities */
+        Capabilities: {
+            /** Backends */
+            backends: string[];
+            /** Linear Backends */
+            linear_backends: string[];
         };
         /** CapacityImpact */
         CapacityImpact: {
@@ -2133,6 +2415,13 @@ export interface components {
              */
             type: "column";
         };
+        /** ColumnTableRef */
+        ColumnTableRef: {
+            /** File Id */
+            file_id: string;
+            /** Table Id */
+            table_id: string;
+        };
         /** CommunitiesParams */
         CommunitiesParams: {
             /**
@@ -2310,6 +2599,51 @@ export interface components {
             type: "const";
             /** Value */
             value: number;
+        };
+        /**
+         * ConstraintDef
+         * @description A linear constraint ``sum(coef * var) <sense> rhs``.
+         *
+         *     Hard constraints must hold. Soft constraints may be violated at a penalty: ``per_unit`` costs
+         *     ``weight`` per unit of violation (elastic slack); ``per_violation`` costs ``weight`` once when the
+         *     constraint is violated at all (needs finite bounds on its variables).
+         */
+        ConstraintDef: {
+            /**
+             * Group
+             * @description Display grouping, for example 'capacity'
+             */
+            group?: string | null;
+            /**
+             * Kind
+             * @default hard
+             * @enum {string}
+             */
+            kind: "hard" | "soft";
+            /** Label */
+            label?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Penalty
+             * @default per_unit
+             * @enum {string}
+             */
+            penalty: "per_unit" | "per_violation";
+            /** Rhs */
+            rhs: number;
+            /**
+             * Sense
+             * @enum {string}
+             */
+            sense: "le" | "ge" | "eq";
+            /** Terms */
+            terms: components["schemas"]["Term"][];
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
         /** CorrelationMatrix */
         CorrelationMatrix: {
@@ -3018,6 +3352,18 @@ export interface components {
              * @description Identifier of the evidence (file id, result id, cell address, ...)
              */
             ref: string;
+        };
+        /** ExampleModel */
+        ExampleModel: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Known Optimum */
+            known_optimum: number | null;
+            model: components["schemas"]["OptimizationModel"];
+            /** Title */
+            title: string;
         };
         /** ExponentialDist */
         ExponentialDist: {
@@ -4301,6 +4647,18 @@ export interface components {
             sheet: string;
         };
         /**
+         * IndexSet
+         * @description A simple index set. Variable families indexed by it expand to ``name[member]``.
+         */
+        IndexSet: {
+            /** Label */
+            label?: string | null;
+            /** Members */
+            members: components["schemas"]["SetMember"][];
+            /** Name */
+            name: string;
+        };
+        /**
          * InferredType
          * @enum {string}
          */
@@ -4695,6 +5053,32 @@ export interface components {
             /** Row Count */
             row_count: number;
         };
+        /** ModelSummary */
+        ModelSummary: {
+            /** All Different */
+            all_different: number;
+            /** Binary */
+            binary: number;
+            /** Continuous */
+            continuous: number;
+            /** Hard Constraints */
+            hard_constraints: number;
+            /** Integer */
+            integer: number;
+            /** Multi Objective */
+            multi_objective: string;
+            /** Objectives */
+            objectives: number;
+            /**
+             * Problem Class
+             * @enum {string}
+             */
+            problem_class: "LP" | "MIP" | "IP" | "CSP";
+            /** Soft Constraints */
+            soft_constraints: number;
+            /** Variables */
+            variables: number;
+        };
         /** NamedRangeCheck */
         NamedRangeCheck: {
             /** Name */
@@ -4866,6 +5250,37 @@ export interface components {
             /** Zero Count */
             zero_count: number;
         };
+        /** ObjectiveDef */
+        ObjectiveDef: {
+            /**
+             * Constant
+             * @default 0
+             */
+            constant: number;
+            /** Label */
+            label?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Priority
+             * @description Lexicographic level: 0 is optimised first
+             * @default 0
+             */
+            priority: number;
+            /**
+             * Sense
+             * @default minimize
+             * @enum {string}
+             */
+            sense: "minimize" | "maximize";
+            /** Terms */
+            terms?: components["schemas"]["Term"][];
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
         /** OptimisationPhase */
         OptimisationPhase: {
             /**
@@ -4918,6 +5333,73 @@ export interface components {
             /** Phases */
             phases: components["schemas"]["OptimisationPhase"][];
             quality: components["schemas"]["OptimisationQuality"];
+        };
+        /** OptimizationModel */
+        OptimizationModel: {
+            /** All Different */
+            all_different?: components["schemas"]["AllDifferentDef"][];
+            /** Constraints */
+            constraints?: components["schemas"]["ConstraintDef"][];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Lexicographic Tolerance
+             * @description Relative degradation allowed for a higher-priority level when fixing it (0 = exact)
+             * @default 0
+             */
+            lexicographic_tolerance: number;
+            /**
+             * Multi Objective
+             * @default weighted_sum
+             * @enum {string}
+             */
+            multi_objective: "weighted_sum" | "lexicographic";
+            /**
+             * Name
+             * @default Model
+             */
+            name: string;
+            /**
+             * Objectives
+             * @description Empty = constraint satisfaction (find any feasible point)
+             */
+            objectives?: components["schemas"]["ObjectiveDef"][];
+            /**
+             * Penalty Priority
+             * @description Lexicographic: the level at which the soft-constraint penalty is minimised (null = the first level)
+             */
+            penalty_priority?: number | null;
+            /** Sets */
+            sets?: components["schemas"]["IndexSet"][];
+            /** Variables */
+            variables: components["schemas"]["VariableDef"][];
+        };
+        /** OptimizationModelBody */
+        OptimizationModelBody: {
+            model: components["schemas"]["OptimizationModel"];
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description Template and inputs that built the model, if any
+             */
+            source?: string | null;
+        };
+        /** OptimizeRequest */
+        OptimizeRequest: {
+            analysis?: components["schemas"]["AnalysisOptions"];
+            model: components["schemas"]["OptimizationModel"];
+            /**
+             * Model Id
+             * @description Saved model this solve came from
+             */
+            model_id?: string | null;
+            /** Model Version */
+            model_version?: number | null;
+            solver?: components["schemas"]["SolverSettings"];
         };
         /** OutlierMethod */
         OutlierMethod: {
@@ -5069,6 +5551,34 @@ export interface components {
              */
             sensitivity: boolean;
             sweep?: components["schemas"]["SweepSpec"] | null;
+        };
+        /**
+         * ParametricStudy
+         * @description Re-solve the model for each value of one parameter.
+         */
+        ParametricStudy: {
+            /**
+             * Constraint
+             * @description For target 'rhs'
+             */
+            constraint?: string | null;
+            /**
+             * Objective
+             * @description For target 'objective_coef'
+             */
+            objective?: string | null;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "rhs" | "objective_coef" | "lower_bound" | "upper_bound";
+            /** Values */
+            values: number[];
+            /**
+             * Var
+             * @description For 'objective_coef', 'lower_bound' and 'upper_bound'
+             */
+            var?: string | null;
         };
         /** PathsParams */
         PathsParams: {
@@ -6276,6 +6786,19 @@ export interface components {
              */
             status: "deleted";
         };
+        /** RuleMapping */
+        RuleMapping: {
+            /** Constraints */
+            constraints?: string[];
+            /** Mapped */
+            mapped: boolean;
+            /** Reason */
+            reason: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string;
+        };
         /** RuleResult */
         RuleResult: {
             /**
@@ -6425,6 +6948,53 @@ export interface components {
             /** Weight */
             weight?: number | null;
         };
+        /** SavedOptimizationModel */
+        SavedOptimizationModel: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            model: components["schemas"]["OptimizationModel"];
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Source
+             * @description Template and inputs that built the model, if any
+             */
+            source?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** SavedOptimizationModelSummary */
+        SavedOptimizationModelSummary: {
+            /** Constraints */
+            constraints: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Objectives */
+            objectives: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Variables */
+            variables: number;
+            /** Version */
+            version: number;
+        };
         /** Scenario */
         Scenario: {
             /** Changes */
@@ -6445,6 +7015,30 @@ export interface components {
             scenario_id: string;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * ScheduleCapacityTemplate
+         * @description Minimum headcount per shift that covers a scheduling model's demand with weekly work patterns.
+         */
+        ScheduleCapacityTemplate: {
+            /**
+             * Cost
+             * @default headcount
+             * @enum {string}
+             */
+            cost: "headcount" | "weighted_hours";
+            /** Schedule Model Id */
+            schedule_model_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            template: "schedule_capacity";
+            /**
+             * Work Days Per Week
+             * @description Days each person works per week; null = 5, capped by the model's max consecutive days rule
+             */
+            work_days_per_week?: number | null;
         };
         /** ScheduleExportRecord */
         ScheduleExportRecord: {
@@ -6985,6 +7579,45 @@ export interface components {
             weekend_days?: number[];
         };
         /**
+         * SelectionTemplate
+         * @description Choose rows of a table (0/1 each) to maximise a value column subject to column budgets, and to the
+         *     project's Rule Builder rules bound to the same table where they can be mapped exactly.
+         */
+        SelectionTemplate: {
+            /**
+             * Budgets
+             * @description (column, limit): sum of the column over chosen rows <= limit
+             */
+            budgets?: [
+                string,
+                number
+            ][];
+            /** Max Selected */
+            max_selected?: number | null;
+            /** Min Selected */
+            min_selected?: number | null;
+            /** Row Label Column */
+            row_label_column?: string | null;
+            /**
+             * Rule Ids
+             * @description Empty = every enabled rule on the table
+             */
+            rule_ids?: string[];
+            table: components["schemas"]["ColumnTableRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            template: "selection";
+            /**
+             * Use Rules
+             * @default true
+             */
+            use_rules: boolean;
+            /** Value Column */
+            value_column: string;
+        };
+        /**
          * SelftestRequest
          * @description Parameters of the diagnostic self-test job (no analytical work is done).
          */
@@ -7005,6 +7638,13 @@ export interface components {
              * @enum {string}
              */
             kind: "set_fte";
+        };
+        /** SetMember */
+        SetMember: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
         };
         /**
          * SheetCategory
@@ -7299,6 +7939,51 @@ export interface components {
             /**
              * Workers
              * @description 1 = deterministic; more workers are faster but not reproducible
+             * @default 1
+             */
+            workers: number;
+        };
+        /** SolverSettings */
+        SolverSettings: {
+            /**
+             * Backend
+             * @description auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs
+             * @default auto
+             * @enum {string}
+             */
+            backend: "auto" | "cp_sat" | "glop" | "pdlp" | "scip" | "cbc";
+            /**
+             * Deterministic
+             * @description CP-SAT: one worker, fixed seed and a deterministic-time budget (the wall clock is only a 3x safety net)
+             * @default true
+             */
+            deterministic: boolean;
+            /**
+             * Mode
+             * @description first_feasible: stop at the first feasible solution (labelled heuristic)
+             * @default optimize
+             * @enum {string}
+             */
+            mode: "optimize" | "first_feasible";
+            /**
+             * Random Seed
+             * @default 0
+             */
+            random_seed: number;
+            /**
+             * Relative Gap
+             * @description Stop when the proven relative gap is at most this (0 = prove optimality)
+             * @default 0
+             */
+            relative_gap: number;
+            /**
+             * Time Limit Seconds
+             * @default 10
+             */
+            time_limit_seconds: number;
+            /**
+             * Workers
+             * @description CP-SAT search workers; more than one is not reproducible
              * @default 1
              */
             workers: number;
@@ -7724,6 +8409,30 @@ export interface components {
             /** Team */
             team: string | null;
         };
+        /** TemplateResult */
+        TemplateResult: {
+            /**
+             * Inputs
+             * @description Input references with fingerprints
+             */
+            inputs?: {
+                [key: string]: string;
+            }[];
+            model: components["schemas"]["OptimizationModel"];
+            /** Notes */
+            notes: string[];
+            /** Rule Mappings */
+            rule_mappings?: components["schemas"]["RuleMapping"][];
+            /** Source */
+            source: string;
+        };
+        /** Term */
+        Term: {
+            /** Coef */
+            coef: number;
+            /** Var */
+            var: string;
+        };
         /**
          * Theme
          * @enum {string}
@@ -7836,6 +8545,32 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ValidateRequest */
+        ValidateRequest: {
+            model: components["schemas"]["OptimizationModel"];
+            /**
+             * @default {
+             *       "backend": "auto",
+             *       "deterministic": true,
+             *       "mode": "optimize",
+             *       "random_seed": 0,
+             *       "relative_gap": 0,
+             *       "time_limit_seconds": 10,
+             *       "workers": 1
+             *     }
+             */
+            solver: components["schemas"]["SolverSettings"];
+        };
+        /** ValidateResponse */
+        ValidateResponse: {
+            /** Backend */
+            backend: string;
+            /** Backend Name */
+            backend_name: string;
+            /** Reason */
+            reason: string;
+            summary: components["schemas"]["ModelSummary"];
+        };
         /** ValueDecision */
         ValueDecision: {
             /**
@@ -7893,6 +8628,35 @@ export interface components {
              * @enum {string}
              */
             type: "var";
+        };
+        /**
+         * VariableDef
+         * @description One decision variable, or a family indexed by one or two sets (``x[i]``, ``x[i,j]``).
+         */
+        VariableDef: {
+            /** Index Sets */
+            index_sets?: string[];
+            /**
+             * Kind
+             * @default continuous
+             * @enum {string}
+             */
+            kind: "continuous" | "integer" | "binary";
+            /** Label */
+            label?: string | null;
+            /**
+             * Lower
+             * @description Lower bound; null = unbounded below
+             * @default 0
+             */
+            lower: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Upper
+             * @description Upper bound; null = unbounded above
+             */
+            upper?: number | null;
         };
         /** VariableOverride */
         VariableOverride: {
@@ -8318,6 +9082,40 @@ export interface components {
             sheets: components["schemas"]["SheetSummary"][];
             /** Volatile Cell Count */
             volatile_cell_count: number;
+        };
+        /** WorkerSpec */
+        WorkerSpec: {
+            /** Capacity */
+            capacity: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+        };
+        /**
+         * WorkloadTemplate
+         * @description Assign every task (rows of a table, with an effort column) to one worker, balancing load relative to
+         *     capacity: first minimise the largest load/capacity ratio, then the total deviation from each worker's
+         *     capacity-proportional share.
+         */
+        WorkloadTemplate: {
+            /** Effort Column */
+            effort_column: string;
+            /**
+             * Enforce Capacity
+             * @default true
+             */
+            enforce_capacity: boolean;
+            table: components["schemas"]["ColumnTableRef"];
+            /** Task Id Column */
+            task_id_column?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            template: "workload";
+            /** Workers */
+            workers: components["schemas"]["WorkerSpec"][];
         };
         /** WritebackPlan */
         WritebackPlan: {
@@ -8785,6 +9583,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    capabilities_api_v1_optimization_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_examples_api_v1_optimization_examples_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExampleModel"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    validate_api_v1_optimization_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateResponse"];
                 };
             };
             /** @description Error envelope */
@@ -9954,6 +10843,246 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TableColumn"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_projects__project_id__optimization_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOptimizationModelSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_model_api_v1_projects__project_id__optimization_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptimizationModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOptimizationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_model_api_v1_projects__project_id__optimization_models__model_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOptimizationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_model_api_v1_projects__project_id__optimization_models__model_id__put: {
+        parameters: {
+            query?: {
+                expected_version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptimizationModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOptimizationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_model_api_v1_projects__project_id__optimization_models__model_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_solve_api_v1_projects__project_id__optimization_solve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptimizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    build_template_api_v1_projects__project_id__optimization_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentTemplate"] | components["schemas"]["AllocationTemplate"] | components["schemas"]["WorkloadTemplate"] | components["schemas"]["ScheduleCapacityTemplate"] | components["schemas"]["SelectionTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResult"];
                 };
             };
             /** @description Error envelope */

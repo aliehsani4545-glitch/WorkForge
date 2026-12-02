@@ -9,3 +9,4 @@ structureTypes
 graphTypes
 statisticsTypes
 simulationTypes
+optimizationTypes
