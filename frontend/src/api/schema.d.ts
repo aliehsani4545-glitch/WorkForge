@@ -333,6 +333,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison history (results index, module 'comparison'), newest first */
+        get: operations["list_comparisons_api_v1_projects__project_id__comparisons_get"];
+        put?: never;
+        /** Start a comparison job (results, datasets, workbooks, schedules or reviews); stored in the results index */
+        post: operations["start_comparison_api_v1_projects__project_id__comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/comparisons/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stored comparison with its ComparisonReport payload */
+        get: operations["get_comparison_api_v1_projects__project_id__comparisons__result_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/datasets/compare": {
         parameters: {
             query?: never;
@@ -3198,6 +3233,21 @@ export interface components {
             alpha: number;
             baseline: components["schemas"]["TableRef"];
             current: components["schemas"]["TableRef"];
+        };
+        /** DatasetsComparisonRequest */
+        DatasetsComparisonRequest: {
+            /**
+             * Alpha
+             * @default 0.05
+             */
+            alpha: number;
+            baseline: components["schemas"]["TableRef"];
+            current: components["schemas"]["TableRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "datasets";
         };
         /** DayRange */
         DayRange: {
@@ -7101,6 +7151,19 @@ export interface components {
          * @enum {string}
          */
         ResultStatus: "completed" | "partial" | "infeasible" | "not_computable" | "failed" | "cancelled";
+        /** ResultsComparisonRequest */
+        ResultsComparisonRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "results";
+            /**
+             * Result Ids
+             * @description The first result is the baseline; the others are compared with it
+             */
+            result_ids: string[];
+        };
         /** ResultsTableSection */
         ResultsTableSection: {
             /**
@@ -7428,6 +7491,18 @@ export interface components {
              * @description Refuse if the model has another version
              */
             expected_version?: number | null;
+        };
+        /** ReviewsComparisonRequest */
+        ReviewsComparisonRequest: {
+            /** Import A */
+            import_a: string;
+            /** Import B */
+            import_b: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reviews";
         };
         /** RiskEntry */
         RiskEntry: {
@@ -8526,6 +8601,16 @@ export interface components {
             scenario_count: number;
             status: components["schemas"]["SolveStatus"];
         };
+        /** ScheduleSideRef */
+        ScheduleSideRef: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Scenario Id
+             * @description None = the run's baseline schedule
+             */
+            scenario_id?: string | null;
+        };
         /**
          * ScheduledArrivals
          * @description A Poisson process whose rate changes over time (piecewise constant; zero outside the periods).
@@ -8538,6 +8623,19 @@ export interface components {
             kind: "rate_schedule";
             /** Periods */
             periods: components["schemas"]["RatePeriod"][];
+        };
+        /** SchedulesComparisonRequest */
+        SchedulesComparisonRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "schedules";
+            /**
+             * Sides
+             * @description The first side is the baseline
+             */
+            sides: components["schemas"]["ScheduleSideRef"][];
         };
         /** SchedulingProblem */
         SchedulingProblem: {
@@ -10113,6 +10211,36 @@ export interface components {
             /** Volatile Cell Count */
             volatile_cell_count: number;
         };
+        /** WorkbooksComparisonRequest */
+        WorkbooksComparisonRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "workbooks";
+            /**
+             * Left File Id
+             * @description Baseline (older) workbook
+             */
+            left_file_id: string;
+            /**
+             * Max Cells Per Sheet
+             * @description Cells read per sheet and workbook; beyond this the sheet is truncated (stated in the result)
+             * @default 200000
+             */
+            max_cells_per_sheet: number;
+            /**
+             * Max Listed Changes
+             * @description Changed cells listed in the payload
+             * @default 5000
+             */
+            max_listed_changes: number;
+            /**
+             * Right File Id
+             * @description Current (newer) workbook
+             */
+            right_file_id: string;
+        };
         /** WorkerSpec */
         WorkerSpec: {
             /** Capacity */
@@ -11136,6 +11264,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_comparisons_api_v1_projects__project_id__comparisons_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisResultSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_comparison_api_v1_projects__project_id__comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultsComparisonRequest"] | components["schemas"]["DatasetsComparisonRequest"] | components["schemas"]["WorkbooksComparisonRequest"] | components["schemas"]["SchedulesComparisonRequest"] | components["schemas"]["ReviewsComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_comparison_api_v1_projects__project_id__comparisons__result_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisResultWithPayload"];
                 };
             };
             /** @description Error envelope */

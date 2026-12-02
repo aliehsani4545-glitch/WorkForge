@@ -4086,6 +4086,36 @@
         "title": "DatasetCompareRequest",
         "type": "object"
       },
+      "DatasetsComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/TableRef"
+          },
+          "current": {
+            "$ref": "#/components/schemas/TableRef"
+          },
+          "kind": {
+            "const": "datasets",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "baseline",
+          "current"
+        ],
+        "title": "DatasetsComparisonRequest",
+        "type": "object"
+      },
       "DayRange": {
         "additionalProperties": false,
         "properties": {
@@ -14187,6 +14217,33 @@
         "title": "ResultStatus",
         "type": "string"
       },
+      "ResultsComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "results",
+            "title": "Kind",
+            "type": "string"
+          },
+          "result_ids": {
+            "description": "The first result is the baseline; the others are compared with it",
+            "items": {
+              "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Result Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "result_ids"
+        ],
+        "title": "ResultsComparisonRequest",
+        "type": "object"
+      },
       "ResultsTableSection": {
         "additionalProperties": false,
         "properties": {
@@ -14939,6 +14996,35 @@
           }
         },
         "title": "ReviewScenarioRequest",
+        "type": "object"
+      },
+      "ReviewsComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "import_a": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Import A",
+            "type": "string"
+          },
+          "import_b": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Import B",
+            "type": "string"
+          },
+          "kind": {
+            "const": "reviews",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "import_a",
+          "import_b"
+        ],
+        "title": "ReviewsComparisonRequest",
         "type": "object"
       },
       "RiskEntry": {
@@ -17899,6 +17985,38 @@
         "title": "ScheduleRunSummary",
         "type": "object"
       },
+      "ScheduleSideRef": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = the run's baseline schedule",
+            "title": "Scenario Id"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "ScheduleSideRef",
+        "type": "object"
+      },
       "ScheduledArrivals": {
         "additionalProperties": false,
         "description": "A Poisson process whose rate changes over time (piecewise constant; zero outside the periods).",
@@ -17923,6 +18041,32 @@
           "periods"
         ],
         "title": "ScheduledArrivals",
+        "type": "object"
+      },
+      "SchedulesComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "schedules",
+            "title": "Kind",
+            "type": "string"
+          },
+          "sides": {
+            "description": "The first side is the baseline",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleSideRef"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Sides",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "sides"
+        ],
+        "title": "SchedulesComparisonRequest",
         "type": "object"
       },
       "SchedulingProblem": {
@@ -21636,6 +21780,53 @@
         "title": "WorkbookXRay",
         "type": "object"
       },
+      "WorkbooksComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "workbooks",
+            "title": "Kind",
+            "type": "string"
+          },
+          "left_file_id": {
+            "description": "Baseline (older) workbook",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Left File Id",
+            "type": "string"
+          },
+          "max_cells_per_sheet": {
+            "default": 200000,
+            "description": "Cells read per sheet and workbook; beyond this the sheet is truncated (stated in the result)",
+            "maximum": 2000000.0,
+            "minimum": 100.0,
+            "title": "Max Cells Per Sheet",
+            "type": "integer"
+          },
+          "max_listed_changes": {
+            "default": 5000,
+            "description": "Changed cells listed in the payload",
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Max Listed Changes",
+            "type": "integer"
+          },
+          "right_file_id": {
+            "description": "Current (newer) workbook",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Right File Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "left_file_id",
+          "right_file_id"
+        ],
+        "title": "WorkbooksComparisonRequest",
+        "type": "object"
+      },
       "WorkerSpec": {
         "additionalProperties": false,
         "properties": {
@@ -23360,6 +23551,192 @@
         "summary": "Pin a new reference set as the next, permanent version",
         "tags": [
           "cases"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/comparisons": {
+      "get": {
+        "operationId": "list_comparisons_api_v1_projects__project_id__comparisons_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisResultSummary"
+                  },
+                  "title": "Response List Comparisons Api V1 Projects  Project Id  Comparisons Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Comparison history (results index, module 'comparison'), newest first",
+        "tags": [
+          "comparison"
+        ]
+      },
+      "post": {
+        "operationId": "start_comparison_api_v1_projects__project_id__comparisons_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "datasets": "#/components/schemas/DatasetsComparisonRequest",
+                    "results": "#/components/schemas/ResultsComparisonRequest",
+                    "reviews": "#/components/schemas/ReviewsComparisonRequest",
+                    "schedules": "#/components/schemas/SchedulesComparisonRequest",
+                    "workbooks": "#/components/schemas/WorkbooksComparisonRequest"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ResultsComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DatasetsComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WorkbooksComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SchedulesComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReviewsComparisonRequest"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a comparison job (results, datasets, workbooks, schedules or reviews); stored in the results index",
+        "tags": [
+          "comparison"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/comparisons/{result_id}": {
+      "get": {
+        "operationId": "get_comparison_api_v1_projects__project_id__comparisons__result_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResultWithPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One stored comparison with its ComparisonReport payload",
+        "tags": [
+          "comparison"
         ]
       }
     },

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { ComparisonStudioPage } from '@/pages/comparison-studio/ComparisonStudioPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { DataStudioPage } from '@/pages/data-studio/DataStudioPage';
 import { FileExplorerPage } from '@/pages/file-explorer/FileExplorerPage';
@@ -33,6 +34,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'simulation-lab': SimulationLabPage,
   'optimization-lab': OptimizationLabPage,
   'report-studio': ReportStudioPage,
+  'comparison-studio': ComparisonStudioPage,
   settings: SettingsPage,
 };
 

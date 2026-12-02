@@ -15,6 +15,7 @@ import type * as optimizationTypes from './optimizationTypes';
 import type * as riskRegisterTypes from './riskRegisterTypes';
 import type * as caseTypes from './caseTypes';
 import type * as reportsTypes from './reportsTypes';
+import type * as comparisonTypes from './comparisonTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -297,3 +298,9 @@ export const res_MethodologyEntry: Fits<Out<S['MethodologyEntry']>, reportsTypes
 export const res_ResolvedMethodologySection: Fits<Out<S['ResolvedMethodologySection']>, reportsTypes.ResolvedMethodologySection> = true;
 export const res_ResolvedReportInfo: Fits<Out<S['ResolvedReportInfo']>, reportsTypes.ResolvedReportInfo> = true;
 export const res_ResolvedReport: Fits<Out<S['ResolvedReport']>, reportsTypes.ResolvedReport> = true;
+export const req_ResultsComparisonRequest: Fits<comparisonTypes.ResultsComparisonRequest, In<S['ResultsComparisonRequest']>> = true;
+export const req_DatasetsComparisonRequest: Fits<comparisonTypes.DatasetsComparisonRequest, In<S['DatasetsComparisonRequest']>> = true;
+export const req_WorkbooksComparisonRequest: Fits<comparisonTypes.WorkbooksComparisonRequest, In<S['WorkbooksComparisonRequest']>> = true;
+export const res_ScheduleSideRef: Fits<Out<S['ScheduleSideRef']>, comparisonTypes.ScheduleSideRef> = true;
+export const req_SchedulesComparisonRequest: Fits<comparisonTypes.SchedulesComparisonRequest, In<S['SchedulesComparisonRequest']>> = true;
+export const req_ReviewsComparisonRequest: Fits<comparisonTypes.ReviewsComparisonRequest, In<S['ReviewsComparisonRequest']>> = true;

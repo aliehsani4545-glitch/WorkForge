@@ -13,3 +13,4 @@ optimizationTypes
 riskRegisterTypes
 caseTypes
 reportsTypes
+comparisonTypes

@@ -18,6 +18,7 @@ from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.backups import BackupService
 from app.storage.cases_store import CaseService
 from app.storage.catalog import Catalog
+from app.storage.comparison_store import ComparisonService
 from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
 from app.storage.layout import DataLayout
@@ -74,6 +75,7 @@ class Services:
     risk_register: RiskRegisterService
     cases: CaseService
     reports: ReportService
+    comparison: ComparisonService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -121,6 +123,7 @@ def build_services(settings: Settings) -> Services:
         risk_register=RiskRegisterService(project_dbs, projects, review_loop),
         cases=CaseService(project_dbs, projects, audit),
         reports=ReportService(project_dbs, projects, audit, results),
+        comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop),
     )
 
 
