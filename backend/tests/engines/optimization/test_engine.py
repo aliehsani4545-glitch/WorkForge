@@ -194,6 +194,21 @@ def test_mip_with_fractional_coefficients_goes_to_scip():
     assert r.objective == pytest.approx(12.25)
 
 
+def test_large_pure_integer_model_routes_to_scip():
+    n = 50  # 2500 binaries >= LARGE_INTEGER_MODEL
+    rng = random.Random(5)
+    ids = [f"a{i}" for i in range(n)]
+    tids = [f"t{j}" for j in range(n)]
+    cons = [_con(f"r{i}", [(f"x[{i},{j}]", 1) for j in tids], "eq", 1) for i in ids]
+    cons += [_con(f"c{j}", [(f"x[{i},{j}]", 1) for i in ids], "eq", 1) for j in tids]
+    m = _m({"sets": [{"name": "A", "members": [{"id": i} for i in ids]}, {"name": "T", "members": [{"id": j} for j in tids]}],
+            "variables": [_var("x", "binary", 0, 1, ["A", "T"])], "constraints": cons,
+            "objectives": [_obj("cost", [(f"x[{i},{j}]", rng.randint(1, 100)) for i in ids for j in tids])]})
+    r = optimize(m, SolverSettings(time_limit_seconds=30), AnalysisOptions(sensitivity=False))
+    assert r.backend == "SCIP" or r.backend.lower() == "scip"
+    assert r.status == "optimal" and r.quality.proven_optimal and r.verification.feasible
+
+
 def test_deterministic_repeat():
     m = _hard_knapsack(40, 6)
     s = SolverSettings(time_limit_seconds=2, random_seed=7)

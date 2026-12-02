@@ -167,8 +167,8 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: Target,
     engines: ['optimization'],
     phase: 9,
-    implemented: false,
-    summary: 'Linear, integer and constraint optimization (OR-Tools CP-SAT).',
+    implemented: true,
+    summary: 'LP, MIP and constraint models with proven bounds, soft constraints, sensitivity and conflict explanations.',
     planned: [
       'Model definition: variables, constraints, objective',
       'Solver runs as cancellable jobs with progress',
