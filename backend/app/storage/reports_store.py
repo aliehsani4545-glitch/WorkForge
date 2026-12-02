@@ -187,7 +187,7 @@ class ReportService:
             inputs.append({"kind": "result", "ref": rid,
                            "fingerprint": r.provenance.input_fingerprint if r else None})
         parameters = {"report_id": resolved.report.id, "report_version": resolved.report.version,
-                      "format": fmt.value}
+                      "format": fmt.value, "engine_version": ENGINE_VERSION}
         fp = fingerprint_inputs(inputs, parameters)
         for existing in self._results.list(project_id, module=REPORT_MODULE, kind=REPORT_KIND):
             if existing.input_fingerprint == fp:
@@ -197,6 +197,10 @@ class ReportService:
                             statement=f"Result {rid} is not in the results index; the report shows it as missing.",
                             evidence=[EvidenceRef(kind="result", ref=rid)])
                     for i, rid in enumerate(missing)]
+        findings.append(Finding(
+            id="generated-at", finding_class=FindingClass.limitation,
+            statement="Each rendering embeds the time it was generated, so two renderings of the same report version "
+                      "and results have the same content but different bytes."))
         findings += [Finding(id=f"note-{i + 1}", finding_class=FindingClass.limitation, statement=n)
                      for i, n in enumerate(rendered.notes)]
         create = AnalysisResultCreate(
@@ -209,7 +213,7 @@ class ReportService:
             provenance=Provenance(inputs=[InputRef(kind=i["kind"], ref=i["ref"], fingerprint=i["fingerprint"])
                                           for i in inputs],
                                   parameters=parameters, seed=None, engine="reporting", engine_version=ENGINE_VERSION,
-                                  deterministic=True, input_fingerprint=fp),
+                                  deterministic=False, input_fingerprint=fp),
             metrics=[Metric(key="report.sections", label="Sections", value=len(resolved.sections),
                             basis=MetricBasis.measured),
                      Metric(key="report.results_included", label="Results included", value=len(inputs),
