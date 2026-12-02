@@ -13,6 +13,7 @@ from app.api import data_quality, files, jobs, project_files, projects, results,
 from app.api import statistics
 from app.api import settings as settings_api
 from app.api import graph as graph_api
+from app.api import simulation
 from app.core.config import Settings
 from app.core.errors import install_error_handlers
 from app.core.security import LocalAuthMiddleware
@@ -59,6 +60,7 @@ def create_app(settings: Settings, *, request_shutdown: Callable[[], None] | Non
     app.include_router(results.router, prefix=API_PREFIX)
     app.include_router(graph_api.router, prefix=API_PREFIX)
     app.include_router(statistics.router, prefix=API_PREFIX)
+    app.include_router(simulation.router, prefix=API_PREFIX)
     app.include_router(settings_api.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
 

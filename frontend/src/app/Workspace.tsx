@@ -11,6 +11,7 @@ import { RuleBuilderPage } from '@/pages/rule-builder/RuleBuilderPage';
 import { SchedulingLabPage } from '@/pages/scheduling-lab/SchedulingLabPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { StatisticsLabPage } from '@/pages/statistics-lab/StatisticsLabPage';
+import { SimulationLabPage } from '@/pages/simulation-lab/SimulationLabPage';
 import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
 
 import { getSection, type SectionId } from './sections';
@@ -27,6 +28,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'scheduling-lab': SchedulingLabPage,
   'graph-studio': GraphStudioPage,
   'statistics-lab': StatisticsLabPage,
+  'simulation-lab': SimulationLabPage,
   settings: SettingsPage,
 };
 

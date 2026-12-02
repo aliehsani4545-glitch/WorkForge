@@ -316,6 +316,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/files/{file_id}/numeric-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Columns of a table with numeric values (for empirical distributions) */
+        get: operations["numeric_columns_api_v1_projects__project_id__files__file_id__numeric_columns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/files/{file_id}/quality": {
         parameters: {
             query?: never;
@@ -1184,6 +1201,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/simulation/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved simulation models, most recently updated first */
+        get: operations["list_models_api_v1_projects__project_id__simulation_models_get"];
+        put?: never;
+        /** Save a simulation model */
+        post: operations["create_model_api_v1_projects__project_id__simulation_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/simulation/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One simulation model */
+        get: operations["get_model_api_v1_projects__project_id__simulation_models__model_id__get"];
+        /** Replace a simulation model (optimistic concurrency with expected_version) */
+        put: operations["update_model_api_v1_projects__project_id__simulation_models__model_id__put"];
+        post?: never;
+        /** Delete a simulation model (stored results are kept) */
+        delete: operations["delete_model_api_v1_projects__project_id__simulation_models__model_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/simulation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a simulation job (parametric, staffing or queue)
+         * @description The job result is ``{result_id, kind}``; read it with ``GET /projects/{p}/results/{result_id}``.
+         */
+        post: operations["start_run_api_v1_projects__project_id__simulation_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/statistics/runs": {
         parameters: {
             query?: never;
@@ -1695,6 +1769,40 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /** BinaryExpr */
+        "BinaryExpr-Input": {
+            /** Left */
+            left: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "+" | "-" | "*" | "/" | "^";
+            /** Right */
+            right: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "binary";
+        };
+        /** BinaryExpr */
+        "BinaryExpr-Output": {
+            /** Left */
+            left: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "+" | "-" | "*" | "/" | "^";
+            /** Right */
+            right: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "binary";
+        };
         /** BrokenReference */
         BrokenReference: {
             /** Cell */
@@ -1767,6 +1875,18 @@ export interface components {
              * @description required / capacity
              */
             utilisation_before: number | null;
+        };
+        /** CapacityWindow */
+        CapacityWindow: {
+            /** End */
+            end: number;
+            /**
+             * Servers
+             * @description Server count in [start, end) (fewer = unavailability)
+             */
+            servers: number;
+            /** Start */
+            start: number;
         };
         /** CategoryCount */
         CategoryCount: {
@@ -2036,6 +2156,46 @@ export interface components {
              */
             use_weights: boolean;
         };
+        /**
+         * CompareExpr
+         * @description 1 when the comparison holds, else 0.
+         */
+        "CompareExpr-Input": {
+            /** Left */
+            left: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "lt" | "le" | "gt" | "ge" | "eq" | "ne";
+            /** Right */
+            right: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compare";
+        };
+        /**
+         * CompareExpr
+         * @description 1 when the comparison holds, else 0.
+         */
+        "CompareExpr-Output": {
+            /** Left */
+            left: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "lt" | "le" | "gt" | "ge" | "eq" | "ne";
+            /** Right */
+            right: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compare";
+        };
         /** Comparison */
         "Comparison-Input": {
             /**
@@ -2140,6 +2300,16 @@ export interface components {
              * @enum {string}
              */
             source: "precheck" | "solver_core";
+        };
+        /** ConstExpr */
+        ConstExpr: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "const";
+            /** Value */
+            value: number;
         };
         /** CorrelationMatrix */
         CorrelationMatrix: {
@@ -2467,6 +2637,18 @@ export interface components {
          * @enum {string}
          */
         Direction: "higher_is_better" | "lower_is_better" | "neutral";
+        /** DiscreteDist */
+        DiscreteDist: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "discrete";
+            /** Values */
+            values: number[];
+            /** Weights */
+            weights: number[];
+        };
         /** DocumentHeading */
         DocumentHeading: {
             /** Level */
@@ -2631,6 +2813,23 @@ export interface components {
             unresolved_reasons: {
                 [key: string]: number;
             };
+        };
+        /**
+         * EmpiricalDist
+         * @description Resampled with replacement (bootstrap) from the numeric values of one column of an attached table.
+         */
+        EmpiricalDist: {
+            /** Column */
+            column: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "empirical";
+            /** Table Id */
+            table_id: string;
         };
         /** Employee */
         Employee: {
@@ -2819,6 +3018,16 @@ export interface components {
              * @description Identifier of the evidence (file id, result id, cell address, ...)
              */
             ref: string;
+        };
+        /** ExponentialDist */
+        ExponentialDist: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "exponential";
+            /** Mean */
+            mean: number;
         };
         /**
          * ExportFormat
@@ -3268,6 +3477,16 @@ export interface components {
             severity: string | null;
             status: components["schemas"]["VerificationStatus"];
         };
+        /** FixedDist */
+        FixedDist: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fixed";
+            /** Value */
+            value: number;
+        };
         /** FormulaCell */
         FormulaCell: {
             /**
@@ -3527,6 +3746,36 @@ export interface components {
             row_run?: string[];
             /** Sheet */
             sheet: string;
+        };
+        /** FuncExpr */
+        "FuncExpr-Input": {
+            /** Args */
+            args: (components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"])[];
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "min" | "max" | "sum" | "abs" | "round" | "floor" | "ceil" | "sqrt";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "func";
+        };
+        /** FuncExpr */
+        "FuncExpr-Output": {
+            /** Args */
+            args: (components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"])[];
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "min" | "max" | "sum" | "abs" | "round" | "floor" | "ceil" | "sqrt";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "func";
         };
         /** FunctionCall */
         "FunctionCall-Input": {
@@ -3984,6 +4233,34 @@ export interface components {
             /** Upper */
             upper: number;
         };
+        /** IfExpr */
+        "IfExpr-Input": {
+            /** Condition */
+            condition: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /** Otherwise */
+            otherwise: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /** Then */
+            then: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "if";
+        };
+        /** IfExpr */
+        "IfExpr-Output": {
+            /** Condition */
+            condition: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /** Otherwise */
+            otherwise: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /** Then */
+            then: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "if";
+        };
         /**
          * IgnoredMember
          * @description An archive member that was not imported, and why.
@@ -4045,6 +4322,35 @@ export interface components {
             /** Ref */
             ref: string;
         };
+        /** InputVariable */
+        InputVariable: {
+            /**
+             * Base
+             * @description Value used by deterministic runs; null = the distribution's central value (fixed value, mean, mode for triangular, median for empirical)
+             */
+            base?: number | null;
+            /** Distribution */
+            distribution: components["schemas"]["FixedDist"] | components["schemas"]["UniformDist"] | components["schemas"]["TriangularDist"] | components["schemas"]["NormalDist"] | components["schemas"]["LognormalDist"] | components["schemas"]["ExponentialDist"] | components["schemas"]["DiscreteDist"] | components["schemas"]["EmpiricalDist"];
+            /**
+             * High
+             * @description Sensitivity high value; null = P90 (base + 10 % for a fixed value)
+             */
+            high?: number | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Low
+             * @description Sensitivity low value; null = P10 of the distribution (base - 10 % for a fixed value)
+             */
+            low?: number | null;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit?: string | null;
+        };
         /** InspectRequest */
         InspectRequest: {
             /**
@@ -4079,6 +4385,16 @@ export interface components {
             project_id: string;
             /** Sha256 */
             sha256: string;
+        };
+        /** InterarrivalArrivals */
+        InterarrivalArrivals: {
+            /** Distribution */
+            distribution: components["schemas"]["FixedDist"] | components["schemas"]["UniformDist"] | components["schemas"]["TriangularDist"] | components["schemas"]["NormalDist"] | components["schemas"]["LognormalDist"] | components["schemas"]["ExponentialDist"] | components["schemas"]["DiscreteDist"] | components["schemas"]["EmpiricalDist"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "interarrival";
         };
         /** InternalFinding */
         InternalFinding: {
@@ -4145,6 +4461,24 @@ export interface components {
             started_at?: string | null;
             status: components["schemas"]["JobStatus"];
         };
+        /** JobClass */
+        JobClass: {
+            /** Name */
+            name: string;
+            /**
+             * Priority
+             * @description 0 is served first; equal priority = first come, first served
+             * @default 0
+             */
+            priority: number;
+            /** Service */
+            service: components["schemas"]["FixedDist"] | components["schemas"]["UniformDist"] | components["schemas"]["TriangularDist"] | components["schemas"]["NormalDist"] | components["schemas"]["LognormalDist"] | components["schemas"]["ExponentialDist"] | components["schemas"]["DiscreteDist"] | components["schemas"]["EmpiricalDist"];
+            /**
+             * Share
+             * @description Relative share of arrivals (normalised)
+             */
+            share: number;
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -4178,6 +4512,42 @@ export interface components {
             /** Shift Id */
             shift_id?: string | null;
         };
+        /**
+         * LogicExpr
+         * @description and/or over 1..n arguments, not over exactly one; non-zero counts as true; result is 1 or 0.
+         */
+        "LogicExpr-Input": {
+            /** Args */
+            args: (components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"])[];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "and" | "or" | "not";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "logic";
+        };
+        /**
+         * LogicExpr
+         * @description and/or over 1..n arguments, not over exactly one; non-zero counts as true; result is 1 or 0.
+         */
+        "LogicExpr-Output": {
+            /** Args */
+            args: (components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"])[];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "and" | "or" | "not";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "logic";
+        };
         /** Logical */
         "Logical-Input": {
             /** Args */
@@ -4207,6 +4577,21 @@ export interface components {
              * @enum {string}
              */
             type: "logical";
+        };
+        /**
+         * LognormalDist
+         * @description Parameterised by the mean and standard deviation of the variable itself (not of its logarithm).
+         */
+        LognormalDist: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "lognormal";
+            /** Mean */
+            mean: number;
+            /** Sd */
+            sd: number;
         };
         /** LongestChainParams */
         LongestChainParams: {
@@ -4331,6 +4716,26 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** NegExpr */
+        "NegExpr-Input": {
+            /** Arg */
+            arg: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "neg";
+        };
+        /** NegExpr */
+        "NegExpr-Output": {
+            /** Arg */
+            arg: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "neg";
+        };
         /** Neighbour */
         Neighbour: {
             edge: components["schemas"]["GraphEdge"];
@@ -4395,6 +4800,33 @@ export interface components {
              * @default
              */
             q: string;
+        };
+        /** NormalDist */
+        NormalDist: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "normal";
+            /** Mean */
+            mean: number;
+            /** Sd */
+            sd: number;
+        };
+        /** NumericColumn */
+        NumericColumn: {
+            /** Maximum */
+            maximum: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Minimum */
+            minimum: number | null;
+            /** Name */
+            name: string;
+            /** Numeric Values */
+            numeric_values: number;
+            /** Total Rows */
+            total_rows: number;
         };
         /** NumericSummary */
         NumericSummary: {
@@ -4499,6 +4931,144 @@ export interface components {
              * @description IQR multiplier k (default 1.5) or modified z-score cutoff (default 3.5)
              */
             threshold: number;
+        };
+        /** OutputVariable */
+        "OutputVariable-Input": {
+            /**
+             * Direction
+             * @default neutral
+             * @enum {string}
+             */
+            direction: "higher_is_better" | "lower_is_better" | "neutral";
+            /** Expression */
+            expression: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Input"] | components["schemas"]["NegExpr-Input"] | components["schemas"]["FuncExpr-Input"] | components["schemas"]["CompareExpr-Input"] | components["schemas"]["LogicExpr-Input"] | components["schemas"]["IfExpr-Input"];
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Name */
+            name: string;
+            /**
+             * Threshold
+             * @description Report the share of runs beyond this value
+             */
+            threshold?: number | null;
+            /**
+             * Threshold Side
+             * @default above
+             * @enum {string}
+             */
+            threshold_side: "above" | "below";
+            /** Unit */
+            unit?: string | null;
+        };
+        /** OutputVariable */
+        "OutputVariable-Output": {
+            /**
+             * Direction
+             * @default neutral
+             * @enum {string}
+             */
+            direction: "higher_is_better" | "lower_is_better" | "neutral";
+            /** Expression */
+            expression: components["schemas"]["ConstExpr"] | components["schemas"]["VarExpr"] | components["schemas"]["BinaryExpr-Output"] | components["schemas"]["NegExpr-Output"] | components["schemas"]["FuncExpr-Output"] | components["schemas"]["CompareExpr-Output"] | components["schemas"]["LogicExpr-Output"] | components["schemas"]["IfExpr-Output"];
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Name */
+            name: string;
+            /**
+             * Threshold
+             * @description Report the share of runs beyond this value
+             */
+            threshold?: number | null;
+            /**
+             * Threshold Side
+             * @default above
+             * @enum {string}
+             */
+            threshold_side: "above" | "below";
+            /** Unit */
+            unit?: string | null;
+        };
+        /** ParametricModel */
+        "ParametricModel-Input": {
+            /**
+             * Assumptions
+             * @description Free-text assumptions shown with every result
+             */
+            assumptions?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "parametric";
+            /** Outputs */
+            outputs: components["schemas"]["OutputVariable-Input"][];
+            /** Scenarios */
+            scenarios?: components["schemas"]["SimScenario"][];
+            settings?: components["schemas"]["ParametricSettings"];
+            /** Variables */
+            variables: components["schemas"]["InputVariable"][];
+        };
+        /** ParametricModel */
+        "ParametricModel-Output": {
+            /**
+             * Assumptions
+             * @description Free-text assumptions shown with every result
+             */
+            assumptions?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "parametric";
+            /** Outputs */
+            outputs: components["schemas"]["OutputVariable-Output"][];
+            /** Scenarios */
+            scenarios?: components["schemas"]["SimScenario"][];
+            settings?: components["schemas"]["ParametricSettings"];
+            /** Variables */
+            variables: components["schemas"]["InputVariable"][];
+        };
+        /** ParametricSettings */
+        ParametricSettings: {
+            /**
+             * Extremes
+             * @description Derive best and worst cases from the one-at-a-time sensitivity
+             * @default true
+             */
+            extremes: boolean;
+            /**
+             * Mode
+             * @default monte_carlo
+             * @enum {string}
+             */
+            mode: "deterministic" | "monte_carlo";
+            /**
+             * Primary Output
+             * @description Output used for best/worst and the tornado; null = the first output
+             */
+            primary_output?: string | null;
+            /**
+             * Runs
+             * @default 5000
+             */
+            runs: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /**
+             * Sensitivity
+             * @default true
+             */
+            sensitivity: boolean;
+            sweep?: components["schemas"]["SweepSpec"] | null;
         };
         /** PathsParams */
         PathsParams: {
@@ -4872,6 +5442,89 @@ export interface components {
              * @enum {string}
              */
             severity: "critical" | "high" | "medium" | "low" | "info";
+        };
+        /** QueueModel */
+        QueueModel: {
+            /** Arrivals */
+            arrivals: components["schemas"]["InterarrivalArrivals"] | components["schemas"]["ScheduledArrivals"];
+            /** Capacity Windows */
+            capacity_windows?: components["schemas"]["CapacityWindow"][];
+            /** Classes */
+            classes: components["schemas"]["JobClass"][];
+            /** Horizon */
+            horizon: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "queue";
+            /**
+             * Replications
+             * @default 200
+             */
+            replications: number;
+            /** Scenarios */
+            scenarios?: components["schemas"]["QueueScenario"][];
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Servers */
+            servers: number;
+            /**
+             * Time Points
+             * @description Grid points for backlog and utilisation over time
+             * @default 48
+             */
+            time_points: number;
+            /**
+             * Time Unit
+             * @default minutes
+             */
+            time_unit: string;
+        };
+        /** QueueScenario */
+        QueueScenario: {
+            /**
+             * Arrival Rate Factor
+             * @description Multiplies the arrival rate
+             * @default 1
+             */
+            arrival_rate_factor: number;
+            /**
+             * Extra Windows
+             * @description Applied after the model's windows
+             */
+            extra_windows?: components["schemas"]["CapacityWindow"][];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Server Delta
+             * @description Added to the server count at every time
+             * @default 0
+             */
+            server_delta: number;
+            /**
+             * Service Time Factor
+             * @description Multiplies every service time
+             * @default 1
+             */
+            service_time_factor: number;
+        };
+        /** RatePeriod */
+        RatePeriod: {
+            /** End */
+            end: number;
+            /**
+             * Rate
+             * @description Mean arrivals per time unit in [start, end)
+             */
+            rate: number;
+            /** Start */
+            start: number;
         };
         /** Reference */
         Reference: {
@@ -6273,6 +6926,19 @@ export interface components {
             scenario_count: number;
             status: components["schemas"]["SolveStatus"];
         };
+        /**
+         * ScheduledArrivals
+         * @description A Poisson process whose rate changes over time (piecewise constant; zero outside the periods).
+         */
+        ScheduledArrivals: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rate_schedule";
+            /** Periods */
+            periods: components["schemas"]["RatePeriod"][];
+        };
         /** SchedulingProblem */
         SchedulingProblem: {
             /**
@@ -6510,6 +7176,109 @@ export interface components {
              */
             workload_weight: number;
         };
+        /** SimScenario */
+        SimScenario: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @default custom
+             * @enum {string}
+             */
+            kind: "custom" | "stress" | "best" | "worst";
+            /** Name */
+            name: string;
+            /** Overrides */
+            overrides: components["schemas"]["VariableOverride"][];
+        };
+        /** SimulationModel */
+        SimulationModel: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Definition */
+            definition: components["schemas"]["ParametricModel-Output"] | components["schemas"]["StaffingModel"] | components["schemas"]["QueueModel"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Id
+             * @description 'sim_<16 hex>'
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** SimulationModelBody */
+        SimulationModelBody: {
+            /** Definition */
+            definition: components["schemas"]["ParametricModel-Input"] | components["schemas"]["StaffingModel"] | components["schemas"]["QueueModel"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** SimulationModelDeleted */
+        SimulationModelDeleted: {
+            /**
+             * Status
+             * @default deleted
+             * @constant
+             */
+            status: "deleted";
+        };
+        /** SimulationModelSummary */
+        SimulationModelSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "parametric" | "staffing" | "queue";
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** SimulationRunRequest */
+        SimulationRunRequest: {
+            /** Definition */
+            definition: components["schemas"]["ParametricModel-Input"] | components["schemas"]["StaffingModel"] | components["schemas"]["QueueModel"];
+            /**
+             * Model Id
+             * @description Saved model this definition came from, if any
+             */
+            model_id?: string | null;
+            /** Model Version */
+            model_version?: number | null;
+            /**
+             * Name
+             * @default Simulation
+             */
+            name: string;
+        };
         /**
          * SolveStatus
          * @enum {string}
@@ -6533,6 +7302,79 @@ export interface components {
              * @default 1
              */
             workers: number;
+        };
+        /** StaffingModel */
+        StaffingModel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "staffing";
+            /**
+             * Replacement
+             * @description reassign_idle: greedily call in idle, available, qualified staff when the rest, consecutive-day and shift-limit rules allow (no re-solve)
+             * @default reassign_idle
+             * @enum {string}
+             */
+            replacement: "none" | "reassign_idle";
+            /**
+             * Run Id
+             * @description A Scheduling Lab run with a schedule
+             */
+            run_id: string;
+            /**
+             * Runs
+             * @default 1000
+             */
+            runs: number;
+            /** Scenarios */
+            scenarios: components["schemas"]["StaffingScenario"][];
+            /**
+             * Schedule Scenario Id
+             * @description Use this scenario's schedule of the run; null = the baseline
+             */
+            schedule_scenario_id?: string | null;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /** StaffingScenario */
+        StaffingScenario: {
+            /**
+             * Absence Rate
+             * @description Expected share of scheduled person-days lost to unplanned absence
+             * @default 0.05
+             */
+            absence_rate: number;
+            /**
+             * Demand Change Percent
+             * @default 0
+             */
+            demand_change_percent: number;
+            /**
+             * Demand Change Staff
+             * @default 0
+             */
+            demand_change_staff: number;
+            /**
+             * Demand Shift Ids
+             * @description Empty = every shift
+             */
+            demand_shift_ids?: string[];
+            /** Id */
+            id: string;
+            /**
+             * Mean Absence Days
+             * @description Mean length of an absence spell (1 = independent days)
+             * @default 1
+             */
+            mean_absence_days: number;
+            /** Name */
+            name: string;
+            /** Unavailable */
+            unavailable?: components["schemas"]["Unavailability"][];
         };
         /** StatColumn */
         StatColumn: {
@@ -6691,6 +7533,20 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low" | "informational";
             /** Title */
             title: string;
+        };
+        /** SweepSpec */
+        SweepSpec: {
+            /** Start */
+            start: number;
+            /**
+             * Steps
+             * @default 11
+             */
+            steps: number;
+            /** Stop */
+            stop: number;
+            /** Variable */
+            variable: string;
         };
         /** SystemInfo */
         SystemInfo: {
@@ -6873,6 +7729,44 @@ export interface components {
          * @enum {string}
          */
         Theme: "system" | "dark" | "light";
+        /** TriangularDist */
+        TriangularDist: {
+            /** High */
+            high: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "triangular";
+            /** Low */
+            low: number;
+            /** Mode */
+            mode: number;
+        };
+        /** Unavailability */
+        Unavailability: {
+            /** Employee Id */
+            employee_id: string;
+            /** From Day */
+            from_day: number;
+            /**
+             * To Day
+             * @description Inclusive
+             */
+            to_day: number;
+        };
+        /** UniformDist */
+        UniformDist: {
+            /** High */
+            high: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "uniform";
+            /** Low */
+            low: number;
+        };
         /** UniqueRule */
         UniqueRule: {
             /** Columns */
@@ -6989,6 +7883,29 @@ export interface components {
              * @description Cell text exactly as stored, trimmed
              */
             value: string;
+        };
+        /** VarExpr */
+        VarExpr: {
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "var";
+        };
+        /** VariableOverride */
+        VariableOverride: {
+            /**
+             * Mode
+             * @description set: fixed value; scale: multiply every sampled value; shift: add to every sampled value
+             * @enum {string}
+             */
+            mode: "set" | "scale" | "shift";
+            /** Value */
+            value: number;
+            /** Variable */
+            variable: string;
         };
         /** VerificationRecord */
         VerificationRecord: {
@@ -8359,6 +9276,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionRecord"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    numeric_columns_api_v1_projects__project_id__files__file_id__numeric_columns_get: {
+        parameters: {
+            query: {
+                table_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericColumn"][];
                 };
             };
             /** @description Error envelope */
@@ -10517,6 +11468,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleRun"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_projects__project_id__simulation_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationModelSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_model_api_v1_projects__project_id__simulation_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_model_api_v1_projects__project_id__simulation_models__model_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_model_api_v1_projects__project_id__simulation_models__model_id__put: {
+        parameters: {
+            query?: {
+                expected_version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationModel"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_model_api_v1_projects__project_id__simulation_models__model_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationModelDeleted"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_projects__project_id__simulation_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
             /** @description Error envelope */

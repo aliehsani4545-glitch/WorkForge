@@ -10,6 +10,7 @@ import type * as scheduleImpactTypes from './scheduleImpactTypes';
 import type * as structureTypes from './structureTypes';
 import type * as graphTypes from './graphTypes';
 import type * as statisticsTypes from './statisticsTypes';
+import type * as simulationTypes from './simulationTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -216,3 +217,21 @@ export const res_StatisticsOptions: Fits<Out<S['StatisticsOptions']>, statistics
 export const req_StatisticsRequest: Fits<statisticsTypes.StatisticsRequest, In<S['StatisticsRequest']>> = true;
 export const res_StatColumn: Fits<Out<S['StatColumn']>, statisticsTypes.StatColumn> = true;
 export const res_TableSchema: Fits<Out<S['TableSchema']>, statisticsTypes.TableSchema> = true;
+export const res_InputVariable: Fits<Out<S['InputVariable']>, simulationTypes.InputVariable> = true;
+export const res_VariableOverride: Fits<Out<S['VariableOverride']>, simulationTypes.VariableOverride> = true;
+export const res_SimScenario: Fits<Out<S['SimScenario']>, simulationTypes.SimScenario> = true;
+export const res_SweepSpec: Fits<Out<S['SweepSpec']>, simulationTypes.SweepSpec> = true;
+export const res_ParametricSettings: Fits<Out<S['ParametricSettings']>, simulationTypes.ParametricSettings> = true;
+export const res_Unavailability: Fits<Out<S['Unavailability']>, simulationTypes.Unavailability> = true;
+export const res_StaffingScenario: Fits<Out<S['StaffingScenario']>, simulationTypes.StaffingScenario> = true;
+export const res_StaffingModel: Fits<Out<S['StaffingModel']>, simulationTypes.StaffingModel> = true;
+export const res_RatePeriod: Fits<Out<S['RatePeriod']>, simulationTypes.RatePeriod> = true;
+export const res_JobClass: Fits<Out<S['JobClass']>, simulationTypes.JobClass> = true;
+export const res_CapacityWindow: Fits<Out<S['CapacityWindow']>, simulationTypes.CapacityWindow> = true;
+export const res_QueueScenario: Fits<Out<S['QueueScenario']>, simulationTypes.QueueScenario> = true;
+export const res_QueueModel: Fits<Out<S['QueueModel']>, simulationTypes.QueueModel> = true;
+export const res_SimulationModelBody: Fits<Out<S['SimulationModelBody']>, simulationTypes.SimulationModelBody> = true;
+export const res_SimulationModel: Fits<Out<S['SimulationModel']>, simulationTypes.SimulationModel> = true;
+export const res_SimulationModelSummary: Fits<Out<S['SimulationModelSummary']>, simulationTypes.SimulationModelSummary> = true;
+export const req_SimulationRunRequest: Fits<simulationTypes.SimulationRunRequest, In<S['SimulationRunRequest']>> = true;
+export const res_NumericColumn: Fits<Out<S['NumericColumn']>, simulationTypes.NumericColumn> = true;

@@ -33,6 +33,7 @@ from app.storage.schedule_import_store import ScheduleImportService
 from app.storage.schedule_store import ScheduleService
 from app.storage.settings_store import SettingsService
 from app.storage.statistics_store import StatisticsService
+from app.storage.simulation_store import SimulationService
 from app.storage.structure_store import StructureService
 from app.storage.xray_store import XRayService
 
@@ -64,6 +65,7 @@ class Services:
     results: ResultsService
     graph: GraphService
     statistics: StatisticsService
+    simulation: SimulationService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -104,6 +106,7 @@ def build_services(settings: Settings) -> Services:
         results=results,
         graph=GraphService(project_dbs, projects, grants, jobs, xray, structure, scheduling, results),
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
+        simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
     )
 
 

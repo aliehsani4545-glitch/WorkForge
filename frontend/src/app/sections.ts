@@ -153,12 +153,11 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: Dices,
     engines: ['simulation'],
     phase: 8,
-    implemented: false,
-    summary: 'What-if analysis, Monte Carlo and scenario comparison with fixed seeds.',
+    implemented: true,
+    summary: 'Parametric Monte Carlo with sensitivity, sweeps and best/base/worst cases; staffing simulation on solved schedules; discrete-event queue simulation. Seeded and reproducible; outcomes are not forecasts.',
     planned: [
-      'What-if parameter sweeps',
-      'Monte Carlo simulation with reproducible seeds',
-      'Scenario comparison',
+      'Correlated inputs (inputs are sampled independently)',
+      'Re-solving schedules inside staffing simulations (greedy call-ins only)',
     ],
   },
   {
