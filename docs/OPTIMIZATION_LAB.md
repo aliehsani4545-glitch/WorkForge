@@ -37,8 +37,8 @@ Imported content is never executed.
 | --- | --- |
 | contains `all_different` | CP-SAT |
 | only continuous variables | GLOP (PDLP on request) |
-| integer or binary only, exactly scalable coefficients, finite domains, fewer than 2,000 variables | CP-SAT |
-| same, 2,000 variables or more | SCIP (measured faster; see Benchmark) |
+| integer or binary only, exactly scalable coefficients, finite domains | CP-SAT |
+| all variables binary, 2,000 or more | SCIP (measured faster; see Benchmark) |
 | mixed integer / continuous | SCIP, else CBC |
 
 - **Forcing a backend.** You can force one; it is validated against the model, e.g. GLOP refuses integers.
@@ -149,6 +149,6 @@ The raw data is in [benchmarks/optimization_current.json](benchmarks/optimizatio
 - **assignment-60:** proven optimal, but only after 69 s of wall time, against a 30 s limit.
 - **assignment-100:** the 3× wall-time watchdog stopped it at 90 s, with objective 1,086 and bound 234 (gap 78.5 %).
 
-Because the results were labelled honestly, the second one came out as `feasible (time limit)`, not optimal. SCIP proves both optima in under a second. Pure-integer models with 2,000 or more variables now route to SCIP; you can still force CP-SAT.
+Because the results were labelled honestly, the second one came out as `feasible (time limit)`, not optimal. SCIP proves both optima in under a second. Models whose variables are all binary, with 2,000 or more of them, now route to SCIP; you can still force CP-SAT. General-integer models stay on CP-SAT, whose alternatives enumeration covers every integer variable. The 69 s and 90 s figures come from the same script and the same machine, run before this routing change; the committed JSON holds the later run.
 
 **Time limits are not exact in deterministic mode.** In deterministic mode CP-SAT's limit is in *deterministic* time units, which can run slower than wall time on this machine. A run can therefore take up to 3× the limit before the watchdog stops it.

@@ -12,7 +12,7 @@ from .forms import CpSatPlan, Form, build_form, cp_sat_plan, internal_objective_
 from .model import Compiled, Obj
 
 OPT_TOL = 1e-6
-LARGE_INTEGER_MODEL = 2000  # variables; above this, pure-integer models route to SCIP (see choose_backend)
+LARGE_INTEGER_MODEL = 2000  # variables; above this, all-binary models route to SCIP (see choose_backend)
 
 
 @dataclass
@@ -75,9 +75,11 @@ def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
             return Route("cp_sat", "constraint satisfaction without an objective")
         return Route("glop", "all variables are continuous (linear program); GLOP gives duals and reduced costs")
     # Measured (docs/OPTIMIZATION_LAB.md): with one deterministic worker CP-SAT is far slower than SCIP's LP-based
-    # branch and bound on large pure-integer models (60x60 assignment: 69 s vs 0.4 s), so large ones go to SCIP.
-    if plan.ok and has_int and len(form.kinds) >= LARGE_INTEGER_MODEL and "scip" in linear:
-        return Route("scip", f"large integer program ({len(form.kinds)} variables): SCIP's LP-based search is faster "
+    # branch and bound on large pure-binary models (60x60 assignment: 69 s vs 0.4 s), so large ones go to SCIP.
+    # Only all-binary models: SCIP's no-good cuts for alternatives are complete there (general integers keep CP-SAT).
+    all_binary = all(k == "binary" for k in c.kinds)
+    if plan.ok and all_binary and len(form.kinds) >= LARGE_INTEGER_MODEL and "scip" in linear:
+        return Route("scip", f"large binary program ({len(form.kinds)} variables): SCIP's LP-based search is faster "
                              "than single-worker CP-SAT at this size")
     if plan.ok and has_int:
         return Route("cp_sat", "all variables are integer with finite bounds and decimal coefficients (exact CP-SAT)")
