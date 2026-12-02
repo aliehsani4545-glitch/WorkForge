@@ -1,0 +1,1051 @@
+{
+ "operations": [
+  {
+   "id": "data_quality.profile",
+   "module": "data_intelligence",
+   "label": "Data quality profile",
+   "description": "Profile one table: missing values, duplicates, outliers, category variants (Data Intelligence). Stored as a Data Intelligence quality record.",
+   "record_kind": "quality_record",
+   "outputs": [
+    {
+     "name": "quality_id",
+     "kind": "record_id",
+     "description": "Id of the stored quality record"
+    },
+    {
+     "name": "columns",
+     "kind": "columns",
+     "description": "Every column of the table"
+    },
+    {
+     "name": "numeric_columns",
+     "kind": "columns",
+     "description": "Columns inferred as integer or float"
+    },
+    {
+     "name": "clean_numeric_columns",
+     "kind": "columns",
+     "description": "Numeric columns that are not constant and that no finding of medium, high or critical severity names (fails the binding when there are none)"
+    }
+   ],
+   "params_schema": {
+    "additionalProperties": false,
+    "description": "``DataQualityRequest`` plus the file it analyses (the endpoint takes it from the URL).",
+    "properties": {
+     "table_id": {
+      "title": "Table Id",
+      "type": "string"
+     },
+     "duplicate_key_columns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Duplicate Key Columns",
+      "type": "array"
+     },
+     "outlier_method": {
+      "default": "iqr",
+      "enum": [
+       "iqr",
+       "mad"
+      ],
+      "title": "Outlier Method",
+      "type": "string"
+     },
+     "outlier_threshold": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Outlier Threshold"
+     },
+     "correlation_methods": {
+      "items": {
+       "enum": [
+        "pearson",
+        "spearman"
+       ],
+       "type": "string"
+      },
+      "title": "Correlation Methods",
+      "type": "array"
+     },
+     "missing_warn_fraction": {
+      "default": 0.05,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Missing Warn Fraction",
+      "type": "number"
+     },
+     "missing_high_fraction": {
+      "default": 0.3,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Missing High Fraction",
+      "type": "number"
+     },
+     "file_id": {
+      "pattern": "^pfl_[0-9a-f]{16}$",
+      "title": "File Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "table_id",
+     "file_id"
+    ],
+    "title": "QualityStepParams",
+    "type": "object"
+   },
+   "default_params": {
+    "file_id": "",
+    "table_id": ""
+   }
+  },
+  {
+   "id": "statistics.analyze",
+   "module": "statistics",
+   "label": "Statistical analysis",
+   "description": "Run one Statistics Lab analysis (descriptive, distribution, correlation, tests, regression, ...) on a table. Stored in the results index.",
+   "record_kind": "result",
+   "outputs": [
+    {
+     "name": "result_id",
+     "kind": "result_id",
+     "description": "Id of the stored result in the results index"
+    }
+   ],
+   "params_schema": {
+    "$defs": {
+     "AnalysisType": {
+      "enum": [
+       "descriptive",
+       "distribution",
+       "frequency",
+       "aggregate",
+       "outliers",
+       "correlation",
+       "trend",
+       "timeseries",
+       "group_comparison",
+       "missing",
+       "quality_indicators",
+       "hypothesis_test",
+       "regression"
+      ],
+      "title": "AnalysisType",
+      "type": "string"
+     },
+     "StatisticsOptions": {
+      "additionalProperties": false,
+      "properties": {
+       "alpha": {
+        "default": 0.05,
+        "description": "Significance level for tests",
+        "exclusiveMaximum": 0.5,
+        "exclusiveMinimum": 0,
+        "title": "Alpha",
+        "type": "number"
+       },
+       "confidence": {
+        "default": 0.95,
+        "description": "Confidence level for intervals",
+        "exclusiveMaximum": 1,
+        "exclusiveMinimum": 0.5,
+        "title": "Confidence",
+        "type": "number"
+       },
+       "outlier_method": {
+        "default": "iqr",
+        "enum": [
+         "iqr",
+         "mad",
+         "zscore"
+        ],
+        "title": "Outlier Method",
+        "type": "string"
+       },
+       "outlier_threshold": {
+        "anyOf": [
+         {
+          "exclusiveMinimum": 0,
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "IQR k (1.5), modified z cutoff (3.5) or |z| cutoff (3)",
+        "title": "Outlier Threshold"
+       },
+       "correlation_method": {
+        "default": "pearson",
+        "enum": [
+         "pearson",
+         "spearman",
+         "kendall"
+        ],
+        "title": "Correlation Method",
+        "type": "string"
+       },
+       "multiple_comparison": {
+        "default": "holm",
+        "enum": [
+         "holm",
+         "fdr_bh",
+         "bonferroni",
+         "none"
+        ],
+        "title": "Multiple Comparison",
+        "type": "string"
+       },
+       "aggregations": {
+        "items": {
+         "enum": [
+          "count",
+          "mean",
+          "median",
+          "sum",
+          "min",
+          "max",
+          "std"
+         ],
+         "type": "string"
+        },
+        "maxItems": 7,
+        "minItems": 1,
+        "title": "Aggregations",
+        "type": "array"
+       },
+       "period": {
+        "default": "month",
+        "enum": [
+         "day",
+         "week",
+         "month",
+         "quarter",
+         "year"
+        ],
+        "title": "Period",
+        "type": "string"
+       },
+       "period_aggregation": {
+        "default": "mean",
+        "enum": [
+         "mean",
+         "sum",
+         "count",
+         "median",
+         "min",
+         "max"
+        ],
+        "title": "Period Aggregation",
+        "type": "string"
+       },
+       "distributions": {
+        "items": {
+         "enum": [
+          "norm",
+          "lognorm",
+          "expon",
+          "gamma",
+          "weibull_min",
+          "uniform"
+         ],
+         "type": "string"
+        },
+        "maxItems": 6,
+        "minItems": 1,
+        "title": "Distributions",
+        "type": "array"
+       },
+       "test": {
+        "default": "one_sample",
+        "enum": [
+         "one_sample",
+         "paired",
+         "chi_square",
+         "normality"
+        ],
+        "title": "Test",
+        "type": "string"
+       },
+       "mu0": {
+        "default": 0.0,
+        "description": "Hypothesised mean / median for the one-sample test",
+        "title": "Mu0",
+        "type": "number"
+       },
+       "robust_se": {
+        "default": false,
+        "description": "OLS: heteroscedasticity-robust (HC3) standard errors",
+        "title": "Robust Se",
+        "type": "boolean"
+       },
+       "bins": {
+        "anyOf": [
+         {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Histogram / numeric frequency bins (None = Freedman-Diaconis)",
+        "title": "Bins"
+       },
+       "max_categories": {
+        "default": 50,
+        "description": "Frequency tables: categories shown before 'other'",
+        "maximum": 500,
+        "minimum": 2,
+        "title": "Max Categories",
+        "type": "integer"
+       }
+      },
+      "title": "StatisticsOptions",
+      "type": "object"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "file_id": {
+      "pattern": "^pfl_[0-9a-f]{16}$",
+      "title": "File Id",
+      "type": "string"
+     },
+     "table_id": {
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Table Id",
+      "type": "string"
+     },
+     "analysis": {
+      "$ref": "#/$defs/AnalysisType"
+     },
+     "variables": {
+      "description": "Analysed columns (the outcome for trend, group comparison and regression)",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Variables",
+      "type": "array"
+     },
+     "group_by": {
+      "description": "Grouping columns (aggregate) or the group column (group comparison)",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Group By",
+      "type": "array"
+     },
+     "x_column": {
+      "anyOf": [
+       {
+        "maxLength": 1024,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Time column (timeseries, required) or x axis (trend, optional: row order when absent)",
+      "title": "X Column"
+     },
+     "predictors": {
+      "description": "Regression predictors",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Predictors",
+      "type": "array"
+     },
+     "options": {
+      "$ref": "#/$defs/StatisticsOptions"
+     }
+    },
+    "required": [
+     "file_id",
+     "table_id",
+     "analysis"
+    ],
+    "title": "StatisticsRequest",
+    "type": "object"
+   },
+   "default_params": {
+    "file_id": "",
+    "table_id": "",
+    "analysis": "descriptive",
+    "variables": []
+   }
+  },
+  {
+   "id": "graph.build",
+   "module": "graph_intelligence",
+   "label": "Graph build",
+   "description": "Build a graph from an edge-list table, a workbook (after an X-Ray) or a scheduling model. Stored in the results index.",
+   "record_kind": "result",
+   "outputs": [
+    {
+     "name": "result_id",
+     "kind": "result_id",
+     "description": "Id of the stored graph (for graph analyses)"
+    }
+   ],
+   "params_schema": {
+    "$defs": {
+     "ScheduleGraphSource": {
+      "additionalProperties": false,
+      "properties": {
+       "source": {
+        "const": "schedule",
+        "default": "schedule",
+        "title": "Source",
+        "type": "string"
+       },
+       "model_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Model Id",
+        "type": "string"
+       },
+       "include_eligibility": {
+        "default": true,
+        "description": "Add employee -> shift edges for every shift whose required qualifications the employee holds",
+        "title": "Include Eligibility",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "model_id"
+      ],
+      "title": "ScheduleGraphSource",
+      "type": "object"
+     },
+     "TableGraphSource": {
+      "additionalProperties": false,
+      "properties": {
+       "source": {
+        "const": "table",
+        "default": "table",
+        "title": "Source",
+        "type": "string"
+       },
+       "file_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "File Id",
+        "type": "string"
+       },
+       "table_id": {
+        "maxLength": 1024,
+        "minLength": 1,
+        "title": "Table Id",
+        "type": "string"
+       },
+       "source_column": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Source Column",
+        "type": "string"
+       },
+       "target_column": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Target Column",
+        "type": "string"
+       },
+       "weight_column": {
+        "anyOf": [
+         {
+          "maxLength": 500,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Weight Column"
+       },
+       "type_column": {
+        "anyOf": [
+         {
+          "maxLength": 500,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Relationship type of each row",
+        "title": "Type Column"
+       },
+       "direction_column": {
+        "anyOf": [
+         {
+          "maxLength": 500,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Per-row direction: forward/->, backward/<-, both/<->/undirected (directed graphs only)",
+        "title": "Direction Column"
+       },
+       "directed": {
+        "default": true,
+        "title": "Directed",
+        "type": "boolean"
+       },
+       "weight_meaning": {
+        "default": "strength",
+        "enum": [
+         "distance",
+         "strength"
+        ],
+        "title": "Weight Meaning",
+        "type": "string"
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "enum": [
+           "sum",
+           "min",
+           "max",
+           "mean"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "How weights of repeated edges combine; default sum for strength, min for distance",
+        "title": "Aggregate"
+       },
+       "max_nodes": {
+        "default": 50000,
+        "maximum": 200000,
+        "minimum": 10,
+        "title": "Max Nodes",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "file_id",
+       "table_id",
+       "source_column",
+       "target_column"
+      ],
+      "title": "TableGraphSource",
+      "type": "object"
+     },
+     "WorkbookGraphSource": {
+      "additionalProperties": false,
+      "properties": {
+       "source": {
+        "const": "workbook",
+        "default": "workbook",
+        "title": "Source",
+        "type": "string"
+       },
+       "file_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "File Id",
+        "type": "string"
+       },
+       "granularity": {
+        "default": "sheet",
+        "enum": [
+         "sheet",
+         "cell"
+        ],
+        "title": "Granularity",
+        "type": "string"
+       },
+       "range_expansion_limit": {
+        "default": 50,
+        "description": "Ranges with at most this many cells become cell nodes; larger ranges (and whole rows / columns) stay one range node",
+        "maximum": 10000,
+        "minimum": 1,
+        "title": "Range Expansion Limit",
+        "type": "integer"
+       },
+       "max_nodes": {
+        "default": 20000,
+        "maximum": 200000,
+        "minimum": 10,
+        "title": "Max Nodes",
+        "type": "integer"
+       },
+       "include_external": {
+        "default": true,
+        "title": "Include External",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "file_id"
+      ],
+      "title": "WorkbookGraphSource",
+      "type": "object"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "spec": {
+      "discriminator": {
+       "mapping": {
+        "schedule": "#/$defs/ScheduleGraphSource",
+        "table": "#/$defs/TableGraphSource",
+        "workbook": "#/$defs/WorkbookGraphSource"
+       },
+       "propertyName": "source"
+      },
+      "oneOf": [
+       {
+        "$ref": "#/$defs/WorkbookGraphSource"
+       },
+       {
+        "$ref": "#/$defs/TableGraphSource"
+       },
+       {
+        "$ref": "#/$defs/ScheduleGraphSource"
+       }
+      ],
+      "title": "Spec"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Title"
+     }
+    },
+    "required": [
+     "spec"
+    ],
+    "title": "GraphBuildRequest",
+    "type": "object"
+   },
+   "default_params": {
+    "spec": {
+     "source": "table",
+     "file_id": "",
+     "table_id": "",
+     "source_column": "",
+     "target_column": ""
+    }
+   }
+  },
+  {
+   "id": "graph.analyze",
+   "module": "graph_intelligence",
+   "label": "Graph analysis",
+   "description": "Analyse a stored graph: components, paths, centrality, cycles, communities, dependencies or the longest chain. Stored in the results index.",
+   "record_kind": "result",
+   "outputs": [
+    {
+     "name": "result_id",
+     "kind": "result_id",
+     "description": "Id of the stored result in the results index"
+    }
+   ],
+   "params_schema": {
+    "$defs": {
+     "CentralityParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "centrality",
+        "default": "centrality",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "top_n": {
+        "default": 25,
+        "maximum": 500,
+        "minimum": 1,
+        "title": "Top N",
+        "type": "integer"
+       },
+       "use_weights": {
+        "default": false,
+        "title": "Use Weights",
+        "type": "boolean"
+       },
+       "seed": {
+        "default": 0,
+        "description": "Used only when betweenness is sampled on large graphs",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "title": "Seed",
+        "type": "integer"
+       }
+      },
+      "title": "CentralityParams",
+      "type": "object"
+     },
+     "CommunitiesParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "communities",
+        "default": "communities",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "seed": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": 0,
+        "title": "Seed",
+        "type": "integer"
+       },
+       "resolution": {
+        "default": 1.0,
+        "exclusiveMinimum": 0,
+        "maximum": 10,
+        "title": "Resolution",
+        "type": "number"
+       },
+       "use_weights": {
+        "default": true,
+        "title": "Use Weights",
+        "type": "boolean"
+       }
+      },
+      "title": "CommunitiesParams",
+      "type": "object"
+     },
+     "ComponentsParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "components",
+        "default": "components",
+        "title": "Analysis",
+        "type": "string"
+       }
+      },
+      "title": "ComponentsParams",
+      "type": "object"
+     },
+     "CyclesParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "cycles",
+        "default": "cycles",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "max_cycles": {
+        "default": 100,
+        "maximum": 1000,
+        "minimum": 1,
+        "title": "Max Cycles",
+        "type": "integer"
+       },
+       "max_length": {
+        "anyOf": [
+         {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Max Length"
+       }
+      },
+      "title": "CyclesParams",
+      "type": "object"
+     },
+     "DependencyParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "dependency",
+        "default": "dependency",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "node": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "title": "Node",
+        "type": "string"
+       },
+       "max_depth": {
+        "anyOf": [
+         {
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Max Depth"
+       }
+      },
+      "required": [
+       "node"
+      ],
+      "title": "DependencyParams",
+      "type": "object"
+     },
+     "LongestChainParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "longest_chain",
+        "default": "longest_chain",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "use_weights": {
+        "default": false,
+        "title": "Use Weights",
+        "type": "boolean"
+       }
+      },
+      "title": "LongestChainParams",
+      "type": "object"
+     },
+     "PathsParams": {
+      "additionalProperties": false,
+      "properties": {
+       "analysis": {
+        "const": "paths",
+        "default": "paths",
+        "title": "Analysis",
+        "type": "string"
+       },
+       "source": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "title": "Source",
+        "type": "string"
+       },
+       "target": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "title": "Target",
+        "type": "string"
+       },
+       "mode": {
+        "default": "shortest",
+        "enum": [
+         "shortest",
+         "weighted",
+         "all_simple"
+        ],
+        "title": "Mode",
+        "type": "string"
+       },
+       "ignore_direction": {
+        "default": false,
+        "title": "Ignore Direction",
+        "type": "boolean"
+       },
+       "max_hops": {
+        "default": 6,
+        "description": "Length bound for all simple paths",
+        "maximum": 12,
+        "minimum": 1,
+        "title": "Max Hops",
+        "type": "integer"
+       },
+       "max_paths": {
+        "default": 50,
+        "maximum": 500,
+        "minimum": 1,
+        "title": "Max Paths",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "source",
+       "target"
+      ],
+      "title": "PathsParams",
+      "type": "object"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "graph_result_id": {
+      "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+      "title": "Graph Result Id",
+      "type": "string"
+     },
+     "params": {
+      "discriminator": {
+       "mapping": {
+        "centrality": "#/$defs/CentralityParams",
+        "communities": "#/$defs/CommunitiesParams",
+        "components": "#/$defs/ComponentsParams",
+        "cycles": "#/$defs/CyclesParams",
+        "dependency": "#/$defs/DependencyParams",
+        "longest_chain": "#/$defs/LongestChainParams",
+        "paths": "#/$defs/PathsParams"
+       },
+       "propertyName": "analysis"
+      },
+      "oneOf": [
+       {
+        "$ref": "#/$defs/ComponentsParams"
+       },
+       {
+        "$ref": "#/$defs/PathsParams"
+       },
+       {
+        "$ref": "#/$defs/CentralityParams"
+       },
+       {
+        "$ref": "#/$defs/CyclesParams"
+       },
+       {
+        "$ref": "#/$defs/CommunitiesParams"
+       },
+       {
+        "$ref": "#/$defs/DependencyParams"
+       },
+       {
+        "$ref": "#/$defs/LongestChainParams"
+       }
+      ],
+      "title": "Params"
+     }
+    },
+    "required": [
+     "graph_result_id",
+     "params"
+    ],
+    "title": "GraphAnalysisRequest",
+    "type": "object"
+   },
+   "default_params": {
+    "graph_result_id": "",
+    "params": {
+     "analysis": "components"
+    }
+   }
+  }
+ ],
+ "templates": [
+  {
+   "id": "quality_then_descriptive",
+   "name": "Data quality, then descriptive statistics on the clean columns",
+   "description": "Profiles a table with Data Intelligence, then describes only the numeric columns that the profile did not flag.",
+   "data_flow": [
+    "Step 1 stores a Data Intelligence quality record for the table.",
+    "Its output 'clean_numeric_columns' (numeric, not constant, named by no finding of medium or higher severity) becomes the variables of step 2.",
+    "Step 2 also reads the quality record as context, and is stored in the results index."
+   ],
+   "workflow": {
+    "name": "Quality-checked descriptive statistics",
+    "description": "Data quality profile, then descriptive statistics on the columns it did not flag.",
+    "parameters": [
+     {
+      "name": "file",
+      "label": "Data file",
+      "type": "file",
+      "default": null,
+      "description": ""
+     },
+     {
+      "name": "table",
+      "label": "Table",
+      "type": "table",
+      "default": "data",
+      "description": "Table id inside the file ('data' for CSV, a sheet name for Excel)"
+     }
+    ],
+    "steps": [
+     {
+      "id": "quality",
+      "title": "Profile data quality",
+      "operation": "data_quality.profile",
+      "params": {},
+      "bindings": [
+       {
+        "source": "parameter",
+        "target": "file_id",
+        "parameter": "file"
+       },
+       {
+        "source": "parameter",
+        "target": "table_id",
+        "parameter": "table"
+       }
+      ],
+      "after": []
+     },
+     {
+      "id": "describe",
+      "title": "Describe the clean numeric columns",
+      "operation": "statistics.analyze",
+      "params": {
+       "analysis": "descriptive"
+      },
+      "bindings": [
+       {
+        "source": "parameter",
+        "target": "file_id",
+        "parameter": "file"
+       },
+       {
+        "source": "parameter",
+        "target": "table_id",
+        "parameter": "table"
+       },
+       {
+        "source": "step_output",
+        "target": "variables",
+        "step": "quality",
+        "output": "clean_numeric_columns"
+       }
+      ],
+      "after": []
+     }
+    ]
+   }
+  }
+ ]
+}

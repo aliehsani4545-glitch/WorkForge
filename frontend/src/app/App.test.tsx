@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fail, installMockBridge, ok } from '@/test/mockBridge';
 
 import { App } from './App';
+import { SECTIONS } from './sections';
 import { THEME_STORAGE_KEY } from './theme';
 
 function healthyBackend() {
@@ -32,13 +33,20 @@ describe('App shell', () => {
     expect(screen.queryByTestId('backend-health')).toBeNull();
   });
 
-  it('navigates between sections and shows planned pages honestly', async () => {
+  it('navigates between sections; an implemented section renders its page, not the Planned page', async () => {
     healthyBackend();
     render(<App />);
     await screen.findByTestId('backend-health');
     fireEvent.click(screen.getByTestId('nav-model-studio'));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Model Studio');
-    expect(screen.getByText('Planned — Phase 11')).toBeTruthy();
+    expect(screen.getByTestId('model-studio-page')).toBeTruthy();
+    expect(screen.queryByTestId('planned-page')).toBeNull();
+    // Sections that are still planned (if any) show the honest Planned page; it is covered in sections.test.tsx.
+    const planned = SECTIONS.find((s) => !s.implemented);
+    if (planned) {
+      fireEvent.click(screen.getByTestId(`nav-${planned.id}`));
+      expect(screen.getByText(`Planned — Phase ${planned.phase}`)).toBeTruthy();
+    }
     fireEvent.click(screen.getByTestId('nav-dashboard'));
     expect(screen.queryByTestId('planned-page')).toBeNull();
   });
