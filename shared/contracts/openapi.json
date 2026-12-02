@@ -902,6 +902,232 @@
         "title": "BackupInfo",
         "type": "object"
       },
+      "BinaryExpr-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "+",
+              "-",
+              "*",
+              "/",
+              "^"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "binary",
+            "default": "binary",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "BinaryExpr",
+        "type": "object"
+      },
+      "BinaryExpr-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "+",
+              "-",
+              "*",
+              "/",
+              "^"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "binary",
+            "default": "binary",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "BinaryExpr",
+        "type": "object"
+      },
       "BrokenReference": {
         "additionalProperties": false,
         "properties": {
@@ -1087,6 +1313,35 @@
           "shifts"
         ],
         "title": "CapacityImpact",
+        "type": "object"
+      },
+      "CapacityWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "title": "End",
+            "type": "number"
+          },
+          "servers": {
+            "description": "Server count in [start, end) (fewer = unavailability)",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Servers",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "servers"
+        ],
+        "title": "CapacityWindow",
         "type": "object"
       },
       "CategoryCount": {
@@ -1572,6 +1827,236 @@
         "title": "ColumnRef",
         "type": "object"
       },
+      "CompareExpr-Input": {
+        "additionalProperties": false,
+        "description": "1 when the comparison holds, else 0.",
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "lt",
+              "le",
+              "gt",
+              "ge",
+              "eq",
+              "ne"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "compare",
+            "default": "compare",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "CompareExpr",
+        "type": "object"
+      },
+      "CompareExpr-Output": {
+        "additionalProperties": false,
+        "description": "1 when the comparison holds, else 0.",
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Left"
+          },
+          "op": {
+            "enum": [
+              "lt",
+              "le",
+              "gt",
+              "ge",
+              "eq",
+              "ne"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Right"
+          },
+          "type": {
+            "const": "compare",
+            "default": "compare",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "left",
+          "right"
+        ],
+        "title": "CompareExpr",
+        "type": "object"
+      },
       "Comparison-Input": {
         "additionalProperties": false,
         "properties": {
@@ -1998,6 +2483,26 @@
           "source"
         ],
         "title": "Conflict",
+        "type": "object"
+      },
+      "ConstExpr": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "const",
+            "default": "const",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "ConstExpr",
         "type": "object"
       },
       "CorrelationMatrix": {
@@ -2709,6 +3214,41 @@
         "title": "Direction",
         "type": "string"
       },
+      "DiscreteDist": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "discrete",
+            "default": "discrete",
+            "title": "Kind",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          },
+          "weights": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Weights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "weights"
+        ],
+        "title": "DiscreteDist",
+        "type": "object"
+      },
       "DuplicateGroup": {
         "additionalProperties": false,
         "properties": {
@@ -2780,6 +3320,43 @@
           "groups_truncated"
         ],
         "title": "DuplicateReport",
+        "type": "object"
+      },
+      "EmpiricalDist": {
+        "additionalProperties": false,
+        "description": "Resampled with replacement (bootstrap) from the numeric values of one column of an attached table.",
+        "properties": {
+          "column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "file_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "empirical",
+            "default": "empirical",
+            "title": "Kind",
+            "type": "string"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "column"
+        ],
+        "title": "EmpiricalDist",
         "type": "object"
       },
       "Employee": {
@@ -3280,6 +3857,27 @@
           "ref"
         ],
         "title": "EvidenceRef",
+        "type": "object"
+      },
+      "ExponentialDist": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "exponential",
+            "default": "exponential",
+            "title": "Kind",
+            "type": "string"
+          },
+          "mean": {
+            "exclusiveMinimum": 0.0,
+            "title": "Mean",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean"
+        ],
+        "title": "ExponentialDist",
         "type": "object"
       },
       "ExportFormat": {
@@ -4124,6 +4722,26 @@
         "title": "FindingDetail",
         "type": "object"
       },
+      "FixedDist": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "fixed",
+            "default": "fixed",
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "FixedDist",
+        "type": "object"
+      },
       "FormulaCell": {
         "additionalProperties": false,
         "properties": {
@@ -4643,6 +5261,162 @@
           "normalized"
         ],
         "title": "FormulaPatternComparison",
+        "type": "object"
+      },
+      "FuncExpr-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "binary": "#/components/schemas/BinaryExpr-Input",
+                  "compare": "#/components/schemas/CompareExpr-Input",
+                  "const": "#/components/schemas/ConstExpr",
+                  "func": "#/components/schemas/FuncExpr-Input",
+                  "if": "#/components/schemas/IfExpr-Input",
+                  "logic": "#/components/schemas/LogicExpr-Input",
+                  "neg": "#/components/schemas/NegExpr-Input",
+                  "var": "#/components/schemas/VarExpr"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ConstExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/VarExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/BinaryExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/NegExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/FuncExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/CompareExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/LogicExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/IfExpr-Input"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "min",
+              "max",
+              "sum",
+              "abs",
+              "round",
+              "floor",
+              "ceil",
+              "sqrt"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "func",
+            "default": "func",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "args"
+        ],
+        "title": "FuncExpr",
+        "type": "object"
+      },
+      "FuncExpr-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "binary": "#/components/schemas/BinaryExpr-Output",
+                  "compare": "#/components/schemas/CompareExpr-Output",
+                  "const": "#/components/schemas/ConstExpr",
+                  "func": "#/components/schemas/FuncExpr-Output",
+                  "if": "#/components/schemas/IfExpr-Output",
+                  "logic": "#/components/schemas/LogicExpr-Output",
+                  "neg": "#/components/schemas/NegExpr-Output",
+                  "var": "#/components/schemas/VarExpr"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ConstExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/VarExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/BinaryExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/NegExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/FuncExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/CompareExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/LogicExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/IfExpr-Output"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "min",
+              "max",
+              "sum",
+              "abs",
+              "round",
+              "floor",
+              "ceil",
+              "sqrt"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "func",
+            "default": "func",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "args"
+        ],
+        "title": "FuncExpr",
         "type": "object"
       },
       "FunctionCall-Input": {
@@ -5213,6 +5987,294 @@
         "title": "HistogramBin",
         "type": "object"
       },
+      "IfExpr-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Condition"
+          },
+          "otherwise": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Otherwise"
+          },
+          "then": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Then"
+          },
+          "type": {
+            "const": "if",
+            "default": "if",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "then",
+          "otherwise"
+        ],
+        "title": "IfExpr",
+        "type": "object"
+      },
+      "IfExpr-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Condition"
+          },
+          "otherwise": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Otherwise"
+          },
+          "then": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Then"
+          },
+          "type": {
+            "const": "if",
+            "default": "if",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "then",
+          "otherwise"
+        ],
+        "title": "IfExpr",
+        "type": "object"
+      },
       "ImportProvenance": {
         "additionalProperties": false,
         "properties": {
@@ -5354,6 +6416,118 @@
         "title": "InputRef",
         "type": "object"
       },
+      "InputVariable": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Value used by deterministic runs; null = the distribution's central value (fixed value, mean, mode for triangular, median for empirical)",
+            "title": "Base"
+          },
+          "distribution": {
+            "discriminator": {
+              "mapping": {
+                "discrete": "#/components/schemas/DiscreteDist",
+                "empirical": "#/components/schemas/EmpiricalDist",
+                "exponential": "#/components/schemas/ExponentialDist",
+                "fixed": "#/components/schemas/FixedDist",
+                "lognormal": "#/components/schemas/LognormalDist",
+                "normal": "#/components/schemas/NormalDist",
+                "triangular": "#/components/schemas/TriangularDist",
+                "uniform": "#/components/schemas/UniformDist"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FixedDist"
+              },
+              {
+                "$ref": "#/components/schemas/UniformDist"
+              },
+              {
+                "$ref": "#/components/schemas/TriangularDist"
+              },
+              {
+                "$ref": "#/components/schemas/NormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/LognormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/ExponentialDist"
+              },
+              {
+                "$ref": "#/components/schemas/DiscreteDist"
+              },
+              {
+                "$ref": "#/components/schemas/EmpiricalDist"
+              }
+            ],
+            "title": "Distribution"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sensitivity high value; null = P90 (base + 10 % for a fixed value)",
+            "title": "High"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sensitivity low value; null = P10 of the distribution (base - 10 % for a fixed value)",
+            "title": "Low"
+          },
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "name",
+          "distribution"
+        ],
+        "title": "InputVariable",
+        "type": "object"
+      },
       "InspectRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5430,6 +6604,64 @@
           "inspection"
         ],
         "title": "InspectionRecord",
+        "type": "object"
+      },
+      "InterarrivalArrivals": {
+        "additionalProperties": false,
+        "properties": {
+          "distribution": {
+            "discriminator": {
+              "mapping": {
+                "discrete": "#/components/schemas/DiscreteDist",
+                "empirical": "#/components/schemas/EmpiricalDist",
+                "exponential": "#/components/schemas/ExponentialDist",
+                "fixed": "#/components/schemas/FixedDist",
+                "lognormal": "#/components/schemas/LognormalDist",
+                "normal": "#/components/schemas/NormalDist",
+                "triangular": "#/components/schemas/TriangularDist",
+                "uniform": "#/components/schemas/UniformDist"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FixedDist"
+              },
+              {
+                "$ref": "#/components/schemas/UniformDist"
+              },
+              {
+                "$ref": "#/components/schemas/TriangularDist"
+              },
+              {
+                "$ref": "#/components/schemas/NormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/LognormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/ExponentialDist"
+              },
+              {
+                "$ref": "#/components/schemas/DiscreteDist"
+              },
+              {
+                "$ref": "#/components/schemas/EmpiricalDist"
+              }
+            ],
+            "title": "Distribution"
+          },
+          "kind": {
+            "const": "interarrival",
+            "default": "interarrival",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "distribution"
+        ],
+        "title": "InterarrivalArrivals",
         "type": "object"
       },
       "InternalFinding": {
@@ -5618,6 +6850,79 @@
         "title": "Job",
         "type": "object"
       },
+      "JobClass": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "default": 0,
+            "description": "0 is served first; equal priority = first come, first served",
+            "maximum": 9.0,
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "service": {
+            "discriminator": {
+              "mapping": {
+                "discrete": "#/components/schemas/DiscreteDist",
+                "empirical": "#/components/schemas/EmpiricalDist",
+                "exponential": "#/components/schemas/ExponentialDist",
+                "fixed": "#/components/schemas/FixedDist",
+                "lognormal": "#/components/schemas/LognormalDist",
+                "normal": "#/components/schemas/NormalDist",
+                "triangular": "#/components/schemas/TriangularDist",
+                "uniform": "#/components/schemas/UniformDist"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FixedDist"
+              },
+              {
+                "$ref": "#/components/schemas/UniformDist"
+              },
+              {
+                "$ref": "#/components/schemas/TriangularDist"
+              },
+              {
+                "$ref": "#/components/schemas/NormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/LognormalDist"
+              },
+              {
+                "$ref": "#/components/schemas/ExponentialDist"
+              },
+              {
+                "$ref": "#/components/schemas/DiscreteDist"
+              },
+              {
+                "$ref": "#/components/schemas/EmpiricalDist"
+              }
+            ],
+            "title": "Service"
+          },
+          "share": {
+            "description": "Relative share of arrivals (normalised)",
+            "exclusiveMinimum": 0.0,
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "share",
+          "service"
+        ],
+        "title": "JobClass",
+        "type": "object"
+      },
       "JobStatus": {
         "enum": [
           "queued",
@@ -5734,6 +7039,154 @@
           "day"
         ],
         "title": "Lock",
+        "type": "object"
+      },
+      "LogicExpr-Input": {
+        "additionalProperties": false,
+        "description": "and/or over 1..n arguments, not over exactly one; non-zero counts as true; result is 1 or 0.",
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "binary": "#/components/schemas/BinaryExpr-Input",
+                  "compare": "#/components/schemas/CompareExpr-Input",
+                  "const": "#/components/schemas/ConstExpr",
+                  "func": "#/components/schemas/FuncExpr-Input",
+                  "if": "#/components/schemas/IfExpr-Input",
+                  "logic": "#/components/schemas/LogicExpr-Input",
+                  "neg": "#/components/schemas/NegExpr-Input",
+                  "var": "#/components/schemas/VarExpr"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ConstExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/VarExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/BinaryExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/NegExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/FuncExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/CompareExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/LogicExpr-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/IfExpr-Input"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "and",
+              "or",
+              "not"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "type": {
+            "const": "logic",
+            "default": "logic",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "title": "LogicExpr",
+        "type": "object"
+      },
+      "LogicExpr-Output": {
+        "additionalProperties": false,
+        "description": "and/or over 1..n arguments, not over exactly one; non-zero counts as true; result is 1 or 0.",
+        "properties": {
+          "args": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "binary": "#/components/schemas/BinaryExpr-Output",
+                  "compare": "#/components/schemas/CompareExpr-Output",
+                  "const": "#/components/schemas/ConstExpr",
+                  "func": "#/components/schemas/FuncExpr-Output",
+                  "if": "#/components/schemas/IfExpr-Output",
+                  "logic": "#/components/schemas/LogicExpr-Output",
+                  "neg": "#/components/schemas/NegExpr-Output",
+                  "var": "#/components/schemas/VarExpr"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ConstExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/VarExpr"
+                },
+                {
+                  "$ref": "#/components/schemas/BinaryExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/NegExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/FuncExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/CompareExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/LogicExpr-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/IfExpr-Output"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "and",
+              "or",
+              "not"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "type": {
+            "const": "logic",
+            "default": "logic",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "title": "LogicExpr",
         "type": "object"
       },
       "Logical-Input": {
@@ -5864,6 +7317,34 @@
           "args"
         ],
         "title": "Logical",
+        "type": "object"
+      },
+      "LognormalDist": {
+        "additionalProperties": false,
+        "description": "Parameterised by the mean and standard deviation of the variable itself (not of its logarithm).",
+        "properties": {
+          "kind": {
+            "const": "lognormal",
+            "default": "lognormal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "mean": {
+            "exclusiveMinimum": 0.0,
+            "title": "Mean",
+            "type": "number"
+          },
+          "sd": {
+            "exclusiveMinimum": 0.0,
+            "title": "Sd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean",
+          "sd"
+        ],
+        "title": "LognormalDist",
         "type": "object"
       },
       "MethodDescriptor": {
@@ -6144,6 +7625,208 @@
           "referenced_by_count"
         ],
         "title": "NamedRangeCheck",
+        "type": "object"
+      },
+      "NegExpr-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "arg": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Arg"
+          },
+          "type": {
+            "const": "neg",
+            "default": "neg",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arg"
+        ],
+        "title": "NegExpr",
+        "type": "object"
+      },
+      "NegExpr-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "arg": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Arg"
+          },
+          "type": {
+            "const": "neg",
+            "default": "neg",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arg"
+        ],
+        "title": "NegExpr",
+        "type": "object"
+      },
+      "NormalDist": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "normal",
+            "default": "normal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "sd": {
+            "exclusiveMinimum": 0.0,
+            "title": "Sd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean",
+          "sd"
+        ],
+        "title": "NormalDist",
+        "type": "object"
+      },
+      "NumericColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "numeric_values": {
+            "title": "Numeric Values",
+            "type": "integer"
+          },
+          "total_rows": {
+            "title": "Total Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "numeric_values",
+          "total_rows",
+          "mean",
+          "minimum",
+          "maximum"
+        ],
+        "title": "NumericColumn",
         "type": "object"
       },
       "NumericSummary": {
@@ -6443,6 +8126,394 @@
           "threshold"
         ],
         "title": "OutlierMethod",
+        "type": "object"
+      },
+      "OutputVariable-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "default": "neutral",
+            "enum": [
+              "higher_is_better",
+              "lower_is_better",
+              "neutral"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "expression": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Input",
+                "compare": "#/components/schemas/CompareExpr-Input",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Input",
+                "if": "#/components/schemas/IfExpr-Input",
+                "logic": "#/components/schemas/LogicExpr-Input",
+                "neg": "#/components/schemas/NegExpr-Input",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Input"
+              }
+            ],
+            "title": "Expression"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Report the share of runs beyond this value",
+            "title": "Threshold"
+          },
+          "threshold_side": {
+            "default": "above",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Threshold Side",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "name",
+          "expression"
+        ],
+        "title": "OutputVariable",
+        "type": "object"
+      },
+      "OutputVariable-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "default": "neutral",
+            "enum": [
+              "higher_is_better",
+              "lower_is_better",
+              "neutral"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "expression": {
+            "discriminator": {
+              "mapping": {
+                "binary": "#/components/schemas/BinaryExpr-Output",
+                "compare": "#/components/schemas/CompareExpr-Output",
+                "const": "#/components/schemas/ConstExpr",
+                "func": "#/components/schemas/FuncExpr-Output",
+                "if": "#/components/schemas/IfExpr-Output",
+                "logic": "#/components/schemas/LogicExpr-Output",
+                "neg": "#/components/schemas/NegExpr-Output",
+                "var": "#/components/schemas/VarExpr"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstExpr"
+              },
+              {
+                "$ref": "#/components/schemas/VarExpr"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NegExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/FuncExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/CompareExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/LogicExpr-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IfExpr-Output"
+              }
+            ],
+            "title": "Expression"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Report the share of runs beyond this value",
+            "title": "Threshold"
+          },
+          "threshold_side": {
+            "default": "above",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Threshold Side",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "name",
+          "expression"
+        ],
+        "title": "OutputVariable",
+        "type": "object"
+      },
+      "ParametricModel-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "description": "Free-text assumptions shown with every result",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "kind": {
+            "const": "parametric",
+            "default": "parametric",
+            "title": "Kind",
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/OutputVariable-Input"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Outputs",
+            "type": "array"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/SimScenario"
+            },
+            "maxItems": 12,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ParametricSettings"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/InputVariable"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variables",
+          "outputs"
+        ],
+        "title": "ParametricModel",
+        "type": "object"
+      },
+      "ParametricModel-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "description": "Free-text assumptions shown with every result",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "kind": {
+            "const": "parametric",
+            "default": "parametric",
+            "title": "Kind",
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/OutputVariable-Output"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Outputs",
+            "type": "array"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/SimScenario"
+            },
+            "maxItems": 12,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ParametricSettings"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/InputVariable"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variables",
+          "outputs"
+        ],
+        "title": "ParametricModel",
+        "type": "object"
+      },
+      "ParametricSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "extremes": {
+            "default": true,
+            "description": "Derive best and worst cases from the one-at-a-time sensitivity",
+            "title": "Extremes",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "monte_carlo",
+            "enum": [
+              "deterministic",
+              "monte_carlo"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "primary_output": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Output used for best/worst and the tornado; null = the first output",
+            "title": "Primary Output"
+          },
+          "runs": {
+            "default": 5000,
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sensitivity": {
+            "default": true,
+            "title": "Sensitivity",
+            "type": "boolean"
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SweepSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ParametricSettings",
         "type": "object"
       },
       "PersonCandidate": {
@@ -7215,6 +9286,192 @@
           "method"
         ],
         "title": "QualityFinding",
+        "type": "object"
+      },
+      "QueueModel": {
+        "additionalProperties": false,
+        "properties": {
+          "arrivals": {
+            "discriminator": {
+              "mapping": {
+                "interarrival": "#/components/schemas/InterarrivalArrivals",
+                "rate_schedule": "#/components/schemas/ScheduledArrivals"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InterarrivalArrivals"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduledArrivals"
+              }
+            ],
+            "title": "Arrivals"
+          },
+          "capacity_windows": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityWindow"
+            },
+            "maxItems": 100,
+            "title": "Capacity Windows",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/JobClass"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Classes",
+            "type": "array"
+          },
+          "horizon": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Horizon",
+            "type": "number"
+          },
+          "kind": {
+            "const": "queue",
+            "default": "queue",
+            "title": "Kind",
+            "type": "string"
+          },
+          "replications": {
+            "default": 200,
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Replications",
+            "type": "integer"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/QueueScenario"
+            },
+            "maxItems": 12,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "servers": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Servers",
+            "type": "integer"
+          },
+          "time_points": {
+            "default": 48,
+            "description": "Grid points for backlog and utilisation over time",
+            "maximum": 200.0,
+            "minimum": 4.0,
+            "title": "Time Points",
+            "type": "integer"
+          },
+          "time_unit": {
+            "default": "minutes",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Time Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "horizon",
+          "arrivals",
+          "classes",
+          "servers"
+        ],
+        "title": "QueueModel",
+        "type": "object"
+      },
+      "QueueScenario": {
+        "additionalProperties": false,
+        "properties": {
+          "arrival_rate_factor": {
+            "default": 1.0,
+            "description": "Multiplies the arrival rate",
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Arrival Rate Factor",
+            "type": "number"
+          },
+          "extra_windows": {
+            "description": "Applied after the model's windows",
+            "items": {
+              "$ref": "#/components/schemas/CapacityWindow"
+            },
+            "maxItems": 50,
+            "title": "Extra Windows",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "server_delta": {
+            "default": 0,
+            "description": "Added to the server count at every time",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Server Delta",
+            "type": "integer"
+          },
+          "service_time_factor": {
+            "default": 1.0,
+            "description": "Multiplies every service time",
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Service Time Factor",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "QueueScenario",
+        "type": "object"
+      },
+      "RatePeriod": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "title": "End",
+            "type": "number"
+          },
+          "rate": {
+            "description": "Mean arrivals per time unit in [start, end)",
+            "minimum": 0.0,
+            "title": "Rate",
+            "type": "number"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "rate"
+        ],
+        "title": "RatePeriod",
         "type": "object"
       },
       "Reference": {
@@ -10719,6 +12976,32 @@
         "title": "ScheduleRunSummary",
         "type": "object"
       },
+      "ScheduledArrivals": {
+        "additionalProperties": false,
+        "description": "A Poisson process whose rate changes over time (piecewise constant; zero outside the periods).",
+        "properties": {
+          "kind": {
+            "const": "rate_schedule",
+            "default": "rate_schedule",
+            "title": "Kind",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/RatePeriod"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Periods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "periods"
+        ],
+        "title": "ScheduledArrivals",
+        "type": "object"
+      },
       "SchedulingProblem": {
         "additionalProperties": false,
         "properties": {
@@ -11297,6 +13580,285 @@
         "title": "ShiftType",
         "type": "object"
       },
+      "SimScenario": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "custom",
+            "enum": [
+              "custom",
+              "stress",
+              "best",
+              "worst"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/VariableOverride"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Overrides",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "overrides"
+        ],
+        "title": "SimScenario",
+        "type": "object"
+      },
+      "SimulationModel": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "definition": {
+            "discriminator": {
+              "mapping": {
+                "parametric": "#/components/schemas/ParametricModel-Output",
+                "queue": "#/components/schemas/QueueModel",
+                "staffing": "#/components/schemas/StaffingModel"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParametricModel-Output"
+              },
+              {
+                "$ref": "#/components/schemas/StaffingModel"
+              },
+              {
+                "$ref": "#/components/schemas/QueueModel"
+              }
+            ],
+            "title": "Definition"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "description": "'sim_<16 hex>'",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "definition",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SimulationModel",
+        "type": "object"
+      },
+      "SimulationModelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "discriminator": {
+              "mapping": {
+                "parametric": "#/components/schemas/ParametricModel-Input",
+                "queue": "#/components/schemas/QueueModel",
+                "staffing": "#/components/schemas/StaffingModel"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParametricModel-Input"
+              },
+              {
+                "$ref": "#/components/schemas/StaffingModel"
+              },
+              {
+                "$ref": "#/components/schemas/QueueModel"
+              }
+            ],
+            "title": "Definition"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "definition"
+        ],
+        "title": "SimulationModelBody",
+        "type": "object"
+      },
+      "SimulationModelDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "SimulationModelDeleted",
+        "type": "object"
+      },
+      "SimulationModelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "parametric",
+              "staffing",
+              "queue"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "version",
+          "updated_at"
+        ],
+        "title": "SimulationModelSummary",
+        "type": "object"
+      },
+      "SimulationRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "discriminator": {
+              "mapping": {
+                "parametric": "#/components/schemas/ParametricModel-Input",
+                "queue": "#/components/schemas/QueueModel",
+                "staffing": "#/components/schemas/StaffingModel"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParametricModel-Input"
+              },
+              {
+                "$ref": "#/components/schemas/StaffingModel"
+              },
+              {
+                "$ref": "#/components/schemas/QueueModel"
+              }
+            ],
+            "title": "Definition"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saved model this definition came from, if any",
+            "title": "Model Id"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "name": {
+            "default": "Simulation",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "title": "SimulationRunRequest",
+        "type": "object"
+      },
       "SolveStatus": {
         "enum": [
           "optimal",
@@ -11335,6 +13897,144 @@
           }
         },
         "title": "SolverOptions",
+        "type": "object"
+      },
+      "StaffingModel": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "staffing",
+            "default": "staffing",
+            "title": "Kind",
+            "type": "string"
+          },
+          "replacement": {
+            "default": "reassign_idle",
+            "description": "reassign_idle: greedily call in idle, available, qualified staff when the rest, consecutive-day and shift-limit rules allow (no re-solve)",
+            "enum": [
+              "none",
+              "reassign_idle"
+            ],
+            "title": "Replacement",
+            "type": "string"
+          },
+          "run_id": {
+            "description": "A Scheduling Lab run with a schedule",
+            "pattern": "^srn_[0-9a-f]{16}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "runs": {
+            "default": 1000,
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/StaffingScenario"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "schedule_scenario_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Use this scenario's schedule of the run; null = the baseline",
+            "title": "Schedule Scenario Id"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "scenarios"
+        ],
+        "title": "StaffingModel",
+        "type": "object"
+      },
+      "StaffingScenario": {
+        "additionalProperties": false,
+        "properties": {
+          "absence_rate": {
+            "default": 0.05,
+            "description": "Expected share of scheduled person-days lost to unplanned absence",
+            "maximum": 0.9,
+            "minimum": 0.0,
+            "title": "Absence Rate",
+            "type": "number"
+          },
+          "demand_change_percent": {
+            "default": 0.0,
+            "maximum": 500.0,
+            "minimum": -100.0,
+            "title": "Demand Change Percent",
+            "type": "number"
+          },
+          "demand_change_staff": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Demand Change Staff",
+            "type": "integer"
+          },
+          "demand_shift_ids": {
+            "description": "Empty = every shift",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 24,
+            "title": "Demand Shift Ids",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "mean_absence_days": {
+            "default": 1.0,
+            "description": "Mean length of an absence spell (1 = independent days)",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Mean Absence Days",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "unavailable": {
+            "items": {
+              "$ref": "#/components/schemas/Unavailability"
+            },
+            "maxItems": 500,
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StaffingScenario",
         "type": "object"
       },
       "StructureRisk": {
@@ -11406,6 +14106,38 @@
           "consequence"
         ],
         "title": "StructureRisk",
+        "type": "object"
+      },
+      "SweepSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "steps": {
+            "default": 11,
+            "maximum": 41.0,
+            "minimum": 2.0,
+            "title": "Steps",
+            "type": "integer"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "number"
+          },
+          "variable": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "start",
+          "stop"
+        ],
+        "title": "SweepSpec",
         "type": "object"
       },
       "SystemInfo": {
@@ -11673,6 +14405,91 @@
         "title": "Theme",
         "type": "string"
       },
+      "TriangularDist": {
+        "additionalProperties": false,
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "kind": {
+            "const": "triangular",
+            "default": "triangular",
+            "title": "Kind",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "mode",
+          "high"
+        ],
+        "title": "TriangularDist",
+        "type": "object"
+      },
+      "Unavailability": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "from_day": {
+            "maximum": 370.0,
+            "minimum": 0.0,
+            "title": "From Day",
+            "type": "integer"
+          },
+          "to_day": {
+            "description": "Inclusive",
+            "maximum": 370.0,
+            "minimum": 0.0,
+            "title": "To Day",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id",
+          "from_day",
+          "to_day"
+        ],
+        "title": "Unavailability",
+        "type": "object"
+      },
+      "UniformDist": {
+        "additionalProperties": false,
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "kind": {
+            "const": "uniform",
+            "default": "uniform",
+            "title": "Kind",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "UniformDist",
+        "type": "object"
+      },
       "UniqueRule": {
         "additionalProperties": false,
         "properties": {
@@ -11928,6 +14745,58 @@
           "reason"
         ],
         "title": "ValueSuggestion",
+        "type": "object"
+      },
+      "VarExpr": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "var",
+            "default": "var",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "VarExpr",
+        "type": "object"
+      },
+      "VariableOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "description": "set: fixed value; scale: multiply every sampled value; shift: add to every sampled value",
+            "enum": [
+              "set",
+              "scale",
+              "shift"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "variable": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "mode",
+          "value"
+        ],
+        "title": "VariableOverride",
         "type": "object"
       },
       "VerificationRecord": {
@@ -14277,6 +17146,72 @@
         "summary": "Latest Inspection",
         "tags": [
           "project-files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/numeric-columns": {
+      "get": {
+        "operationId": "numeric_columns_api_v1_projects__project_id__files__file_id__numeric_columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NumericColumn"
+                  },
+                  "title": "Response Numeric Columns Api V1 Projects  Project Id  Files  File Id  Numeric Columns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Columns of a table with numeric values (for empirical distributions)",
+        "tags": [
+          "simulation"
         ]
       }
     },
@@ -17423,6 +20358,331 @@
         "summary": "One schedule run with all results",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/simulation/models": {
+      "get": {
+        "operationId": "list_models_api_v1_projects__project_id__simulation_models_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimulationModelSummary"
+                  },
+                  "title": "Response List Models Api V1 Projects  Project Id  Simulation Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Saved simulation models, most recently updated first",
+        "tags": [
+          "simulation"
+        ]
+      },
+      "post": {
+        "operationId": "create_model_api_v1_projects__project_id__simulation_models_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Save a simulation model",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/simulation/models/{model_id}": {
+      "delete": {
+        "operationId": "delete_model_api_v1_projects__project_id__simulation_models__model_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationModelDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete a simulation model (stored results are kept)",
+        "tags": [
+          "simulation"
+        ]
+      },
+      "get": {
+        "operationId": "get_model_api_v1_projects__project_id__simulation_models__model_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One simulation model",
+        "tags": [
+          "simulation"
+        ]
+      },
+      "put": {
+        "operationId": "update_model_api_v1_projects__project_id__simulation_models__model_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Replace a simulation model (optimistic concurrency with expected_version)",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/simulation/runs": {
+      "post": {
+        "description": "The job result is ``{result_id, kind}``; read it with ``GET /projects/{p}/results/{result_id}``.",
+        "operationId": "start_run_api_v1_projects__project_id__simulation_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start a simulation job (parametric, staffing or queue)",
+        "tags": [
+          "simulation"
         ]
       }
     },

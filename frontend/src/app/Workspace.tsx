@@ -9,6 +9,7 @@ import { ReviewCenterPage } from '@/pages/review-center/ReviewCenterPage';
 import { RuleBuilderPage } from '@/pages/rule-builder/RuleBuilderPage';
 import { SchedulingLabPage } from '@/pages/scheduling-lab/SchedulingLabPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { SimulationLabPage } from '@/pages/simulation-lab/SimulationLabPage';
 import { WorkbookXRayPage } from '@/pages/workbook-xray/WorkbookXRayPage';
 
 import { getSection, type SectionId } from './sections';
@@ -23,6 +24,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'rule-builder': RuleBuilderPage,
   'review-center': ReviewCenterPage,
   'scheduling-lab': SchedulingLabPage,
+  'simulation-lab': SimulationLabPage,
   settings: SettingsPage,
 };
 

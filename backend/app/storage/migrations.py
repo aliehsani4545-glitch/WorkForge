@@ -318,4 +318,18 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         "CREATE INDEX ix_analysis_results_fingerprint ON analysis_results(input_fingerprint)",
         *_append_only("analysis_results"),
     ),
+    # next: Simulation Lab saved model definitions (parametric, staffing, queue); editable, versioned.
+    # Simulation results themselves live in analysis_results.
+    (
+        """CREATE TABLE simulation_models (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('parametric', 'staffing', 'queue')),
+            version INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_simulation_models_updated ON simulation_models(updated_at)",
+    ),
 ]
