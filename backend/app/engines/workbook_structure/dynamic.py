@@ -262,9 +262,13 @@ def resolve_dynamic(wb: WorkbookData, user_names: list[tuple[str, str | None, st
         own = wb.sheets[f.sheet].name
         cell = f"{own}!{L(f.col)}{f.row}"
         body = f.text[1:] if f.text.startswith("=") else f.text
-        calls = list(_CALL.finditer(body))
-        masked = _STRING.sub('""', body)
-        name_hits = [t for t in _NAME_TOKEN.findall(masked) if t.upper() in name_keys] if name_keys else []
+        upper = body.upper()
+        has_call = "INDIRECT" in upper or "OFFSET" in upper
+        if not has_call and not name_keys:
+            continue  # cheap pre-filter: most formulas use neither
+        calls = list(_CALL.finditer(body)) if has_call else []
+        name_hits = ([t for t in _NAME_TOKEN.findall(_STRING.sub('""', body)) if t.upper() in name_keys]
+                     if name_keys else [])
         if not calls and not name_hits:
             continue
         n_formulas += 1

@@ -112,3 +112,17 @@ The uploaded original workbook is not used by any test and is not in the reposit
 - Values that are missing because of a missing cache are not recalculated. WorkForge explains why, and the user can recalculate a copy in Excel or LibreOffice.
 - Styles are used only as weak evidence (bold headings, fills). Chart contents are counted, not analysed.
 - File Intelligence previews still show missing-cache values as null (missing). Their diagnostic now states that this means *unknown*, not empty or zero.
+
+## Dynamic references and defined names (2026-12-02)
+
+`dynamic.py` resolves `INDIRECT` and `OFFSET` targets and user defined names statically, and only when every input is a literal:
+
+- string and number constants, joined with `&`;
+- cells that hold a typed literal value;
+- names whose definition is a plain range.
+
+A cell holding a formula is never followed, even when Excel cached a value for it. That case is reported as `input_is_formula`. Everything else also stays unresolved with a reason: `r1c1_style`, `computed_argument`, `unknown_sheet`, `non_integer_offset`, `target_out_of_bounds` and others.
+
+Relationships found this way are reported under `dynamic_references.additional_sheet_edges`, with their own evidence class (`dynamic_literal` or `defined_name`). They are **not** merged into `dependency_edges`, which remain exactly what the formula text states.
+
+On the real workbook (temporary read-only copy, SHA-256 unchanged after the run), it found no `INDIRECT`/`OFFSET` calls and no user defined names, so nothing was resolved or added. The pass took 0.8 s of a 34 s analysis.
