@@ -6,7 +6,7 @@ modified.
 
 ## Summary
 
-All 16 sections are implemented. On this machine **every automated suite passes**: backend 1169 (1 skipped,
+All 16 sections are implemented. On this machine **every automated suite passes, online and with networking off**: backend 1169 (1 skipped,
 environment), frontend 236, desktop 54, e2e 18/18, typecheck and API contracts. The portable package builds
 and starts.
 
@@ -26,7 +26,6 @@ No Windows security setting was changed.
 | Code signing | **Not done.** 335 of 387 binaries are unsigned, including `WorkForge.exe`. This needs the publisher's identity (Microsoft Artifact Signing or an OV certificate on a hardware token); see diagnostic section 4. |
 | Durability of OR-Tools under Smart App Control | **Risk.** 9.14 is unsigned too and runs on Windows' current reputation verdict. Scheduling has no fallback. |
 | Independent Windows environment | **Not verified.** No remote, CI runner, Windows Sandbox or Hyper-V is available. A Linux run was not used as a substitute. |
-| Final offline run on this HEAD | **Not yet verified.** It needs networking switched off (`scripts/offline/run-offline-check.ps1`). The previous offline run (with OR-Tools blocked) showed 0 non-loopback connections. |
 | MSI/MSIX installer | Not done. A per-user PowerShell install script exists and was tested. |
 
 ## What was delivered (commits)
@@ -80,7 +79,7 @@ Claude collaboration (Part 12) is file-based, with multi-round reviews (WRP):
 | HiGHS fallback vs OR-Tools | passed | Same optima on 4 examples and 4 larger models; timings in the diagnostic, section 5 |
 | Code Integrity log | passed | No block since OR-Tools 9.14 was installed |
 | Real workbook | passed | The original's SHA-256 is unchanged (`1ec4c162…8911139`). An earlier temp-copy run: inspection 9.8 s, X-Ray 24 sheets, structure 43 s (9 risks, 63 sheet edges). |
-| Real offline run on this HEAD | **not yet verified** | Needs networking off |
+| Real offline run (`3a69696`, 18:18 local) | passed | networking off (Wi-Fi disconnected; DNS and TCP probes failed). Backend 1169 passed / 1 skipped, frontend 236, desktop 54, e2e 18/18. Monitor: **0 non-loopback TCP connections, 0 UDP endpoints**. Code Integrity: **no block events during the run**, so OR-Tools 9.14 loaded offline too. |
 | Real offline run on `7dbce7e` | passed (network) / failed (solver) | Networking off at 16:29. **0 non-loopback TCP, 0 UDP.** Results matched online: backend 1090/1/63, e2e 15/3. The 66 failures were solves refused while OR-Tools was blocked. |
 | Independent Windows environment | **not verified** | No environment available |
 
@@ -125,15 +124,12 @@ tests were added in `test_ortools_optional.py` and `test_highs_fallback.py`.
 
 ## Open items for the user
 
-1. **Run the final offline verification:** switch networking off while
-   `scripts/offline/run-offline-check.ps1` waits. Then check the Code Integrity log for OR-Tools blocks while
-   offline.
-2. **Code signing and an MSI, if WorkForge is to be distributed:** choose a publisher identity (diagnostic
+1. **Code signing and an MSI, if WorkForge is to be distributed:** choose a publisher identity (diagnostic
    section 4).
-3. **Independent Windows check:** run `scripts/check-native-imports.py` and the solver tests on a clean
+2. **Independent Windows check:** run `scripts/check-native-imports.py` and the solver tests on a clean
    Windows 11 machine with Smart App Control on.
-4. **Push:** add a remote and push `main` when you decide to.
-5. Project databases migrate to v17 (cases, reports, workflows) the next time your WorkForge starts. The
+3. **Push:** add a remote and push `main` when you decide to.
+4. Project databases migrate to v17 (cases, reports, workflows) the next time your WorkForge starts. The
    migrations are append-only.
 
 ## Repository state

@@ -26,7 +26,7 @@
 | Portable build + smoke | OK (13,746 files, 1,055 MB). The bundled backend starts. Bundled OR-Tools 9.14 and HiGHS both solve the knapsack example to 270. |
 | Code Integrity log | no block since 15:42:23 UTC, before OR-Tools 9.14 was installed (15:59:39) |
 | Real workbook | original SHA-256 unchanged (`1ec4c162…8911139`) |
-| Real offline run | **not yet repeated on this HEAD.** The earlier run, on `7dbce7e` with OR-Tools blocked, had 0 non-loopback connections (below). |
+| Real offline run (`3a69696`, 2026-12-03 18:18 local) | networking off (Wi-Fi disconnected; DNS and TCP probes failed). Backend 1169 passed / 1 skipped, frontend 236, desktop 54, e2e 18/18. Monitor: **0 non-loopback TCP connections, 0 UDP endpoints**. Code Integrity: **no block events during the run**, so OR-Tools 9.14 loaded offline too. |
 | Independent Windows environment | **not verified** (no remote, CI, Sandbox or Hyper-V; docs/ORTOOLS_DIAGNOSTIC.md section 6) |
 
 Earlier campaign (HEAD `7dbce7e`, OR-Tools 9.12 blocked by Smart App Control): backend 1090 / 1 skipped /
