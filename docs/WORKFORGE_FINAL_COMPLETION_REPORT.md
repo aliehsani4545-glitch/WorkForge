@@ -13,7 +13,6 @@ unchanged since 2026-11-16). The backend now starts anyway and refuses those sol
 
 Not complete:
 - **No installer and no code signing.** A portable unsigned build exists.
-- **No real offline run of the final build.** This needs the user to disable networking.
 - **OR-Tools solves cannot run on this machine** until Smart App Control allows the DLLs again.
 
 ## What was delivered (commits)
@@ -58,6 +57,7 @@ automatically.
 | Portable package + smoke | OK; 13,720 files, 1,046 MB; bundled backend ready; project created through IPC |
 | Native imports | 17/19; `ortools.sat` and `ortools.linear_solver` blocked (WinError 4551) |
 | Real workbook, temp copy | inspection 9.8 s, X-Ray 24 sheets, structure analysis 43 s (9 risks, 63 sheet edges, 0 dynamic refs); SHA-256 of original (`1ec4c162…8911139`) and copy unchanged |
+| Real offline run, final build | 2026-12-03 16:29, networking off (DNS and TCP probes failed). Same results as online: backend 1090/1/63, frontend 236, desktop 54, e2e 15/3. Monitor: **0 non-loopback TCP connections, 0 UDP endpoints** |
 | Graph tests' 61-minute run earlier | not a defect: 24 tests take 17 s alone; the earlier time came from machine load |
 
 Before this block appeared, the solver suites passed in their merge runs (Simulation, Optimization and
@@ -72,8 +72,9 @@ Scheduling workers, and `47efc4c`).
 - Fixed: the production CSP still allowed `ws://localhost:5173` (`44651cf`).
 - Residual: `defusedxml` is not installed. Workbook XML is parsed by the stdlib (expat 2.6.4 limits entity
   expansion; external entities are never fetched). Document importers refuse DTDs.
-- Offline: no runtime network dependency. The last real offline run (networking actually off) was
-  2026-12-01 on `47efc4c` (docs/OFFLINE_VERIFICATION.md). The final build has **not** been run offline.
+- Offline: verified with networking actually off on the final code (2026-12-03, harness
+  `scripts/offline/run-offline-check.ps1`). Every suite ran, and no process made a non-loopback connection.
+  The failures are the OR-Tools solves, the same as online.
 
 ## Known limitations reported by the module work
 
@@ -97,10 +98,8 @@ Scheduling workers, and `47efc4c`).
 1. Smart App Control and OR-Tools: wait for Windows to allow the DLLs again (retest with
    `scripts/check-native-imports.py`), or decide yourself whether to turn Smart App Control off. On some
    Windows versions it cannot be turned back on without reinstalling.
-2. A real offline run of the final build: disable networking, then run
-   `scripts/offline/run-offline-check.ps1 -WaitForOfflineMinutes 10`.
-3. Installer and code signing: needs a certificate and an installer toolchain (docs/PACKAGING.md).
-4. Review and merge `milestone-excel-fairness` into `main`, and push, when you decide to.
+2. Installer and code signing: needs a certificate and an installer toolchain (docs/PACKAGING.md).
+3. Review and merge `milestone-excel-fairness` into `main`, and push, when you decide to.
 
 ## Repository state
 

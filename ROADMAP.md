@@ -79,5 +79,5 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
   external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-See docs/WORKFORGE_FINAL_COMPLETION_REPORT.md. Not pushed. Open items: OR-Tools block, real offline run of
-the final build (needs the user to disable networking), installer and signing.
+See docs/WORKFORGE_FINAL_COMPLETION_REPORT.md. Not pushed. Open items: OR-Tools block, installer and signing.
+The final build was verified offline on 2026-12-03 (0 non-loopback connections).

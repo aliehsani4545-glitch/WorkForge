@@ -24,7 +24,7 @@
 | e2e (18 specs) | 15 passed, **3 failed** (offline workflow, Scheduling Lab, Optimization Lab): all three stop at a solve refused with `solver_unavailable`; the UI shows the reason |
 | Portable build + smoke | OK (13,720 files, 1,046 MB) |
 | Real workbook (temp copy) | inspection, X-Ray (24 sheets), structure (9 risks, 63 sheet edges, 0 dynamic refs); original and copy unchanged (SHA-256 verified) |
-| Real offline run of the final build | **not run**: needs networking disabled by the user. Last real offline run: 2026-12-01 (`47efc4c`, docs/OFFLINE_VERIFICATION.md) |
+| Real offline run of the final build (2026-12-03 16:29, networking off: DNS and TCP probes failed) | backend 1090 passed / 1 skipped / 63 failed (the same OR-Tools solves), frontend 236, desktop 54, e2e 15 passed / 3 failed (same refused solves); **0 non-loopback TCP connections, 0 UDP endpoints** |
 
 Rules: a test is reported as passing only after it has been executed. Never
 hide a failing test. Every fixed defect gets a regression test.
