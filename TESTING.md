@@ -7,6 +7,24 @@
 | Frontend unit | `npm run test:frontend` | Components and IPC validation (vitest) |
 | End-to-end | `npm run test:e2e` | Builds, launches real Electron, backend round trip, renderer isolation, no orphan backend after quit |
 | Native imports | `backend/.venv/Scripts/python.exe scripts/check-native-imports.py` | Native wheels load under Smart App Control |
+| Desktop unit | `npm run test:desktop` | IPC validation, launch command, bridge contracts |
+| API types | `npm run check:api-types` | Generated TypeScript types match `openapi.json` |
+| Portable build | `npm run package:portable` then `npm run smoke:portable` | Bundled backend starts; `WorkForge.exe` reaches ready and creates a project |
+| Offline | `scripts/offline/run-offline-check.ps1 -WaitForOfflineMinutes 10` | All suites with networking actually off (needs the user to disable networking) |
+
+## Final campaign (2026-12-03, HEAD `7dbce7e`)
+
+| Suite | Result |
+|---|---|
+| Backend | 1090 passed, 1 skipped, **63 failed**: every failure is an OR-Tools solve, refused with `solver_unavailable` because Smart App Control blocks OR-Tools' DLLs on this machine (WinError 4551) |
+| Frontend (vitest) | 236 passed (33 files) |
+| Desktop | 54 passed |
+| Typecheck, `check:api-types` | clean, 298 contract checks |
+| Production build | OK; production CSP is `connect-src 'self'` |
+| e2e (18 specs) | 15 passed, **3 failed** (offline workflow, Scheduling Lab, Optimization Lab): all three stop at a solve refused with `solver_unavailable`; the UI shows the reason |
+| Portable build + smoke | OK (13,720 files, 1,046 MB) |
+| Real workbook (temp copy) | inspection, X-Ray (24 sheets), structure (9 risks, 63 sheet edges, 0 dynamic refs); original and copy unchanged (SHA-256 verified) |
+| Real offline run of the final build | **not run**: needs networking disabled by the user. Last real offline run: 2026-12-01 (`47efc4c`, docs/OFFLINE_VERIFICATION.md) |
 
 Rules: a test is reported as passing only after it has been executed. Never
 hide a failing test. Every fixed defect gets a regression test.

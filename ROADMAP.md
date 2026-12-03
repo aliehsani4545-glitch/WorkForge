@@ -7,18 +7,19 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: Electron, React, Vite, FastAPI, secure IPC, backend lifecycle, tests | ✅ |
-| 1 | Core: projects, storage, logging, errors, jobs, module registry, settings, backup foundation | ✅ (restore: ⏳) |
-| 2 | File Intelligence | ✅ engine, API, UI, e2e |
-| 3 | Workbook X-Ray | ✅ engine, API, UI |
-| 4 | Data Intelligence | ✅ engine, API, Data Studio UI |
-| 5 | Rule Engine | ✅ engine, API, Rule Builder UI |
-| 6 | Review Protocol (WRP) + Cross-Validation + Review Center | ✅ export, import, findings, verification, decisions, verification response, history |
-| 7 | Statistics + Graph Intelligence | ⏳ |
-| 8 | Simulation Lab | ⏳ |
-| 9 | Optimization Engine (generic) | ⏳ (CP-SAT is in use inside Scheduling) |
-| 10 | Scheduling | ✅ engine, API, Scheduling Lab UI · Comparison Studio ⏳ |
-| 11 | Model Studio + Report Studio | ⏳ |
-| 12 | Stabilization, packaging, installer, code signing | ⏳ |
+| 1 | Core: projects, storage, logging, errors, jobs, module registry, settings, backup and restore | ✅ |
+| 2 | File Intelligence (tabular + TXT/MD/XML/DOCX/PDF documents) | ✅ engine, API, UI, e2e |
+| 3 | Workbook X-Ray + deep structure + INDIRECT/OFFSET from literals | ✅ engine, API, UI, e2e |
+| 4 | Data Intelligence | ✅ engine, API, Data Studio UI, e2e |
+| 5 | Rule Engine | ✅ engine, API, Rule Builder UI, e2e |
+| 6 | Review Protocol (WRP) + Cross-Validation + Review Center, review comparison | ✅ incl. e2e |
+| 7 | Statistics Lab + Graph Studio | ✅ engine, API, UI, e2e |
+| 8 | Simulation Lab | ✅ engine, API, UI, e2e |
+| 9 | Optimization Lab (LP/MIP/CP) | ✅ engine, API, UI, e2e ⚠️ OR-Tools DLLs blocked by Smart App Control since 2026-12-03 |
+| 10 | Scheduling Lab + Comparison Studio | ✅ (Comparison engine reports `partial`: no moved-row detection, no cost data) |
+| 11 | Report Studio + Model Studio | ✅ engine, API, UI, e2e |
+| 11+ | Risk register, analytical case model (Parts 11 and 15) | ✅ API, UI, e2e |
+| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · installer ⏳ · signing ⏳ (needs a certificate) |
 
 See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for the verified state as of 2026-11-29.
 
@@ -52,16 +53,31 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P10-07 | Change impact: composition, capacity, rotation, fairness, workbook formula dependents | lead | ✅ |
 | P10-06 | Scheduling Lab e2e test (example → pre-check → solve → results) | lead | ✅ |
 | P10-08 | Offline verification: whole desktop workflow and all suites with networking unavailable (docs/OFFLINE_VERIFICATION.md) | lead | ✅ |
+| P1-05b | Generated API types + contract checks (`gen:api-types`, `check:api-types`) | lead | ✅ |
+| P1-08 | Backup restore (never overwrites; copies or re-creates deleted projects) | lead | ✅ |
+| P2-04 | Document importers TXT/MD/XML/DOCX/PDF (DTD refused, size caps) | lead | ✅ |
+| P3-02 | INDIRECT/OFFSET/defined names resolved from literals only, kept apart from formula edges | lead | ✅ |
+| P6-02 | Review comparison (alternative analyses), verdicts only from verification | lead | ✅ |
+| P7-01 | Statistics Lab; P7-02 Graph Studio | workers | ✅ |
+| P8-01 | Simulation Lab | worker | ✅ |
+| P9-01 | Optimization Lab | worker | ✅ |
+| P10-09 | Comparison Studio | worker | ✅ |
+| P11-01 | Report Studio; P11-02 Model Studio | workers | ✅ |
+| P11-03 | Project risk register; P15-01 analytical case model | lead | ✅ |
+| P12-01 | Portable unsigned Windows build + smoke test (docs/PACKAGING.md) | lead | ✅ |
+| P12-02 | Installer and code signing | publisher | ⏳ needs certificate and installer toolchain |
+| P14-01 | Security review: production CSP without dev origins; backend starts without OR-Tools | lead | ✅ |
 
 ## Known risks
-- ⚠️ Windows Smart App Control blocks new native wheels (ADR-004). Distribution needs code signing.
-- Excel formula values are never recalculated by openpyxl. The UI must state this honestly (Phase 2/3).
-- OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008). Re-check on upgrade.
+- ⚠️ Windows Smart App Control blocks new native wheels (ADR-004) and, since 2026-12-03, four DLLs of the
+  installed OR-Tools 9.12. Scheduling and Optimization solves are unavailable on this machine until it is
+  allowed again; the backend reports `solver_unavailable` instead of failing to start.
+- Builds are unsigned and there is no installer.
+- Excel formula values are never recalculated; formulas without cached values are "unknown", never 0.
+- OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008).
+- `defusedxml` is not installed; workbook XML is parsed by the stdlib (expat 2.6.4 limits entity expansion,
+  external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-Milestone complete (P1-P6, see docs/MILESTONE_REPORT.md), committed and audited on `milestone-excel-fairness`
-(not pushed). Next: review and merge into `main`, or new work as directed.
-
-## Known risks (added)
-- Backup restore not implemented yet.
-- Inspection records stored as full JSON (preview rows) in project SQLite.
+See docs/WORKFORGE_FINAL_COMPLETION_REPORT.md. Not pushed. Open items: OR-Tools block, real offline run of
+the final build (needs the user to disable networking), installer and signing.

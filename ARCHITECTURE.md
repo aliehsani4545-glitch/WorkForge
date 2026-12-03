@@ -71,7 +71,10 @@ deterministic computation.
 - `app/core/`: config (`Settings`), error envelope, auth middleware, logging.
 - `app/models/`: Pydantic contracts. The OpenAPI document derived from them is
   the API source of truth and is exported to `shared/contracts/openapi.json`.
-  TypeScript types are currently hand-mirrored in `frontend/src/api/types.ts`; generation is planned (see the ADR-006 amendment).
+  `npm run gen:api-types` generates `frontend/src/api/schema.d.ts` from it, plus
+  `contractCheck.generated.ts`, which makes `npm run typecheck` fail when a hand-written
+  module type (listed in `contractCheck.files.txt`) drifts from the API. `npm run check:api-types`
+  detects stale generated files.
 - `app/storage/`: stdlib `sqlite3` with a `PRAGMA user_version` migration runner,
   WAL mode and foreign keys on. There is a global catalog DB, plus one
   self-contained folder per project holding its own SQLite, DuckDB and assets.
@@ -80,6 +83,26 @@ deterministic computation.
   The interface does not assume in-process threads, so heavy solvers can later
   run in killable subprocesses.
 - `app/engines/`: one package per engine. `registry.py` reports *real* status.
+- Shared services (`app/core/services.py` builds one container):
+  - **Results index** (`analysis_results`): every analytical module stores results with the same
+    envelope: status, provenance (inputs with fingerprints, parameters, seed, engine version,
+    determinism), metrics with unit and basis (`None` means not computable, never 0), and findings
+    with a class (fact, calculation, assumption, inference, recommendation, unverified,
+    limitation) and severity. Comparison, Report and Model Studio build on it.
+  - **Risk register** (`GET /projects/{p}/risk-register`): aggregates the latest stored analysis of
+    each input, keeps each source's own severity and basis, flags entries from an older file version
+    as stale, reports coverage, and estimates no probabilities.
+  - **Analytical cases** (`/projects/{p}/cases`): named sets of references pinned with
+    server-computed fingerprints; append-only versions form the provenance chain; reading a case
+    resolves each reference as present, changed or missing (`app/storage/fingerprints.py`).
+- Project DB migrations are append-only and final once merged (they run on users' projects):
+  v13 simulation models, v14 optimization models, v15 cases, v16 reports, v17 workflows.
+
+## Optional native solver
+
+OR-Tools is loaded once by `app/engines/ortools_loader.py`. If its DLLs cannot be loaded (for example
+Smart App Control refuses them, WinError 4551), the backend still starts: Scheduling and Optimization
+solves fail with `503 solver_unavailable` and the load error, and no other solver is substituted.
 
 Error envelope (all non-2xx): `{"error": {"code", "message", "details"}}`.
 
@@ -88,7 +111,9 @@ Error envelope (all non-2xx): `{"error": {"code", "message", "details"}}`.
 The development machine has Windows Smart App Control enabled. It blocks
 unsigned native binaries that have little reputation, which in practice means
 very recent wheel builds. These were blocked: numpy 2.5.x `numpy.random`,
-ortools 9.15, and hypothesis's native extension. Dependencies are therefore
+ortools 9.15, and hypothesis's native extension. On 2026-12-03 it also began refusing four DLLs of the
+installed ortools 9.12 that it had allowed before (`ortools.dll`, `abseil_dll.dll`, `libprotobuf.dll`,
+`re2.dll`; the files are unchanged since 2026-11-16). Dependencies are therefore
 pinned to established releases. See `docs/decisions.md` (ADR-004). Any
 dependency upgrade must be followed by `scripts/check-native-imports.py`.
 

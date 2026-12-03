@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### WorkForge 2.0 completion (2026-12-01 to 2026-12-03, `09025f3`..HEAD)
+- Shared results index for all analytical modules (`09025f3`): one envelope with provenance, metrics with unit
+  and basis (`None` = not computable), findings classed as fact/calculation/assumption/inference/
+  recommendation/unverified/limitation.
+- New sections: Statistics Lab (`ec2a776`), Graph Studio (`685f070`), Simulation Lab (`ad57c11`, migration v13),
+  Optimization Lab (`a12ab94`, v14), Report Studio (`8dec26b`, v16; PDF, DOCX, XLSX, HTML, Markdown, JSON, CSV),
+  Comparison Studio (`94d0886`), Model Studio (`4048489`, v17). All 16 sections are implemented.
+- Project risk register (`cd74685`) and analytical case model with pinned fingerprints and append-only versions
+  (`c3a418d`, v15); risk entries from an older file version are flagged stale.
+- Backup restore (`ee30ac4`); generated API types with compile-time contract checks (`e6df97f`); document
+  importers TXT/MD/XML/DOCX/PDF with DTDs refused (`9f1f099`); review comparison of alternative analyses
+  (`0980853`); INDIRECT/OFFSET/defined names resolved from literals only (`504fa2f`, `4918580`).
+- Portable, unsigned Windows build with bundled Python and a smoke test (`04c4d97`, docs/PACKAGING.md).
+- e2e specs for X-Ray, Data Studio, Rule Builder, Review Center, Projects (risks, cases), Settings/Dashboard
+  (`8a66cc0`), in addition to the module specs.
+- Security: the production CSP no longer allows the dev server (`44651cf`); the backend starts without OR-Tools
+  and refuses solves with `503 solver_unavailable` (`7dbce7e`) after Smart App Control began blocking its DLLs.
+- Fixed: Report Studio no longer claims byte-determinism (`71f39ab`); Report editor lost typing on a late
+  refetch (found by its e2e, fixed in the worker branch).
+
 ### Offline verification (2026-12-01, `47efc4c`)
 - `e2e/offline.e2e.ts`: the whole desktop workflow through the real app (attach, inspect, X-Ray, schedule
   import, solve, impact, Excel export analysed by Data Intelligence and the Rule Engine, review package,

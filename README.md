@@ -9,8 +9,18 @@ reviewers (Claude, other LLMs, humans) take part through file-based review
 packages using the **WorkForge Review Protocol (WRP)**. No API integration is
 involved.
 
-> Status: early development. See [ROADMAP.md](ROADMAP.md) for exactly what is
-> implemented. Features not yet built are labelled "Planned" in the app.
+> Status: all 16 sections are implemented (some engines report themselves as
+> "partial" with their exact capabilities). See [ROADMAP.md](ROADMAP.md) for what is
+> done and what is not, and [docs/WORKFORGE_FINAL_COMPLETION_REPORT.md](docs/WORKFORGE_FINAL_COMPLETION_REPORT.md)
+> for the measured state. Builds are unsigned and there is no installer yet.
+
+## Sections
+Dashboard, Projects (risk register, analytical cases, backups and restore), File Explorer (tabular files
+and TXT/MD/XML/DOCX/PDF documents), Data Studio, Workbook X-Ray (incl. deep structure and
+INDIRECT/OFFSET resolution from literals), Rule Builder, Statistics Lab, Simulation Lab, Optimization Lab,
+Graph Studio, Scheduling Lab, Comparison Studio, Report Studio (PDF, DOCX, XLSX, HTML, Markdown, JSON, CSV),
+Model Studio (multi-engine workflows), Review Center (file-based reviews by Claude or humans, multi-round,
+comparison of alternative reviews) and Settings.
 
 ## Requirements (development)
 - Windows 10/11
@@ -32,6 +42,13 @@ npm start            # builds the renderer and main process, then launches Elect
 The app stores data in `%APPDATA%/ultimate-workforge/data`. To use another
 location, set `WORKFORGE_DATA_DIR`.
 
+## Portable build
+```bash
+npm run package:portable   # out/WorkForge-<version>-win-x64-portable/ (unsigned)
+npm run smoke:portable
+```
+See [docs/PACKAGING.md](docs/PACKAGING.md).
+
 ## Test
 See [TESTING.md](TESTING.md).
 
@@ -41,3 +58,4 @@ See [TESTING.md](TESTING.md).
 - [ROADMAP.md](ROADMAP.md): phases and task board
 - [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md): verified project state and next priorities
 - [CHANGELOG.md](CHANGELOG.md)
+- [docs/WORKFORGE_FINAL_COMPLETION_REPORT.md](docs/WORKFORGE_FINAL_COMPLETION_REPORT.md): final state, evidence and open items
