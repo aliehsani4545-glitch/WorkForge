@@ -20,6 +20,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 New-Item -ItemType Directory -Force $OutDir | Out-Null
+$OutDir = (Resolve-Path $OutDir).Path  # a relative -OutDir must not move when the suites change directory
 $summary = [ordered]@{ started = (Get-Date).ToString('o'); out_dir = $OutDir; machine = [ordered]@{
   os = (Get-CimInstance Win32_OperatingSystem).Caption; cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
   logical_processors = [Environment]::ProcessorCount } }
