@@ -1,6 +1,6 @@
 // Builds a portable, unsigned Windows folder of WorkForge: out/WorkForge-<version>-win-x64-portable/
 //
-//   WorkForge.exe                 Electron runtime (renamed electron.exe, Electron's own signature is kept)
+//   WorkForge.exe                 Electron runtime (renamed electron.exe; unsigned upstream)
 //   resources/app/                package.json, desktop/dist (main, preload), frontend/dist (renderer)
 //   resources/backend/app/        backend source (no tests, no caches)
 //   resources/python/             CPython runtime copied from the venv's base interpreter + the venv's packages
