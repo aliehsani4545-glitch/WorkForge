@@ -14,7 +14,7 @@ _P = EngineStatus.planned
 ENGINES: list[EngineInfo] = [
     EngineInfo(id="file_intelligence", number=1, name="File Intelligence", phase=2,
                status=EngineStatus.available,
-               description="Import and inspect XLSX, CSV, JSON and Parquet files.",
+               description="Import and inspect XLSX, CSV, JSON and Parquet files, and TXT, Markdown, XML, DOCX and PDF documents.",
                capabilities=["inspect_xlsx", "inspect_xlsm", "inspect_csv", "inspect_tsv",
                              "inspect_json", "inspect_json_lines", "inspect_parquet",
                              "column_type_inference", "column_profiling", "duplicate_row_detection",

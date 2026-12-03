@@ -27,7 +27,7 @@ export const HONESTY_TEXT = {
     'Those cells appear as null here; WorkForge does not calculate them.',
 } as const;
 
-export const SUPPORTED_FORMATS_NOTE = 'Supported: XLSX, XLSM, CSV, TSV, JSON / JSON Lines, Parquet. Legacy .xls is planned.';
+export const SUPPORTED_FORMATS_NOTE = 'Supported: XLSX, XLSM, CSV, TSV, JSON / JSON Lines, Parquet; documents TXT, Markdown, XML, DOCX and PDF (inspected, not loaded as tables). Legacy .xls is planned.';
 
 // ---------------------------------------------------------------- honesty flags
 export interface HonestyFlags {

@@ -41,8 +41,8 @@ export function Toolbar({ section }: { section: SectionId }) {
   return (
     <header className="flex h-11 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-4">
       <div className="flex min-w-0 items-baseline gap-3">
-        <h1 className="truncate text-sm font-semibold text-fg">{def.label}</h1>
-        <p className="hidden truncate text-xs text-fg-subtle lg:block">{def.summary}</p>
+        <h1 className="shrink-0 whitespace-nowrap text-sm font-semibold text-fg">{def.label}</h1>
+        <p className="hidden min-w-0 truncate text-xs text-fg-subtle lg:block" title={def.summary}>{def.summary}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <BackendIndicator />

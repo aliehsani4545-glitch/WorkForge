@@ -83,7 +83,7 @@ export const SECTIONS: readonly SectionDef[] = [
     engines: ['file_intelligence'],
     phase: 2,
     implemented: true,
-    summary: 'Import and inspect XLSX, CSV, JSON and Parquet files attached to a project.',
+    summary: 'Import and inspect tabular files and documents attached to a project.',
     planned: [
       'Attach files through the native file dialog (opaque grants, no raw paths)',
       'Sheet, column and type inspection with bounded previews',
