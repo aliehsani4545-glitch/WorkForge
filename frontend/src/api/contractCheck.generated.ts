@@ -253,6 +253,7 @@ export const res_OptimizationModel: Fits<Out<S['OptimizationModel']>, optimizati
 export const res_SolverSettings: Fits<Out<S['SolverSettings']>, optimizationTypes.SolverSettings> = true;
 export const res_ParametricStudy: Fits<Out<S['ParametricStudy']>, optimizationTypes.ParametricStudy> = true;
 export const res_AnalysisOptions: Fits<Out<S['AnalysisOptions']>, optimizationTypes.AnalysisOptions> = true;
+export const res_TradeoffStudy: Fits<Out<S['TradeoffStudy']>, optimizationTypes.TradeoffStudy> = true;
 export const req_OptimizeRequest: Fits<optimizationTypes.OptimizeRequest, In<S['OptimizeRequest']>> = true;
 export const res_ModelSummary: Fits<Out<S['ModelSummary']>, optimizationTypes.ModelSummary> = true;
 export const res_OptimizationModelBody: Fits<Out<S['OptimizationModelBody']>, optimizationTypes.OptimizationModelBody> = true;
