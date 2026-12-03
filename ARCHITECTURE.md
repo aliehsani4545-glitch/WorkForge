@@ -100,9 +100,11 @@ deterministic computation.
 
 ## Optional native solver
 
-OR-Tools is loaded once by `app/engines/ortools_loader.py`. If its DLLs cannot be loaded (for example
-Smart App Control refuses them, WinError 4551), the backend still starts: Scheduling and Optimization
-solves fail with `503 solver_unavailable` and the load error, and no other solver is substituted.
+OR-Tools (9.14.6206) is loaded once by `app/engines/ortools_loader.py`. If its DLLs cannot be loaded (for
+example Smart App Control refuses them, WinError 4551), the backend still starts. Scheduling solves fail with
+`503 solver_unavailable` and the load error. Optimization routes LP and MIP models to HiGHS from SciPy
+(`backends.solve_highs`), says so in the result, and refuses all-different models with the reason.
+`GET /system/info` lists both solvers, with their availability and reason. See docs/ORTOOLS_DIAGNOSTIC.md.
 
 Error envelope (all non-2xx): `{"error": {"code", "message", "details"}}`.
 
@@ -113,7 +115,8 @@ unsigned native binaries that have little reputation, which in practice means
 very recent wheel builds. These were blocked: numpy 2.5.x `numpy.random`,
 ortools 9.15, and hypothesis's native extension. On 2026-12-03 it also began refusing four DLLs of the
 installed ortools 9.12 that it had allowed before (`ortools.dll`, `abseil_dll.dll`, `libprotobuf.dll`,
-`re2.dll`; the files are unchanged since 2026-11-16). Dependencies are therefore
+`re2.dll`; the files are unchanged since 2026-11-16). OR-Tools 9.14.6206 loads (also unsigned, so this rests on
+Smart App Control's current verdict). Dependencies are therefore
 pinned to established releases. See `docs/decisions.md` (ADR-004). Any
 dependency upgrade must be followed by `scripts/check-native-imports.py`.
 

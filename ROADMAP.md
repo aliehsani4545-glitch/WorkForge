@@ -15,7 +15,7 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | 6 | Review Protocol (WRP) + Cross-Validation + Review Center, review comparison | ✅ incl. e2e |
 | 7 | Statistics Lab + Graph Studio | ✅ engine, API, UI, e2e |
 | 8 | Simulation Lab | ✅ engine, API, UI, e2e |
-| 9 | Optimization Lab (LP/MIP/CP) | ✅ engine, API, UI, e2e ⚠️ OR-Tools DLLs blocked by Smart App Control since 2026-12-03 |
+| 9 | Optimization Lab (LP/MIP/CP) | ✅ engine, API, UI, e2e; HiGHS fallback when OR-Tools cannot load |
 | 10 | Scheduling Lab + Comparison Studio | ✅ (Comparison engine reports `partial`: no moved-row detection, no cost data) |
 | 11 | Report Studio + Model Studio | ✅ engine, API, UI, e2e |
 | 11+ | Risk register, analytical case model (Parts 11 and 15) | ✅ API, UI, e2e |
@@ -65,14 +65,18 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P11-01 | Report Studio; P11-02 Model Studio | workers | ✅ |
 | P11-03 | Project risk register; P15-01 analytical case model | lead | ✅ |
 | P12-01 | Portable unsigned Windows build + smoke test (docs/PACKAGING.md) | lead | ✅ |
-| P12-02 | Installer and code signing | publisher | ⏳ needs certificate and installer toolchain |
+| P12-02 | Per-user install script (verified SHA256SUMS, Start Menu, exact uninstall) | lead | ✅ |
+| P12-03 | Code signing of every binary; MSI/MSIX | publisher | ⏳ needs the publisher's signing identity |
+| P13-02 | OR-Tools diagnostic; HiGHS fallback for Optimization | lead | ✅ |
 | P14-01 | Security review: production CSP without dev origins; backend starts without OR-Tools | lead | ✅ |
 
 ## Known risks
-- ⚠️ Windows Smart App Control blocks new native wheels (ADR-004) and, since 2026-12-03, four DLLs of the
-  installed OR-Tools 9.12. Scheduling and Optimization solves are unavailable on this machine until it is
-  allowed again; the backend reports `solver_unavailable` instead of failing to start.
-- Builds are unsigned and there is no installer.
+- ⚠️ Windows Smart App Control decides on unsigned native binaries by reputation. On 2026-12-03 it began
+  blocking OR-Tools 9.12. 9.14.6206 loads now, but it is unsigned too, so this can recur. Optimization then
+  falls back to HiGHS (SciPy); Scheduling has no fallback (docs/ORTOOLS_DIAGNOSTIC.md).
+- ⚠️ Builds are unsigned: 335 of 387 binaries, including `WorkForge.exe`. Only a per-user PowerShell install
+  exists, with no MSI. Signing needs the publisher's identity.
+- ⚠️ Not verified on an independent Windows machine (no remote, CI, Sandbox or Hyper-V available).
 - Excel formula values are never recalculated; formulas without cached values are "unknown", never 0.
 - OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008).
 - `defusedxml` is not installed; workbook XML is parsed by the stdlib (expat 2.6.4 limits entity expansion,

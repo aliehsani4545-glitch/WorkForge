@@ -1,6 +1,6 @@
 # Optimization Lab
 
-Engine id `optimization`, section `optimization-lab`, phase 9. Local solvers only (OR-Tools 9.12, already a dependency); no
+Engine id `optimization`, section `optimization-lab`, phase 9. Local solvers only (OR-Tools, now 9.14.6206; HiGHS from SciPy when OR-Tools cannot load, see docs/ORTOOLS_DIAGNOSTIC.md section 5); no
 network, no AI. Code: `backend/app/engines/optimization/`, service `backend/app/storage/optimization_store.py`, API
 `backend/app/api/optimization.py`, page `frontend/src/pages/optimization-lab/`.
 
