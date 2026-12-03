@@ -12,7 +12,7 @@ involved.
 > Status: all 16 sections are implemented (some engines report themselves as
 > "partial" with their exact capabilities). See [ROADMAP.md](ROADMAP.md) for what is
 > done and what is not, and [docs/WORKFORGE_FINAL_COMPLETION_REPORT.md](docs/WORKFORGE_FINAL_COMPLETION_REPORT.md)
-> for the measured state. Builds are unsigned and there is no installer yet.
+> for the measured state. Builds are unsigned (see docs/ORTOOLS_DIAGNOSTIC.md); a per-user install script is included, no MSI.
 
 ## Sections
 Dashboard, Projects (risk register, analytical cases, backups and restore), File Explorer (tabular files
