@@ -113,9 +113,9 @@ Error envelope (all non-2xx): `{"error": {"code", "message", "details"}}`.
 The development machine has Windows Smart App Control enabled. It blocks
 unsigned native binaries that have little reputation, which in practice means
 very recent wheel builds. These were blocked: numpy 2.5.x `numpy.random`,
-ortools 9.15, and hypothesis's native extension. On 2026-12-03 it also began refusing four DLLs of the
-installed ortools 9.12 that it had allowed before (`ortools.dll`, `abseil_dll.dll`, `libprotobuf.dll`,
-`re2.dll`; the files are unchanged since 2026-11-16). OR-Tools 9.14.6206 loads (also unsigned, so this rests on
+ortools 9.15, and hypothesis's native extension. On 2026-12-03 it also began refusing `abseil_dll.dll` of the
+installed ortools 9.12, which it had allowed before. `ortools.dll`, `libprotobuf.dll` and `re2.dll`, which
+depend on it, then failed to load. The files are unchanged since 2026-11-16. OR-Tools 9.14.6206 loads (also unsigned, so this rests on
 Smart App Control's current verdict). Dependencies are therefore
 pinned to established releases. See `docs/decisions.md` (ADR-004). Any
 dependency upgrade must be followed by `scripts/check-native-imports.py`.

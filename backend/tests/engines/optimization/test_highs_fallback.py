@@ -91,9 +91,9 @@ def test_time_limited_fallback_is_never_called_optimal(no_ortools):
 
 
 def test_fallback_is_deterministic(no_ortools):
-    m = example("assignment").model
-    a, b = optimize(m), optimize(m)
-    assert _vals(a) == _vals(b) and a.objective == b.objective
+    for m in (example("assignment").model, _hard_knapsack()):
+        a, b = optimize(m, SolverSettings(time_limit_seconds=60)), optimize(m, SolverSettings(time_limit_seconds=60))
+        assert a.status == "optimal" and _vals(a) == _vals(b) and a.objective == b.objective
 
 
 def test_alldiff_still_needs_ortools_and_says_why(no_ortools):

@@ -342,8 +342,8 @@ def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None 
     """Solve a linear or mixed-integer form with HiGHS (SciPy). Statuses are mapped literally.
 
     LPs go through ``linprog`` (it reports duals); MIPs through ``milp``. Neither call can be interrupted, so a
-    cancel takes effect before the solve or at its time limit. HiGHS runs single-threaded here and is
-    deterministic unless the time limit ends the search.
+    cancel takes effect before the solve or at its time limit. Repeated solves gave identical solutions
+    (measured, ``test_fallback_is_deterministic``) unless the time limit ended the search.
     """
     if HIGHS_ERROR is not None:
         return RawResult(backend="highs", status="error", message=HIGHS_ERROR)

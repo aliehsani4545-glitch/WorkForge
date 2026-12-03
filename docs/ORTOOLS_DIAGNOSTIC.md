@@ -8,7 +8,7 @@ throughout.
 
 | Candidate cause | Finding |
 |---|---|
-| **Smart App Control** | **Cause.** Code Integrity blocked OR-Tools 9.12's `abseil_dll.dll` under the Smart App Control policy (evidence below). |
+| **Smart App Control** | **Cause.** Code Integrity blocked OR-Tools 9.12's `abseil_dll.dll` under the Smart App Control policy; the OR-Tools DLLs that depend on it then failed to load (evidence below). |
 | Windows Defender (antivirus) | Not involved. The Defender Operational log has no detection events (1006/1015/1116/1117) in the period, and nothing was quarantined. |
 | Another application-control policy (WDAC/AppLocker) | Not involved. Every block names the Smart App Control policy, `VerifiedAndReputableDesktop`. |
 | Missing runtime dependencies | No. Before the block the same files loaded and passed every solver test, unchanged since 2026-11-16. The error is `WinError 4551` ("an application control policy has blocked this file"), not `WinError 126` (module not found). |
@@ -19,21 +19,25 @@ throughout.
 
 ### Code Integrity log (Microsoft-Windows-CodeIntegrity/Operational)
 
-- Events 3077 (blocked) and 3033 (did not meet the signing level): 73 of each on 2026-12-03, from 14:57:28 to
-  15:42:23. Each one is for `backend\.venv\Lib\site-packages\ortools\.libs\abseil_dll.dll`, loaded by
-  `backend\.venv\Scripts\python.exe`.
+- Events 3077 (blocked) and 3033 (did not meet the signing level): 73 of each on 2026-12-03.
+  - 70 of each, ending at 15:42:23, are for `backend\.venv\Lib\site-packages\ortools\.libs\abseil_dll.dll`,
+    loaded by `backend\.venv\Scripts\python.exe`.
+  - The other 3 of each (14:57) are unrelated: a Claude extension's own `python.exe`.
+  - No event names any other OR-Tools file.
 - Event fields: `Requested Signing Level = 2`, `Validated Signing Level = 1` (unsigned), `Status = 0xc0e90002`.
 - Policy: `PolicyName = VerifiedAndReputableDesktop`, `PolicyID = 27555.1000.240208`,
   `PolicyGUID = {0283ac0f-fff1-49ae-ada1-8a933130cad6}` (the Smart App Control policy).
-- `abseil_dll.dll` is the first dependency `ortools.dll` loads, so the log shows only that file. Loading each
-  DLL directly from Python, with nothing else changed, showed this:
+- **Code Integrity refused `abseil_dll.dll`.** Loading each DLL directly from Python showed what the table
+  below lists. The other three that failed with WinError 4551 depend on `abseil_dll.dll`, and the log names
+  only abseil. So they may have failed because of that dependency rather than through blocks of their own.
+  This can no longer be separated, because 9.12 is uninstalled.
 
 | OR-Tools 9.12 DLL | SHA-256 | Authenticode | Loads? |
 |---|---|---|---|
-| `abseil_dll.dll` | `9007BDA4D3E46617ED0055B9600167D2B3237BE3A732EBBE29EAB19A7D35F906` | NotSigned | **blocked** (WinError 4551) |
-| `libprotobuf.dll` | `BDE9961B4FF51B6746619D6BFA74DB15E72548AD6866A33B3B51CF6635D259BE` | NotSigned | **blocked** |
-| `ortools.dll` | `4817DEFFB240A393A9F593A3EFDACE92681FE079CB8A228CBE92479E7E11E57E` | NotSigned | **blocked** |
-| `re2.dll` | `0460B1B097D1B9CD3F36DE97DA3020FB734474E380017F8F981920486453B256` | NotSigned | **blocked** |
+| `abseil_dll.dll` | `9007BDA4D3E46617ED0055B9600167D2B3237BE3A732EBBE29EAB19A7D35F906` | NotSigned | **blocked by Code Integrity** (WinError 4551) |
+| `libprotobuf.dll` | `BDE9961B4FF51B6746619D6BFA74DB15E72548AD6866A33B3B51CF6635D259BE` | NotSigned | failed, WinError 4551 (depends on abseil) |
+| `ortools.dll` | `4817DEFFB240A393A9F593A3EFDACE92681FE079CB8A228CBE92479E7E11E57E` | NotSigned | failed, WinError 4551 (depends on abseil) |
+| `re2.dll` | `0460B1B097D1B9CD3F36DE97DA3020FB734474E380017F8F981920486453B256` | NotSigned | failed, WinError 4551 (depends on abseil) |
 | `highs.dll`, `libutf8_validity.dll`, `zlib1.dll` | (not recorded) | NotSigned | loaded |
 
 No 9.12 binary has a publisher or a validity period, because none is signed. The files were unchanged since
@@ -218,6 +222,8 @@ This was not done, because none was available.
 - The repository has no git remote, so there is no CI Windows runner to push to.
 - The machine runs Windows 11 Home, which has no Windows Sandbox or Hyper-V.
 - There is no second Windows machine.
+- A GitHub-hosted Windows runner (Windows Server, which has no Smart App Control) would check a clean Windows
+  image, but not Smart App Control's behaviour.
 
 A Linux run was not used as a substitute. This is **not verified** and is listed as open in the completion
 report. To close it: run `scripts/check-native-imports.py` and
