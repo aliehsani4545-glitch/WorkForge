@@ -10,7 +10,7 @@ import { Badge, Checkbox, KeyValueList, Tabs } from '@/components/ui';
 
 import { QUALITY_TEXT, QUALITY_TONE, fmt, fmtGap, senseSymbol } from './optimizationModel';
 
-type Tab = 'solution' | 'constraints' | 'sensitivity' | 'alternatives' | 'baseline' | 'conflict' | 'explanation';
+type Tab = 'solution' | 'constraints' | 'sensitivity' | 'alternatives' | 'tradeoff' | 'baseline' | 'conflict' | 'explanation';
 const MAX_ROWS = 500;
 
 function SolutionTab({ p }: { p: OptimizationResultPayload }) {
@@ -103,6 +103,25 @@ function AlternativesTab({ p }: { p: OptimizationResultPayload }) {
   );
 }
 
+function TradeoffTab({ p }: { p: OptimizationResultPayload }) {
+  const t = p.tradeoff!;
+  return (
+    <div className="flex flex-col gap-2 text-xs" data-testid="tradeoff-view">
+      <p className="text-fg-muted">Optimise <span className="font-mono">{t.primary}</span> ({t.primary_sense}) while <span className="font-mono">{t.secondary}</span> ({t.secondary_sense}) is held to each limit.</p>
+      <table className="w-full" aria-label="Trade-off points">
+        <thead><tr className="text-left text-fg-subtle"><th className="py-1">#</th><th className="text-right">Limit</th><th className="text-right">{t.primary}</th><th className="text-right">{t.secondary}</th><th>Status</th><th>Check</th></tr></thead>
+        <tbody>{t.points.map((pt) => (
+          <tr key={pt.index} className="border-t border-line">
+            <td className="py-1">{pt.index}</td><td className="text-right tabular">{pt.secondary_limit === null ? 'anchor' : fmt(pt.secondary_limit)}</td>
+            <td className="text-right tabular">{fmt(pt.primary)}</td><td className="text-right tabular">{fmt(pt.secondary)}</td>
+            <td>{pt.status}{pt.proven_optimal ? '' : ' (unproven)'}{pt.dominated ? ' · dominated' : ''}</td><td>{pt.verified ? 'verified' : 'not verified'}</td>
+          </tr>))}</tbody>
+      </table>
+      {t.notes.length > 0 && <ul className="list-disc pl-5 text-fg-muted">{t.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+    </div>
+  );
+}
+
 function BaselineTab({ p }: { p: OptimizationResultPayload }) {
   const b = p.baseline!;
   const violated = b.constraints.filter((c) => (c.violation ?? 0) > 0);
@@ -165,6 +184,7 @@ export function ResultView({ result, payload: p }: { result: AnalysisResult; pay
   const items: { value: Tab; label: string }[] = [];
   if (solved) items.push({ value: 'solution', label: 'Solution' }, { value: 'constraints', label: 'Constraints' }, { value: 'sensitivity', label: 'Sensitivity' });
   if (p.alternatives.length || p.alternatives_note) items.push({ value: 'alternatives', label: `Alternatives (${p.alternatives.length})` });
+  if (p.tradeoff) items.push({ value: 'tradeoff', label: `Trade-off (${p.tradeoff.points.length})` });
   if (p.baseline) items.push({ value: 'baseline', label: 'Baseline' });
   if (p.conflict) items.push({ value: 'conflict', label: 'Infeasibility' });
   items.push({ value: 'explanation', label: 'Explanation' });
@@ -192,6 +212,7 @@ export function ResultView({ result, payload: p }: { result: AnalysisResult; pay
         {tab === 'constraints' && solved && <ConstraintsTab p={p} />}
         {tab === 'sensitivity' && solved && <SensitivityTab p={p} />}
         {tab === 'alternatives' && <AlternativesTab p={p} />}
+        {tab === 'tradeoff' && p.tradeoff && <TradeoffTab p={p} />}
         {tab === 'baseline' && p.baseline && <BaselineTab p={p} />}
         {tab === 'conflict' && p.conflict && <ConflictTab p={p} />}
         {tab === 'explanation' && <ExplanationTab p={p} result={result} />}

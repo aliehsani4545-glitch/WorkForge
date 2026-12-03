@@ -126,6 +126,22 @@ def _csp() -> OptimizationModel:
     })
 
 
+def _tradeoff() -> OptimizationModel:
+    return OptimizationModel.model_validate({
+        "name": "Profit vs emissions (two objectives)",
+        "description": "Produce x (profit 3, emissions 2 per unit) and y (profit 2, emissions 0.5); x + y <= 10, "
+                       "x <= 6. Solve with a trade-off curve to see how much profit each emissions limit costs.",
+        "variables": [{"name": "x", "kind": "continuous", "lower": 0, "upper": 6},
+                      {"name": "y", "kind": "continuous", "lower": 0, "upper": 10}],
+        "constraints": [{"name": "cap", "terms": [{"var": "x", "coef": 1}, {"var": "y", "coef": 1}], "sense": "le",
+                         "rhs": 10}],
+        "objectives": [{"name": "profit", "label": "Profit", "sense": "maximize",
+                        "terms": [{"var": "x", "coef": 3}, {"var": "y", "coef": 2}]},
+                       {"name": "emissions", "label": "Emissions", "sense": "minimize",
+                        "terms": [{"var": "x", "coef": 2}, {"var": "y", "coef": 0.5}]}],
+    })
+
+
 def examples() -> list[ExampleModel]:
     return [
         ExampleModel(id="production_lp", title="Production mix (LP)", known_optimum=36.0, model=_production_lp(),
@@ -140,6 +156,9 @@ def examples() -> list[ExampleModel]:
                      description="Constraint satisfaction with an all-different constraint."),
         ExampleModel(id="infeasible", title="Infeasible supply", known_optimum=None, model=_infeasible(),
                      description="Infeasible model; the diagnosis finds the conflicting constraints."),
+        ExampleModel(id="tradeoff", title="Profit vs emissions (two objectives)", known_optimum=None,
+                     model=_tradeoff(),
+                     description="Two objectives: a weighted sum by default, or a trade-off curve between them."),
     ]
 
 

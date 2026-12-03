@@ -87,6 +87,12 @@ function SolvePanel({ model, solver, setSolver, analysis, setAnalysis, baseline,
           options={[{ value: '', label: 'No study' }, ...model.constraints.map((c) => ({ value: c.name, label: c.name }))]} />
         {param.constraint && <Input label="Values to try" hint="Comma-separated" value={param.values} error={paramError} onChange={(e) => setParam({ ...param, values: e.target.value })} />}
       </div>
+      {model.objectives.length >= 2 && (
+        <Select label="Trade-off curve" value={analysis.tradeoff ? `${analysis.tradeoff.primary}|${analysis.tradeoff.secondary}` : ''}
+          onChange={(v) => { const [primary, secondary] = v.split('|'); setAnalysis({ ...analysis, tradeoff: primary && secondary ? { primary, secondary, points: 7 } : null }); }}
+          options={[{ value: '', label: 'No curve' }, ...model.objectives.flatMap((a) => model.objectives.filter((b) => b.name !== a.name)
+            .map((b) => ({ value: `${a.name}|${b.name}`, label: `${a.name} vs ${b.name}` })))]} />
+      )}
       <div className="sm:col-span-2 xl:col-span-4">
         <Textarea label="Baseline to compare (optional)" rows={2} value={baseline} error={baselineError} onChange={(e) => setBaseline(e.target.value)}
           hint='Current plan, one value per line: "x[a,b] = 1". It is checked against every constraint and compared with the optimum.' />

@@ -35,7 +35,7 @@ Imported content is never executed.
 
 | Model | Backend |
 | --- | --- |
-| contains `all_different` | CP-SAT |
+| contains `all_different` | CP-SAT; HiGHS (exact binary linearization) when OR-Tools cannot load or HiGHS is forced |
 | only continuous variables | GLOP (PDLP on request) |
 | integer or binary only, exactly scalable coefficients, finite domains | CP-SAT |
 | all variables binary, 2,000 or more | SCIP (measured faster; see Benchmark) |
@@ -53,6 +53,9 @@ Imported content is never executed.
 - **Cancellation.**
   - CP-SAT and SCIP can be interrupted.
   - CBC cannot. A cancel takes effect at its time limit, and the result says so.
+
+- **All-different under HiGHS.** Each variable `x` gets binaries `z[x,v]` for each value `v` of its finite integer domain. Then `Σ z = 1`, `x = Σ v·z` and `Σ_x z[x,v] ≤ 1`. This is exact, and brute-force tests confirm it gives the same optimum (n = 3, 5, 7). It is refused with the reason when a domain is unbounded or the linearization would need more than 20,000 binaries.
+- **First-feasible under HiGHS.** The MIP gap is opened, so HiGHS stops at its first incumbent. The result is labelled `feasible`, never `optimal`, unless the bound proves it.
 
 ## Status labels (never overclaim)
 
@@ -92,21 +95,43 @@ Every result reports the objective, best bound and relative gap `|obj − bound|
 - **Alternatives.** Up to 20 distinct solutions within an objective tolerance.
   - CP-SAT uses no-good constraints over all integer variables.
   - SCIP/CBC use binary no-good cuts; they are unavailable for continuous-only models.
+- **Trade-off curve** (two objectives, epsilon-constraint method). The method has three steps:
+  1. Optimise each objective alone; these are the two anchors.
+  2. Optimise the primary objective with the secondary held to 1–13 evenly spaced limits between the anchors.
+  3. Re-evaluate each point's two objectives from the variable values, check it independently, and mark it
+     `dominated` when another verified point is at least as good on both objectives.
+
+  A point whose solve did not prove optimality is shown as unproven, because it may not lie on the true curve.
 - **Baseline.** A user plan (`name = value`) is checked against every constraint and compared with the optimum. Missing values make feasibility `null` (unknown).
 
 ## Templates (from project data, read-only)
 
 - **assignment.** Rows are agents, numeric columns are tasks, cells are costs. A blank cell forbids the pair.
 - **allocation.** A demand table and a capacity table. Unmet demand is soft (per-unit penalty) or hard. Optional unit costs and capacity expansion costs.
+  - **Capacity planning:** an optional fixed-cost column adds an open/close decision (binary `open[r]`) for each resource that has a fixed cost. An unopened resource has no capacity and no expansion. `max_open_resources` caps how many are opened.
+  - A blank fixed cost means the resource is already available; the notes say so.
+  - The template is checked against a brute-force enumeration of the open sets.
 - **workload.** Lexicographic: first the peak load/capacity ratio, then the total deviation from each worker's fair share.
 - **schedule_capacity.** Takes a saved Scheduling Lab model and finds the fewest staff on weekly cyclic patterns that cover its demand. The notes list what is honoured and what is not modelled (individual rest rules, absences).
 - **selection.** Pick rows maximising a value column under budgets. Rule Builder rules on the table map to constraints only where the mapping is exact:
   - row and reference rules → fixing the offending rows to 0;
   - hard `unique` rules;
-  - sum/count aggregates with group indicators;
-  - soft rules → `per_violation` penalties.
+  - sum/count aggregates with group indicators; soft sum/count rules → `per_violation` penalties;
+  - hard min/max (all comparisons), mean (`<=`, `>=`) and distinct_count (all comparisons). These follow the rule
+    engine exactly:
+    - blanks are ignored;
+    - a min/max/mean with no value fails;
+    - distinct_count ignores blanks and is 0 for no value;
+    - without grouping, an empty choice is evaluated too;
+    - with grouping, only groups that have a chosen row are evaluated.
 
-  **Not mapped (reported with a reason):** mean/min/max/distinct_count aggregates, `ne` aggregates and soft `unique`.
+    Each case is checked against `evaluate_rule` over every subset of random tables.
+
+  **Not mapped (reported with a reason):**
+  - `ne` aggregates;
+  - mean with `<`, `>` or `=`, because these would need a tolerance;
+  - soft min/max/mean/distinct_count rules;
+  - soft `unique`.
 
 ## OR-Tools behaviour found while building (9.12)
 

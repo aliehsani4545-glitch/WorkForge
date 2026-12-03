@@ -96,14 +96,51 @@ def test_fallback_is_deterministic(no_ortools):
         assert a.status == "optimal" and _vals(a) == _vals(b) and a.objective == b.objective
 
 
-def test_alldiff_still_needs_ortools_and_says_why(no_ortools):
+def test_alldiff_is_solved_exactly_by_linearization_without_ortools(no_ortools):
+    r = optimize(example("csp").model)
+    assert r.backend == "highs" and "linearization" in r.backend_reason
+    assert r.status == "feasible" and r.verification.feasible  # a CSP solution, independently re-checked
+    vals = _vals(r)
+    assert len({round(v) for k, v in vals.items() if k in ("A", "B", "C")}) == 3
+
+
+@pytest.mark.parametrize("n", [3, 5, 7])
+def test_alldiff_linearization_matches_brute_force(n, no_ortools):
+    """Minimise sum(w_i * x_i) with x all different in 1..n: the optimum pairs the largest weight with 1."""
+    import itertools
+    w = [(i * 7) % (n + 2) + 1 for i in range(n)]
     m = OptimizationModel.model_validate({
-        "sets": [{"name": "s", "members": [{"id": "1"}, {"id": "2"}]}],
-        "variables": [_var("x", "integer", 1, 2, sets=["s"])],
-        "constraints": [], "all_different": [{"name": "ad", "vars": ["x[1]", "x[2]"]}], "objectives": []})
+        "variables": [_var(f"x{i}", "integer", 1, n) for i in range(n)],
+        "constraints": [], "all_different": [{"name": "ad", "vars": [f"x{i}" for i in range(n)]}],
+        "objectives": [_obj("o", [(f"x{i}", w[i]) for i in range(n)])]})
+    best = min(sum(a * b for a, b in zip(w, p)) for p in itertools.permutations(range(1, n + 1)))
+    r = optimize(m)
+    assert r.backend == "highs" and r.status == "optimal" and r.objective == pytest.approx(best)
+    assert r.verification.feasible
+
+
+def test_alldiff_without_finite_bounds_is_refused_with_the_reason(no_ortools):
+    m = OptimizationModel.model_validate({
+        "variables": [_var("x", "integer", 0, None), _var("y", "integer", 0, 3)],
+        "constraints": [], "all_different": [{"name": "ad", "vars": ["x", "y"]}], "objectives": []})
     with pytest.raises(ValidationFailed) as exc:
         optimize(m)
     assert exc.value.code == "backend_unavailable" and REASON in exc.value.message
+    assert "finite" in exc.value.message
+
+
+def test_alldiff_can_be_forced_to_highs_while_ortools_is_available():
+    r = optimize(example("csp").model, SolverSettings(backend="highs"))
+    assert r.backend == "highs" and r.verification.feasible
+
+
+def test_first_feasible_under_highs_is_never_called_optimal_unless_proven(no_ortools):
+    r = optimize(_hard_knapsack(), SolverSettings(mode="first_feasible", time_limit_seconds=30))
+    assert r.backend == "highs" and r.verification.feasible
+    if r.status == "optimal":
+        assert r.best_bound == pytest.approx(r.objective)
+    else:
+        assert r.status == "feasible" and not r.quality.proven_optimal
 
 
 def test_forced_ortools_backend_is_refused_with_the_reason(no_ortools):

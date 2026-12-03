@@ -109,7 +109,7 @@ class ConstraintDef(ApiModel):
 
 class AllDifferentDef(ApiModel):
     """Constraint-satisfaction constraint: the listed integer variables take pairwise different values.
-    Only CP-SAT supports it."""
+    Solved by CP-SAT, or by HiGHS through an exact binary linearization (finite integer bounds only)."""
     name: Name
     vars: list[Ref] = Field(min_length=2, max_length=2000)
 
@@ -251,6 +251,35 @@ class ParametricStudy(ApiModel):
         return self
 
 
+class TradeoffStudy(ApiModel):
+    """Trade-off curve between two objectives by the epsilon-constraint method: optimise ``primary`` while
+    ``secondary`` is held to evenly spaced limits between its two extreme values."""
+    primary: Name
+    secondary: Name
+    points: int = Field(7, ge=3, le=15, description="Limits on the secondary objective, including both ends")
+
+
+class TradeoffPoint(ApiModel):
+    index: int
+    secondary_limit: float | None = Field(description="Limit on the secondary objective (None for the two anchors)")
+    status: str
+    primary: float | None
+    secondary: float | None
+    proven_optimal: bool = Field(description="The constrained solve proved optimality; otherwise the point may not lie "
+                                              "on the true trade-off curve")
+    verified: bool = Field(description="The solution passed the independent constraint check")
+    dominated: bool = Field(description="Another verified point is at least as good on both objectives and better on one")
+
+
+class TradeoffResult(ApiModel):
+    primary: str
+    secondary: str
+    primary_sense: Literal["minimize", "maximize"]
+    secondary_sense: Literal["minimize", "maximize"]
+    points: list[TradeoffPoint]
+    notes: list[str] = Field(default_factory=list)
+
+
 class AnalysisOptions(ApiModel):
     diagnose_infeasibility: bool = True
     conflict_time_limit_seconds: Annotated[float, Field(allow_inf_nan=False, ge=0.5, le=120)] = 10.0
@@ -262,6 +291,7 @@ class AnalysisOptions(ApiModel):
     alternative_tolerance: Annotated[float, Field(allow_inf_nan=False, ge=0, le=1)] = Field(
         0.0, description="Relative objective degradation allowed for alternatives (0 = equally good)")
     baseline: dict[Ref, Number] | None = Field(None, description="A solution to evaluate under the same model")
+    tradeoff: TradeoffStudy | None = Field(None, description="Trade-off curve between two objectives")
 
     @model_validator(mode="after")
     def _baseline_size(self) -> AnalysisOptions:
@@ -473,6 +503,7 @@ class OptimizationResultPayload(ApiModel):
     parametric: list[ParametricResult]
     alternatives: list[AlternativeSolution]
     alternatives_note: str | None
+    tradeoff: TradeoffResult | None = None
     baseline: BaselineEvaluation | None
     explanation: Explanation
     notes: list[str]
@@ -536,6 +567,11 @@ class AllocationTemplate(ApiModel):
     unit_cost_column: str | None = Field(None, max_length=255, description="Cost per allocated unit (per resource)")
     expansion_cost_column: str | None = Field(None, max_length=255, description=(
         "Cost per unit of extra capacity; when given, capacity may be expanded (capacity planning)"))
+    fixed_cost_column: str | None = Field(None, max_length=255, description=(
+        "Fixed cost of using a resource at all (capacity planning with open/close decisions); a blank value means "
+        "the resource is already available, without an activation decision"))
+    max_open_resources: int | None = Field(None, ge=1, le=2000, description=(
+        "With fixed costs: at most this many resources with an activation decision may be used"))
     unmet_demand: Literal["soft", "hard"] = "soft"
     default_unmet_penalty: Annotated[float, Field(allow_inf_nan=False, ge=0, le=1e9)] = 1000.0
     integer_allocation: bool = False

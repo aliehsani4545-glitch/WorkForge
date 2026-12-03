@@ -101,6 +101,7 @@ export function TemplatePanel({ projectId, onBuilt, onClose }: { projectId: stri
         if (!v('demId') || !v('demAmt') || !v('resId') || !v('cap')) return 'Fill in the demand and capacity columns';
         return { template: 'allocation', demand_table: table, demand_id_column: v('demId'), demand_amount_column: v('demAmt'), demand_penalty_column: opt(v('demPen')),
           capacity_table: table2, resource_id_column: v('resId'), capacity_column: v('cap'), unit_cost_column: opt(v('unitCost')), expansion_cost_column: opt(v('expCost')),
+          fixed_cost_column: opt(v('fixedCost')), max_open_resources: v('maxOpen') ? Math.max(1, Math.trunc(Number(v('maxOpen')))) : null,
           unmet_demand: flags.hard ? 'hard' : 'soft', integer_allocation: flags.integer };
       case 'workload': {
         if (!tableOk(table)) return 'Choose the task table';
@@ -178,6 +179,8 @@ export function TemplatePanel({ projectId, onBuilt, onClose }: { projectId: stri
               {field('cap', 'Capacity column')}
               {field('unitCost', 'Unit cost column', 'Optional')}
               {field('expCost', 'Expansion cost column', 'Optional')}
+              {field('fixedCost', 'Fixed cost column', 'Optional: cost of using a resource at all (capacity planning). Blank = already available')}
+              {field('maxOpen', 'Most resources to use', 'Optional; needs the fixed cost column')}
             </div>
             <div className="flex flex-wrap gap-4">{check('hard', 'All demand must be met (hard)')}{check('integer', 'Whole units only')}</div>
           </>

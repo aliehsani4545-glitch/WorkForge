@@ -89,6 +89,16 @@ export interface AnalysisOptions {
   alternatives: number;
   alternative_tolerance: number;
   baseline: Record<string, number> | null;
+  tradeoff?: TradeoffStudy | null;
+}
+export interface TradeoffStudy { primary: string; secondary: string; points: number }
+export interface TradeoffPoint {
+  index: number; secondary_limit: number | null; status: string; primary: number | null; secondary: number | null;
+  proven_optimal: boolean; verified: boolean; dominated: boolean;
+}
+export interface TradeoffResult {
+  primary: string; secondary: string; primary_sense: 'minimize' | 'maximize'; secondary_sense: 'minimize' | 'maximize';
+  points: TradeoffPoint[]; notes: string[];
 }
 export interface OptimizeRequest {
   model: OptimizationModel;
@@ -251,6 +261,7 @@ export interface OptimizationResultPayload {
   alternatives: AlternativeSolution[];
   alternatives_note: string | null;
   baseline: BaselineEvaluation | null;
+  tradeoff?: TradeoffResult | null;
   explanation: Explanation;
   notes: string[];
   engine_version: string;
@@ -297,7 +308,7 @@ export interface TableRef {
 }
 export type TemplateRequest =
   | { template: 'assignment'; table: TableRef; row_label_column?: string | null; cost_columns?: string[]; sense?: ObjSense; tasks_per_row?: number; row_coverage?: 'exactly' | 'at_most'; column_coverage?: 'exactly' | 'at_most' }
-  | { template: 'allocation'; demand_table: TableRef; demand_id_column: string; demand_amount_column: string; demand_penalty_column?: string | null; capacity_table: TableRef; resource_id_column: string; capacity_column: string; unit_cost_column?: string | null; expansion_cost_column?: string | null; unmet_demand?: 'soft' | 'hard'; default_unmet_penalty?: number; integer_allocation?: boolean }
+  | { template: 'allocation'; demand_table: TableRef; demand_id_column: string; demand_amount_column: string; demand_penalty_column?: string | null; capacity_table: TableRef; resource_id_column: string; capacity_column: string; unit_cost_column?: string | null; expansion_cost_column?: string | null; fixed_cost_column?: string | null; max_open_resources?: number | null; unmet_demand?: 'soft' | 'hard'; default_unmet_penalty?: number; integer_allocation?: boolean }
   | { template: 'workload'; table: TableRef; task_id_column?: string | null; effort_column: string; workers: { id: string; label?: string | null; capacity: number }[]; enforce_capacity?: boolean }
   | { template: 'schedule_capacity'; schedule_model_id: string; work_days_per_week?: number | null; cost?: 'headcount' | 'weighted_hours' }
   | { template: 'selection'; table: TableRef; row_label_column?: string | null; value_column: string; budgets?: [string, number][]; min_selected?: number | null; max_selected?: number | null; use_rules?: boolean; rule_ids?: string[] };

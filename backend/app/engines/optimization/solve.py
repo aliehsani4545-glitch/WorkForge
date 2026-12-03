@@ -9,8 +9,8 @@ from app.models.optimization import SolverSettings
 
 from app.engines import ortools_loader
 
-from .backends import (RawResult, ShouldStop, SolveLimits, available_linear_backends, highs_available, solve_cp_sat,
-                       solve_highs, solve_linear)
+from .backends import (HIGHS_ERROR, RawResult, ShouldStop, SolveLimits, available_linear_backends, highs_alldiff_plan,
+                       highs_available, solve_cp_sat, solve_highs, solve_linear)
 from .forms import CpSatPlan, Form, build_form, cp_sat_plan, internal_objective_coefs
 from .model import Compiled, Obj
 
@@ -79,10 +79,16 @@ def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
     want = settings.backend
     ortools_ok = ortools_loader.ORTOOLS_ERROR is None
     fallback = "" if ortools_ok else " (OR-Tools is unavailable on this machine, so HiGHS from SciPy is used)"
+    if c.alldiff and (want == "highs" or not ortools_ok):
+        hplan = highs_alldiff_plan(form)
+        if not highs_available() or not hplan[0]:
+            why = HIGHS_ERROR if not highs_available() else hplan[1]
+            prefix = "" if ortools_ok else f"OR-Tools is unavailable on this machine ({ortools_loader.ORTOOLS_ERROR}), and "
+            raise ValidationFailed(f"All-different constraints cannot be solved here: {prefix}HiGHS cannot solve them "
+                                   f"exactly: {why}", code="backend_unavailable" if not ortools_ok else "backend_incompatible")
+        return Route("highs", "all-different constraints solved by HiGHS through an exact binary linearization"
+                     + ("" if want == "highs" else fallback))
     if c.alldiff:
-        if not ortools_ok:
-            raise ValidationFailed("All-different constraints need CP-SAT, and OR-Tools is unavailable on this machine: "
-                                   f"{ortools_loader.ORTOOLS_ERROR}", code="backend_unavailable")
         if not plan.ok:
             raise ValidationFailed(f"All-different constraints need CP-SAT, but CP-SAT cannot solve this model exactly: "
                                    f"{plan.reason}", code="backend_incompatible")

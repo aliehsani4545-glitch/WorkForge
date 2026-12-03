@@ -259,3 +259,40 @@ def test_forced_backend_must_fit():
         optimize(example("knapsack").model, SolverSettings(backend="glop"))
     with pytest.raises(ValidationFailed):
         optimize(example("production_lp").model, SolverSettings(backend="cp_sat"))
+
+
+# ---------------------------------------------------------------- trade-off curve
+def _two_objective_model():
+    # Produce x (profit 3, emissions 2) and y (profit 2, emissions 0.5); x + y <= 10, x <= 6.
+    return _m({"variables": [_var("x", upper=6), _var("y", upper=10)],
+               "constraints": [_con("cap", [("x", 1), ("y", 1)], "le", 10)],
+               "objectives": [_obj("profit", [("x", 3), ("y", 2)], "maximize"),
+                              _obj("emissions", [("x", 2), ("y", 0.5)], "minimize")]})
+
+
+def test_tradeoff_curve_is_monotone_verified_and_matches_hand_solution():
+    from app.models.optimization import TradeoffStudy
+    r = optimize(_two_objective_model(), analysis=AnalysisOptions(tradeoff=TradeoffStudy(
+        primary="profit", secondary="emissions", points=5)))
+    t = r.tradeoff
+    assert t is not None and len(t.points) == 5
+    pts = [p for p in t.points if p.verified]
+    assert len(pts) == 5 and all(p.proven_optimal for p in pts)
+    # Anchor 1: max profit = 6*3 + 4*2 = 26 at emissions 14; anchor 2: min emissions = 0 (produce nothing).
+    assert pts[0].primary == pytest.approx(26) and pts[0].secondary == pytest.approx(14)
+    assert pts[-1].secondary == pytest.approx(0)
+    # Along the curve, a tighter emissions limit never increases profit, and every limit is respected.
+    for a, b in zip(pts, pts[1:]):
+        assert b.primary <= a.primary + 1e-6 and b.secondary <= a.secondary + 1e-6
+    for p in pts[1:-1]:
+        assert p.secondary <= p.secondary_limit + 1e-6
+    # Interior point with emissions <= 7: both x + y <= 10 and 2x + 0.5y <= 7 bind: x = 4/3, y = 26/3 -> 64/3.
+    mid = pts[2]
+    assert mid.secondary_limit == pytest.approx(7) and mid.primary == pytest.approx(64 / 3)
+
+
+def test_tradeoff_validation():
+    from app.models.optimization import TradeoffStudy
+    with pytest.raises(ValidationFailed):
+        optimize(_two_objective_model(), analysis=AnalysisOptions(tradeoff=TradeoffStudy(primary="profit",
+                                                                                         secondary="nope")))

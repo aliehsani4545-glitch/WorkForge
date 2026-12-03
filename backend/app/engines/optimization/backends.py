@@ -22,7 +22,9 @@ from dataclasses import dataclass, field
 
 from app.engines.ortools_loader import ORTOOLS_ERROR, cp_model, pywraplp, require_ortools
 
-from .forms import CpSatPlan, Form, ceil_eps, floor_eps
+import dataclasses
+
+from .forms import CpSatPlan, Form, FRow, ceil_eps, floor_eps
 
 ShouldStop = Callable[[], bool]
 
@@ -337,6 +339,47 @@ def _sparse(rows: list[list[tuple[int, float]]], n: int, scale: list[float] | No
     return _csr((data, (ri, ci)), shape=(len(rows), n))
 
 
+HIGHS_ALLDIFF_MAX_BINARIES = 20_000
+FIRST_FEASIBLE_GAP = 1e9
+
+
+def highs_alldiff_plan(form: Form) -> tuple[bool, str]:
+    """Whether HiGHS can solve the form's all-different groups exactly by a binary linearization."""
+    total = 0
+    for name, idx, _guard in form.alldiff:
+        for i in idx:
+            if form.kinds[i] != "I" or form.lb[i] is None or form.ub[i] is None:
+                return False, (f"all-different group '{name}' has a variable without finite integer bounds; the exact "
+                               "linearization needs finite domains")
+            total += int(round(form.ub[i])) - int(round(form.lb[i])) + 1  # type: ignore[arg-type]
+    if total > HIGHS_ALLDIFF_MAX_BINARIES:
+        return False, (f"the all-different linearization would need {total} binary variables, more than "
+                       f"{HIGHS_ALLDIFF_MAX_BINARIES}")
+    return True, ""
+
+
+def _linearize_alldiff(form: Form) -> Form:
+    """Exact MIP form of all-different: x_i = sum_v v*z_iv, sum_v z_iv = 1, and per value sum_i z_iv <= 1."""
+    out = dataclasses.replace(form, kinds=list(form.kinds), lb=list(form.lb), ub=list(form.ub), rows=list(form.rows),
+                              alldiff=[])
+    for name, idx, _guard in form.alldiff:
+        by_value: dict[int, list[int]] = {}
+        for i in idx:
+            lo, hi = int(round(form.lb[i])), int(round(form.ub[i]))  # type: ignore[arg-type]
+            zs = []
+            for v in range(lo, hi + 1):
+                z = out.add_var("I", 0.0, 1.0)
+                zs.append((z, v))
+                by_value.setdefault(v, []).append(z)
+            out.rows.append(FRow([z for z, _ in zs], [1.0] * len(zs), 1.0, 1.0, f"alldiff:{name}:one"))
+            out.rows.append(FRow([i, *(z for z, _ in zs)], [1.0, *(-float(v) for _, v in zs)], 0.0, 0.0,
+                                 f"alldiff:{name}:value"))
+        for v, zs in sorted(by_value.items()):
+            if len(zs) > 1:
+                out.rows.append(FRow(zs, [1.0] * len(zs), None, 1.0, f"alldiff:{name}:{v}"))
+    return out
+
+
 def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None = None, *,
                 want_duals: bool = False) -> RawResult:
     """Solve a linear or mixed-integer form with HiGHS (SciPy). Statuses are mapped literally.
@@ -349,6 +392,16 @@ def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None 
         return RawResult(backend="highs", status="error", message=HIGHS_ERROR)
     if should_stop is not None and should_stop():
         return RawResult(backend="highs", status="cancelled")
+    if form.alldiff:
+        ok, why = highs_alldiff_plan(form)
+        if not ok:
+            return RawResult(backend="highs", status="invalid", message=f"HiGHS cannot solve this model exactly: {why}")
+        n_user = len(form.kinds)
+        res = solve_highs(_linearize_alldiff(form), limits, should_stop, want_duals=False)
+        if res.x is not None:
+            res.x = res.x[:n_user]
+        res.extra["alldiff_linearized"] = True
+        return res
     n = len(form.kinds)
     c = _np.zeros(n)
     for i, a in zip(form.obj_idx, form.obj_coef, strict=True):
@@ -410,9 +463,14 @@ def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None 
         cons = [_LinearConstraint(_sparse(rows, n), lo_v, hi_v)] if rows else []
         out = _milp(c, integrality=_np.array([1 if k == "I" else 0 for k in form.kinds]),
                     bounds=_Bounds(_np.array(lb, dtype=float), _np.array(ub, dtype=float)), constraints=cons,
-                    options={"time_limit": tl, "mip_rel_gap": limits.relative_gap, "presolve": True, "disp": False})
+                    options={"time_limit": tl, "presolve": True, "disp": False,
+                             # first-feasible: an unreachable gap target ends the search at the first incumbent
+                             "mip_rel_gap": FIRST_FEASIBLE_GAP if limits.first_feasible else limits.relative_gap})
         res.seconds = time.perf_counter() - started
-        if out.status == 0:
+        if out.status == 0 and limits.first_feasible:
+            res.status = "feasible"  # stopped by the first-feasible gap target: optimality is not claimed
+            res.extra["first_feasible"] = True
+        elif out.status == 0:
             res.status = "optimal"
         elif out.status == 1:
             res.status = "feasible" if out.x is not None else "unknown"
@@ -431,6 +489,9 @@ def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None 
             res.bound = float(bb) + form.obj_const if bb is not None and abs(bb) < 1e300 else None
             if res.status == "optimal" and res.bound is None:
                 res.bound = res.objective
+            tol = 1e-9 * max(1.0, abs(res.objective))
+            if res.extra.get("first_feasible") and res.bound is not None and abs(res.bound - res.objective) <= tol:
+                res.status = "optimal"  # the first incumbent was proven optimal by its own bound
     res.deterministic = not res.time_limited
     if should_stop is not None and should_stop():
         res.status = "cancelled"

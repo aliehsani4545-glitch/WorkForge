@@ -1,0 +1,79 @@
+# Completion of the four PARTIAL modules
+
+**Rule.** A module's registry status changes from `partial` to `available` only when every item below is
+**exists** or **done**, each with an automated test and an end-to-end step. Items marked **unsupported** must
+be documented in the product and refused or reported, never approximated. A label is never changed on its own.
+
+Status of each item:
+- **exists**: it was already implemented and tested before this work. The test is cited.
+- **done**: it was implemented in this work. The test is cited.
+- **unsupported**: it is deliberately not done. The reason is given.
+
+Section status: *in progress (2026-12-03)*. Each section is filled in when its module is committed.
+
+## 1. Optimization Lab
+
+| Requirement | Before | Status | Evidence |
+|---|---|---|---|
+| Linear and mixed-integer optimization | GLOP/SCIP/CBC/CP-SAT, plus the HiGHS fallback | exists | `test_engine.py`, `test_highs_fallback.py` |
+| Constraint satisfaction | CP-SAT only; HiGHS refused all-different constraints | done: exact binary linearization for HiGHS | `test_highs_fallback.py::test_alldiff_linearization_matches_brute_force`, `test_alldiff_is_solved_exactly_by_linearization_without_ortools` |
+| Resource allocation | `allocation` template | exists | `test_templates.py::test_allocation_template_soft_unmet_and_expansion` |
+| Capacity planning | capacity expansion per unit; `schedule_capacity` | done: fixed cost per resource (open/close), `max_open_resources` | `test_allocation_capacity_planning_with_fixed_costs_matches_brute_force`, `test_capacity_planning_template_and_tradeoff_through_the_api` |
+| Cost and workload optimization | `assignment`, `workload` templates | exists | `test_templates.py` |
+| Multi-objective | weighted sum, lexicographic | done: trade-off curve (epsilon-constraint), UI tab, two-objective example | `test_tradeoff_curve_is_monotone_verified_and_matches_hand_solution`, `OptimizationLab.test.tsx`, `optimization-lab.e2e.ts` (trade-off test) |
+| Alternative solution comparison | no-good cuts, near-optimal window | exists | `test_alternatives_with_ties_and_near_optimal_window` |
+| Sensitivity analysis | LP duals and reduced costs, parametric re-solves | exists | `test_lp_optimum_duals_and_reduced_costs`, `test_dual_sign_matches_a_resolve` |
+| Feasibility explanations | elastic phase 1, irreducible conflict set | exists | `test_infeasible_lp_conflict_set_is_irreducible` |
+| First-feasible mode under HiGHS | searched for the optimum instead | done: stops at the first incumbent, labelled `feasible` unless proven | `test_first_feasible_under_highs_is_never_called_optimal_unless_proven` |
+| Rule Builder mapping in the selection template | sum/count rules mapped; min/max/mean/distinct, `ne` and soft unique not mapped | done for hard min/max/distinct_count (every comparison) and mean (<=, >=). Unsupported, refused with the reason: `ne`, mean with strict or exact comparison, the soft forms of these aggregates, and soft unique | `test_order_aggregate_rules_map_exactly_brute_force` (34 cases × 10 random tables, against `evaluate_rule`), `test_unmappable_aggregates_are_reported_with_the_reason` |
+
+**Optimization verdict: complete.** Every row is exists or done; the unsupported rule forms are refused with a
+reason, never approximated. The registry status is `available`. This is asserted by
+`test_registry_lists_optimization_as_available_with_the_closed_gaps`.
+
+**Remaining limitations:**
+- MIP duals are not shown.
+- Alternatives need integer variables.
+- The trade-off curve covers two objectives only.
+
+## 2. Graph Studio
+
+| Requirement | Before | Status | Evidence |
+|---|---|---|---|
+| Cross-sheet formula dependencies | sheet and cell graphs from X-Ray | exists | `tests/engines/graph_intelligence` |
+| Dynamic references (INDIRECT/OFFSET/names) | flagged as cells only | gap → resolved edges, a separate kind, basis "resolved from literals" | |
+| Entity relationships | edge-list tables (source/target) | gap → entity-column builder (k-partite links between entity columns of a row) | |
+| Operational process analysis | none | gap → event-log builder (case, activity, time → directly-follows graph with counts and durations) | |
+| Directed/undirected, components, centrality, paths, cycles, chains, impact | implemented | exists | `tests/engines/graph_intelligence`, `graph-studio.e2e.ts` |
+| Relationship changes | none | gap → `graphs` comparison kind (see 3) | |
+| Traceability and staleness | node evidence; X-Ray staleness not checked | gap → stale flag when the source file changed | |
+| Structured references (Excel tables) | unresolved nodes | to check: the X-Ray record has no table definitions | |
+
+## 3. Comparison Studio
+
+| Requirement | Before | Status | Evidence |
+|---|---|---|---|
+| Original vs modified datasets | `datasets` kind | exists; date columns compared by counts only → gap: min/max/span | |
+| Alternative scenarios, schedules | `schedules` kind | exists | `test_schedules_comparison_of_baseline_and_scenario` |
+| Different optimization results; historical vs current; multi-dimensional | `results` kind, up to 10 sides, metric by metric | exists | `test_compare_sides_*`, `test_identical_runs_and_three_sides` |
+| Changed assumptions | parameter, seed and engine-version diffs | exists | `test_parameter_differences_dotted_paths` |
+| Different analytical models; differences in constraints | none | gap → `models` kind (saved model versions) | |
+| New and removed risks | none | gap → findings diff in results comparisons | |
+| Relationship changes | none | gap → `graphs` kind | |
+| Incompatible metrics flagged | unit/basis checks give `not_comparable` | exists | `test_unit_mismatch_is_not_comparable_and_not_converted` |
+| Workbook rows inserted or moved | every row below an insertion showed as changed | gap → deterministic row alignment | |
+| Schedule cost | runs record no cost | unsupported (no cost data in scheduling models) | |
+
+## 4. Review Protocol (manual Claude collaboration)
+
+| Requirement | Before | Status | Evidence |
+|---|---|---|---|
+| Multiple analysis rounds, history | rounds, imports, verification responses | exists | `test_review_*`, `review-center.e2e.ts` |
+| Structured findings, evidence references | WRP schema | exists | `test_wrp_schemas` |
+| Pseudonymization | anonymized extracts | exists for files; must extend to results | |
+| Versioned case packages | packages hold files and schedule models only | gap → results-index entries and a pinned case version in packages | |
+| Recommendation verification | 9 catalogue methods (data, workbook, schedule) | gap → `result_metric_check`, `optimization_scenario` | |
+| Scenario generation | reviewer schedule scenarios → model (explicit action) | gap → the same for optimization models | |
+| Historical review comparisons | `reviews` comparison kind, review compare | exists | `test_reviews_comparison_is_stored` |
+| Audit trails | activity log | exists | `_activity` assertions in the API tests |
+| Claude external, no AI API | file-based | exists | dependency check (RELEASE_AUDIT) |

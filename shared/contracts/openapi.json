@@ -295,7 +295,7 @@
       },
       "AllDifferentDef": {
         "additionalProperties": false,
-        "description": "Constraint-satisfaction constraint: the listed integer variables take pairwise different values.\nOnly CP-SAT supports it.",
+        "description": "Constraint-satisfaction constraint: the listed integer variables take pairwise different values.\nSolved by CP-SAT, or by HiGHS through an exact binary linearization (finite integer bounds only).",
         "properties": {
           "name": {
             "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
@@ -381,10 +381,37 @@
             "description": "Cost per unit of extra capacity; when given, capacity may be expanded (capacity planning)",
             "title": "Expansion Cost Column"
           },
+          "fixed_cost_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fixed cost of using a resource at all (capacity planning with open/close decisions); a blank value means the resource is already available, without an activation decision",
+            "title": "Fixed Cost Column"
+          },
           "integer_allocation": {
             "default": false,
             "title": "Integer Allocation",
             "type": "boolean"
+          },
+          "max_open_resources": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With fixed costs: at most this many resources with an activation decision may be used",
+            "title": "Max Open Resources"
           },
           "resource_id_column": {
             "maxLength": 255,
@@ -503,6 +530,17 @@
             "description": "LP duals (shadow prices) and reduced costs, when the solver gives them",
             "title": "Sensitivity",
             "type": "boolean"
+          },
+          "tradeoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeoffStudy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trade-off curve between two objectives"
           }
         },
         "title": "AnalysisOptions",
@@ -20764,6 +20802,36 @@
         ],
         "title": "Theme",
         "type": "string"
+      },
+      "TradeoffStudy": {
+        "additionalProperties": false,
+        "description": "Trade-off curve between two objectives by the epsilon-constraint method: optimise ``primary`` while\n``secondary`` is held to evenly spaced limits between its two extreme values.",
+        "properties": {
+          "points": {
+            "default": 7,
+            "description": "Limits on the secondary objective, including both ends",
+            "maximum": 15.0,
+            "minimum": 3.0,
+            "title": "Points",
+            "type": "integer"
+          },
+          "primary": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Primary",
+            "type": "string"
+          },
+          "secondary": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\-]{0,39}$",
+            "title": "Secondary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "primary",
+          "secondary"
+        ],
+        "title": "TradeoffStudy",
+        "type": "object"
       },
       "TriangularDist": {
         "additionalProperties": false,

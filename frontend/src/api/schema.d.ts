@@ -2018,7 +2018,7 @@ export interface components {
         /**
          * AllDifferentDef
          * @description Constraint-satisfaction constraint: the listed integer variables take pairwise different values.
-         *     Only CP-SAT supports it.
+         *     Solved by CP-SAT, or by HiGHS through an exact binary linearization (finite integer bounds only).
          */
         AllDifferentDef: {
             /** Name */
@@ -2055,10 +2055,20 @@ export interface components {
              */
             expansion_cost_column?: string | null;
             /**
+             * Fixed Cost Column
+             * @description Fixed cost of using a resource at all (capacity planning with open/close decisions); a blank value means the resource is already available, without an activation decision
+             */
+            fixed_cost_column?: string | null;
+            /**
              * Integer Allocation
              * @default false
              */
             integer_allocation: boolean;
+            /**
+             * Max Open Resources
+             * @description With fixed costs: at most this many resources with an activation decision may be used
+             */
+            max_open_resources?: number | null;
             /** Resource Id Column */
             resource_id_column: string;
             /**
@@ -2123,6 +2133,8 @@ export interface components {
              * @default true
              */
             sensitivity: boolean;
+            /** @description Trade-off curve between two objectives */
+            tradeoff?: components["schemas"]["TradeoffStudy"] | null;
         };
         /** AnalysisResult */
         AnalysisResult: {
@@ -9930,6 +9942,23 @@ export interface components {
          * @enum {string}
          */
         Theme: "system" | "dark" | "light";
+        /**
+         * TradeoffStudy
+         * @description Trade-off curve between two objectives by the epsilon-constraint method: optimise ``primary`` while
+         *     ``secondary`` is held to evenly spaced limits between its two extreme values.
+         */
+        TradeoffStudy: {
+            /**
+             * Points
+             * @description Limits on the secondary objective, including both ends
+             * @default 7
+             */
+            points: number;
+            /** Primary */
+            primary: string;
+            /** Secondary */
+            secondary: string;
+        };
         /** TriangularDist */
         TriangularDist: {
             /** High */

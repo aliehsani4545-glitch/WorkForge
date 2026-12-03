@@ -145,8 +145,12 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
                  (t.demand_penalty_column, "unmet penalty")):
         _require(ddf, c, w)
     for c, w in ((t.resource_id_column, "resource id"), (t.capacity_column, "capacity"),
-                 (t.unit_cost_column, "unit cost"), (t.expansion_cost_column, "expansion cost")):
+                 (t.unit_cost_column, "unit cost"), (t.expansion_cost_column, "expansion cost"),
+                 (t.fixed_cost_column, "fixed cost")):
         _require(cdf, c, w)
+    if t.max_open_resources is not None and not t.fixed_cost_column:
+        raise ValidationFailed("max_open_resources needs a fixed cost column (the activation decision)",
+                               code="template_invalid")
     notes: list[str] = []
     d_lab = _labels(ddf, t.demand_id_column, "Demand")
     r_lab = _labels(cdf, t.resource_id_column, "Resource")
@@ -157,6 +161,8 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
     caps = _numbers(cdf, t.capacity_column)
     ucost = _numbers(cdf, t.unit_cost_column) if t.unit_cost_column else [None] * cdf.height
     ecost = _numbers(cdf, t.expansion_cost_column) if t.expansion_cost_column else [None] * cdf.height
+    fcost = _numbers(cdf, t.fixed_cost_column) if t.fixed_cost_column else [None] * cdf.height
+    fixed_by_label = {r_lab[i]: fcost[i] for i in range(cdf.height)}
     demands = [(d_lab[i], amounts[i], pens[i]) for i in range(ddf.height) if amounts[i] is not None]
     if len(demands) < ddf.height:
         notes.append(f"{ddf.height - len(demands)} demand row(s) have no numeric amount and are left out.")
@@ -180,6 +186,12 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
     if expandable:
         variables.append({"name": "expand", "label": "Extra capacity", "kind": kind, "index_sets": ["resources"],
                           "lower": 0})
+    fixed = t.fixed_cost_column is not None
+    openable = [rid for (rname, *_rest), rid in zip(resources, rids, strict=True)
+                if fixed and fixed_by_label.get(rname) is not None]
+    if openable:
+        variables.append({"name": "open", "label": "Use resource", "kind": "binary", "index_sets": ["openable"]})
+    total_demand = sum(a for _d, a, _p in demands)
     cons: list[dict[str, Any]] = []
     missing_pen = 0
     for (dname, amount, pen), did in zip(demands, dids, strict=True):
@@ -197,8 +209,17 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
         terms = [{"var": f"alloc[{rid},{did}]", "coef": 1} for did in dids]
         if expandable:
             terms.append({"var": f"expand[{rid}]", "coef": -1})
+        if rid in openable:
+            terms.append({"var": f"open[{rid}]", "coef": -cap})
+            fc = fixed_by_label[rname]
+            if fc:
+                obj_terms.append({"var": f"open[{rid}]", "coef": fc})
+            if expandable:  # extra capacity only on a used resource; more than the total demand is never needed
+                cons.append({"name": f"expand_if_open[{rid}]", "label": f"{rname}: expansion only if used",
+                             "group": "capacity", "sense": "le", "rhs": 0,
+                             "terms": [{"var": f"expand[{rid}]", "coef": 1}, {"var": f"open[{rid}]", "coef": -total_demand}]})
         cons.append({"name": f"capacity[{rid}]", "label": f"Capacity {rname}", "group": "capacity", "sense": "le",
-                     "rhs": cap, "terms": terms})
+                     "rhs": 0 if rid in openable else cap, "terms": terms})
         if uc is not None:
             obj_terms += [{"var": f"alloc[{rid},{did}]", "coef": uc} for did in dids if uc != 0]
         elif t.unit_cost_column:
@@ -209,13 +230,20 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
                              "group": "capacity", "sense": "le", "rhs": 0, "terms": [{"var": f"expand[{rid}]", "coef": 1}]})
             elif ec != 0:
                 obj_terms.append({"var": f"expand[{rid}]", "coef": ec})
-    objectives = [{"name": "cost", "label": "Allocation and expansion cost", "sense": "minimize", "terms": obj_terms}] \
-        if obj_terms else []
+    if openable and t.max_open_resources is not None:
+        cons.append({"name": "max_open", "label": f"At most {t.max_open_resources} resource(s) used", "group": "capacity",
+                     "sense": "le", "rhs": t.max_open_resources,
+                     "terms": [{"var": f"open[{rid}]", "coef": 1} for rid in openable]})
+    objectives = [{"name": "cost", "label": "Allocation, expansion and fixed cost", "sense": "minimize",
+                   "terms": obj_terms}] if obj_terms else []
+    extra_sets = [{"name": "openable", "members": [{"id": rid, "label": r[0]} for r, rid in zip(resources, rids)
+                                                   if rid in openable]}] if openable else []
     model = OptimizationModel.model_validate({
-        "name": "Resource allocation" + (" and capacity planning" if expandable else ""),
+        "name": "Resource allocation" + (" and capacity planning" if expandable or openable else ""),
         "description": f"Demands from '{demand.table_id}', capacities from '{capacity.table_id}'.",
         "sets": [{"name": "resources", "members": [{"id": i, "label": r[0]} for i, r in zip(rids, resources)]},
-                 {"name": "demands", "members": [{"id": i, "label": d[0]} for i, d in zip(dids, demands)]}],
+                 {"name": "demands", "members": [{"id": i, "label": d[0]} for i, d in zip(dids, demands)]},
+                 *extra_sets],
         "variables": variables, "constraints": cons, "objectives": objectives})
     notes.insert(0, f"{len(resources)} resource(s), {len(demands)} demand(s); unmet demand is {t.unmet_demand}"
                     + (f" (penalty per unit from '{t.demand_penalty_column}', default {t.default_unmet_penalty:g})"
@@ -225,6 +253,12 @@ def allocation(t: AllocationTemplate, demand: LoadedTable, capacity: LoadedTable
     if missing_cost:
         notes.append(f"{missing_cost} resource(s) have no unit cost; their allocations carry no cost (stated, not 0 "
                      "by assumption: the cost column is blank there).")
+    if fixed:
+        always = len(resources) - len(openable)
+        notes.append(f"Capacity planning: {len(openable)} resource(s) have a fixed cost and are used only if chosen"
+                     + (f" (at most {t.max_open_resources})" if t.max_open_resources is not None else "") + "."
+                     + (f" {always} resource(s) have no fixed cost value and are treated as already available, without "
+                        "an activation decision." if always else ""))
     if not obj_terms:
         notes.append("No cost data: the model only minimises unmet demand (soft) or checks feasibility (hard).")
     return TemplateResult(model=model, source=f"allocation template on '{demand.table_id}' and '{capacity.table_id}'",
@@ -452,6 +486,131 @@ def selection(t: SelectionTemplate, table: LoadedTable, rules: list[Rule],
                           rule_mappings=mappings)
 
 
+def _map_order_aggregate(rule: Rule, body: AggregateRule, df: pl.DataFrame, compiled: Any, var: list[str],
+                         cons: list[dict[str, Any]], sets: list[dict[str, Any]], variables: list[dict[str, Any]],
+                         base: str, k: int) -> RuleMapping:
+    """Hard min/max/mean/distinct_count rules, mapped exactly to the rule engine's semantics on the chosen rows:
+
+    - nulls are ignored; a min/max/mean over no non-null value is null and the rule fails;
+    - distinct_count ignores nulls and is 0 for no value;
+    - without group_by the rule always applies (an empty choice is evaluated too); with group_by it applies only
+      to groups that have a chosen row (``y_g`` = the group exists, linked both ways to the rows).
+    Each case is checked against ``evaluate_rule`` by brute force in the tests."""
+    frame = _internal(df)
+    if compiled.when is not None:
+        frame = frame.filter(compiled.when)
+    col = internal_name(df.columns.index(body.column)) if body.column else None
+    frame = frame.with_columns(pl.col(col).alias("__wf_val") if col else pl.lit(None).alias("__wf_val"))
+    keys = [internal_name(df.columns.index(g)) for g in body.group_by]
+    if keys:
+        grouped = frame.group_by(keys, maintain_order=True).agg(pl.col("__wf_row"), pl.col("__wf_val"))
+        groups = list(zip(grouped.get_column("__wf_row").to_list(), grouped.get_column("__wf_val").to_list()))
+    else:
+        groups = [(frame.get_column("__wf_row").to_list(), frame.get_column("__wf_val").to_list())]
+    agg, op, c = body.aggregate, body.op, body.value
+    cmp = {"le": lambda a: a <= c, "lt": lambda a: a < c, "ge": lambda a: a >= c, "gt": lambda a: a > c,
+           "eq": lambda a: a == c}[op]
+    names: list[str] = []
+    fam = f"grp{k + 1}_{base[-8:]}"
+    if keys:
+        sets.append({"name": f"g{k + 1}_{base[-8:]}", "label": f"Groups of {rule.name}"[:200],
+                     "members": [{"id": f"g{g + 1}"} for g in range(len(groups))]})
+        variables.append({"name": fam, "label": f"{rule.name}: group has a chosen row"[:200], "kind": "binary",
+                          "index_sets": [f"g{k + 1}_{base[-8:]}"]})
+    zfam = f"val{k + 1}_{base[-8:]}"
+    zmembers: list[dict[str, Any]] = []
+
+    def add(name: str, label: str, terms: list[dict[str, Any]], sense: str, ycoef: float, g: int) -> None:
+        """terms + ycoef * y_g  <sense>  0, with y_g = 1 when the rule has no group_by."""
+        rhs = 0.0
+        terms = list(terms)
+        if ycoef:
+            if keys:
+                terms.append({"var": f"{fam}[g{g + 1}]", "coef": ycoef})
+            else:
+                rhs = -ycoef
+        if not terms:
+            if not {"le": 0 <= rhs, "ge": 0 >= rhs, "eq": rhs == 0}[sense]:
+                # 0 <sense> rhs is false: no choice can satisfy it; keep it so the model reports infeasibility.
+                terms = [{"var": var[0], "coef": 0}]
+            else:
+                return
+        cons.append({"name": name, "label": label[:200], "group": "rules", "sense": sense, "rhs": rhs,
+                     "terms": terms})
+        names.append(name)
+
+    for g, (rows, vals) in enumerate(groups):
+        tag = f"{base}[g{g + 1}" if keys else f"{base}["
+        if keys:
+            y = f"{fam}[g{g + 1}]"
+            for i in rows:
+                cons.append({"name": f"{tag}_l{i}]", "label": f"{rule.name}: group {g + 1} link",
+                             "group": "rule links", "sense": "le", "rhs": 0,
+                             "terms": [{"var": var[i], "coef": 1}, {"var": y, "coef": -1}]})
+            cons.append({"name": f"{tag}_u]", "label": f"{rule.name}: group {g + 1} exists only if chosen",
+                         "group": "rule links", "sense": "le", "rhs": 0,
+                         "terms": [{"var": y, "coef": 1}, *({"var": var[i], "coef": -1} for i in rows)]})
+        nonnull = [(i, float(v)) for i, v in zip(rows, vals) if v is not None] if agg != "distinct_count" else []
+        if agg in ("min", "max"):
+            # max <= c / < c, min >= c / > c: every chosen value must satisfy it, and one must exist.
+            # max >= c / > c, min <= c / < c: one chosen value must satisfy it.
+            # eq: values beyond c are excluded and one value equal to c must be chosen.
+            every = (agg == "max" and op in ("le", "lt")) or (agg == "min" and op in ("ge", "gt"))
+            if op == "eq":
+                beyond = [i for i, v in nonnull if (v > c if agg == "max" else v < c)]
+                witness = [i for i, v in nonnull if v == c]
+            elif every:
+                beyond = [i for i, v in nonnull if not cmp(v)]
+                witness = [i for i, v in nonnull if cmp(v)]
+            else:
+                beyond, witness = [], [i for i, v in nonnull if cmp(v)]
+            if beyond:
+                add(f"{tag}_x]", f"{rule.name}: rows that would break the {agg}", [{"var": var[i], "coef": 1}
+                                                                                      for i in beyond], "le", 0, g)
+            add(f"{tag}_w]", f"{rule.name}: a chosen row must give the {agg}",
+                [{"var": var[i], "coef": 1} for i in witness], "ge", -1, g)
+        elif agg == "mean":
+            add(f"{tag}_m]", f"{rule.name}: mean of chosen values {op} {c:g}",
+                [{"var": var[i], "coef": v - c} for i, v in nonnull if v != c] or [], op, 0, g)
+            add(f"{tag}_n]", f"{rule.name}: a chosen non-blank value must exist",
+                [{"var": var[i], "coef": 1} for i, _v in nonnull], "ge", -1, g)
+        else:  # distinct_count
+            by_value: dict[Any, list[int]] = {}
+            for i, v in zip(rows, vals):
+                if v is not None:
+                    by_value.setdefault(v, []).append(i)
+            zterms = []
+            for u, members in enumerate(by_value.values()):
+                zid = f"g{g + 1}v{u + 1}"
+                zmembers.append({"id": zid})
+                z = f"{zfam}[{zid}]"
+                zterms.append({"var": z, "coef": 1})
+                for i in members:  # z = OR of the rows holding this value, exactly
+                    cons.append({"name": f"{tag}_z{u + 1}_{i}]", "label": f"{rule.name}: value link",
+                                 "group": "rule links", "sense": "le", "rhs": 0,
+                                 "terms": [{"var": var[i], "coef": 1}, {"var": z, "coef": -1}]})
+                cons.append({"name": f"{tag}_zu{u + 1}]", "label": f"{rule.name}: value counted only if chosen",
+                             "group": "rule links", "sense": "le", "rhs": 0,
+                             "terms": [{"var": z, "coef": 1}, *({"var": var[i], "coef": -1} for i in members)]})
+            sense, rhs = {"le": ("le", c), "ge": ("ge", c), "eq": ("eq", c),
+                          "lt": ("le", float(math.ceil(c) - 1)), "gt": ("ge", float(math.floor(c) + 1))}[op]
+            if op == "eq" and c != round(c):
+                add(f"{tag}_d]", f"{rule.name}: no whole count equals {c:g}", [], "le", 1, g)
+            else:
+                add(f"{tag}_d]", f"{rule.name}: distinct values {sense} {rhs:g}", zterms, sense, -rhs, g)
+    if zmembers:
+        sets.append({"name": f"v{k + 1}_{base[-8:]}", "label": f"Distinct values of {rule.name}"[:200],
+                     "members": zmembers})
+        variables.append({"name": zfam, "label": f"{rule.name}: value is among the chosen rows"[:200],
+                          "kind": "binary", "index_sets": [f"v{k + 1}_{base[-8:]}"]})
+    scope = (f"per group of {', '.join(body.group_by)} that has a chosen row" if keys
+             else "over the whole choice (an empty choice is evaluated too)")
+    return RuleMapping(rule_id=rule.id, rule_name=rule.name, mapped=True, constraints=names,
+                       reason=f"{agg} of {body.column or 'rows'} over the chosen rows {op} {c:g}, {scope}; blank values "
+                              "are ignored as the rule engine ignores them, and a group with no value fails "
+                              f"{'nothing' if agg == 'distinct_count' else 'the rule'}.")
+
+
 def _rule_name(rule: Rule) -> str:
     return "rule_" + re.sub(r"[^A-Za-z0-9]", "", rule.id)[-16:]
 
@@ -511,14 +670,19 @@ def _map_rule(rule: Rule, df: pl.DataFrame, var: list[str], cons: list[dict[str,
         return no("Soft unique rules are not mapped: their penalty counts every row of a duplicated key, which is "
                   "not linear in the choice.")
     assert isinstance(body, AggregateRule)
-    if body.aggregate not in ("sum", "count"):
-        return no(f"'{body.aggregate}' aggregates are not linear in the choice (an empty or all-null group changes "
-                  "the result); only sum and count rules are mapped.")
     if body.op == "ne":
         return no("'not equal' is not a convex condition; it is not mapped.")
     compiled = compile_rule(body, df.schema)
     if compiled.errors:
         return no("The rule does not compile on this table: " + " ".join(compiled.errors))
+    if body.aggregate not in ("sum", "count"):
+        if soft:
+            return no(f"Soft '{body.aggregate}' rules are not mapped: their penalty per violated group needs a "
+                      "violation indicator per group, which this template does not build. Hard rules are mapped.")
+        if body.aggregate == "mean" and body.op not in ("le", "ge"):
+            return no("Mean rules are mapped only with <= or >=: strict or exact comparison of a mean is not "
+                      "linear without a tolerance, and a tolerance would change the rule.")
+        return _map_order_aggregate(rule, body, df, compiled, var, cons, sets, variables, base, k)
     frame = _internal(df)
     if compiled.when is not None:
         frame = frame.filter(compiled.when)

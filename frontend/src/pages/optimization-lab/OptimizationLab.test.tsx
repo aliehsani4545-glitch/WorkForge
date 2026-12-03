@@ -127,6 +127,22 @@ describe('ResultView', () => {
     expect(view.textContent).toContain('demand by 2');
     expect(screen.getByText('unknown', { selector: '[data-testid="objective-value"]' })).toBeTruthy();
   });
+
+  it('shows a trade-off curve with unproven and dominated points marked', () => {
+    const p = payload({
+      tradeoff: { primary: 'profit', secondary: 'risk', primary_sense: 'maximize', secondary_sense: 'minimize', notes: ['Epsilon-constraint method.'],
+        points: [
+          { index: 1, secondary_limit: null, status: 'optimal', primary: 30, secondary: 9, proven_optimal: true, verified: true, dominated: false },
+          { index: 2, secondary_limit: 6, status: 'feasible', primary: 21, secondary: 6, proven_optimal: false, verified: true, dominated: true },
+        ] },
+    });
+    render(<ResultView result={result(p)} payload={p} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Trade-off (2)' }));
+    const view = screen.getByTestId('tradeoff-view');
+    expect(view.textContent).toContain('anchor');
+    expect(view.textContent).toContain('feasible (unproven) · dominated');
+    expect(view.textContent).toContain('Epsilon-constraint method.');
+  });
 });
 
 function renderPage() {

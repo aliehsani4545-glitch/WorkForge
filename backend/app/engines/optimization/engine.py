@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from app.core.errors import ValidationFailed
+
 from app.models.optimization import (AnalysisOptions, ConstraintReport, Explanation, ModelSummary, ObjectiveValue,
                                      OptimizationModel, OptimizationResultPayload, Quality, SensitivityReport,
                                      SolverSettings, StageReport, VariableValue, Verification)
@@ -19,6 +21,7 @@ from .backends import ShouldStop
 from .evaluate import Evaluation, combined_value, evaluate
 from .model import Compiled, compile_model, fingerprint_model
 from .solve import MainOutcome, Route, choose_backend, rel_gap, run_main
+from .tradeoff import tradeoff
 
 ENGINE_VERSION = "1.0"
 Progress = Callable[[float, str], None]
@@ -106,6 +109,12 @@ def optimize(model: OptimizationModel, settings: SolverSettings | None = None, a
     c = compile_model(model)
     for study in analysis.parametric:
         validate_study(c, study)
+    if analysis.tradeoff is not None:
+        names = {o.name for o in model.objectives}
+        missing = [n for n in (analysis.tradeoff.primary, analysis.tradeoff.secondary) if n not in names]
+        if missing or analysis.tradeoff.primary == analysis.tradeoff.secondary:
+            raise ValidationFailed("The trade-off needs two different objectives of the model"
+                                   + (f"; not found: {', '.join(missing)}" if missing else ""), code="tradeoff_invalid")
     route = choose_backend(c, settings)
     pclass = c.problem_class()
     report(0.05, f"Solving with {BACKEND_NAMES.get(route.backend, route.backend)}")
@@ -246,6 +255,10 @@ def optimize(model: OptimizationModel, settings: SolverSettings | None = None, a
                 alt_note = "No alternatives: the main solve found no solution."
     except _Cancelled as exc:
         raise OptimizationCancelled() from exc
+    tradeoff_result = None
+    if analysis.tradeoff is not None:
+        report(0.85, "Computing the trade-off curve")
+        tradeoff_result = tradeoff(model, settings, analysis.tradeoff, should_stop)
     if analysis.baseline is not None:
         report(0.95, "Evaluating the baseline")
         baseline = evaluate_baseline(c, analysis.baseline, (sense, objective),
@@ -272,7 +285,7 @@ def optimize(model: OptimizationModel, settings: SolverSettings | None = None, a
         backend_reason=route.reason, deterministic=reproducible, solve_seconds=round(main.seconds, 4),
         summary=_summary(c), variables=variables, constraints=constraints, verification=verification,
         conflict=conflict, sensitivity=sensitivity, parametric=parametric_results, alternatives=alts,
-        alternatives_note=alt_note, baseline=baseline, explanation=explanation, notes=notes,
+        alternatives_note=alt_note, tradeoff=tradeoff_result, baseline=baseline, explanation=explanation, notes=notes,
         engine_version=ENGINE_VERSION)
 
 
@@ -325,8 +338,7 @@ def _limitations(c: Compiled, status: str, main: MainOutcome, route: Route, sett
     if route.backend in ("scip", "cbc", "highs") and main.time_limited:
         out.append("A wall-clock time limit ended the MIP search, so a re-run can return a different solution.")
     if route.backend == "highs":
-        out.append("HiGHS (SciPy) cannot be interrupted mid-solve; a cancel takes effect at its time limit. "
-                   "First-feasible mode is not available with HiGHS, so it searches for the optimum.")
+        out.append("HiGHS (SciPy) cannot be interrupted mid-solve; a cancel takes effect at its time limit.")
     if route.backend == "cbc":
         out.append("CBC cannot be interrupted mid-solve; a cancel takes effect at its time limit.")
     if settings.workers > 1:

@@ -130,3 +130,47 @@ def test_template_from_scheduling_model(client):
     nf = client.post(f"{P}/{pid}/optimization/templates", json={"template": "schedule_capacity",
                                                                 "schedule_model_id": "scm_missing"})
     assert nf.status_code == 404
+
+
+def test_capacity_planning_template_and_tradeoff_through_the_api(client, tmp_path: Path):
+    pid = _project(client, "OptCap")["id"]
+    dem = tmp_path / "demand.csv"
+    dem.write_text("id,amount\nd1,30\nd2,20\n", encoding="utf-8")
+    cap = tmp_path / "sites.csv"
+    # Site A is already available (blank fixed cost); B and C cost 100 and 40 to open.
+    cap.write_text("site,cap,unit,fixed\nA,20,5,\nB,40,1,100\nC,40,2,40\n", encoding="utf-8")
+    fd, fc = _attach_path(client, pid, dem), _attach_path(client, pid, cap)
+    body = {"template": "allocation", "demand_table": {"file_id": fd["id"], "table_id": "data"},
+            "demand_id_column": "id", "demand_amount_column": "amount",
+            "capacity_table": {"file_id": fc["id"], "table_id": "data"}, "resource_id_column": "site",
+            "capacity_column": "cap", "unit_cost_column": "unit", "fixed_cost_column": "fixed",
+            "max_open_resources": 1, "unmet_demand": "hard"}
+    r = client.post(f"{P}/{pid}/optimization/templates", json=body)
+    assert r.status_code == 200, r.text
+    job = _solve(client, pid, {"model": r.json()["model"]})
+    # 50 units, at most one of B/C opened (A has no fixed cost, cap 20 at 5):
+    #   open B: 40 at 1 + 10 at A (5) + 100 = 190;  open C: 40 at 2 + 10 at A (5) + 40 = 170;  none: A too small.
+    assert job["result"]["status"] == "optimal"
+    full = client.get(f"{P}/{pid}/results/{job['result']['result_id']}").json()
+    assert full["payload"]["objective"] == 170
+    opened = {v["name"]: v["value"] for v in full["payload"]["variables"] if v["name"].startswith("open[")}
+    assert opened == {"open[B]": 0, "open[C]": 1}
+    bad = client.post(f"{P}/{pid}/optimization/templates", json={**body, "fixed_cost_column": None})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "template_invalid"
+
+    ex = _example(client, "tradeoff")
+    job = _solve(client, pid, {"model": ex["model"], "analysis": {"tradeoff": {"primary": "profit",
+                                                                                "secondary": "emissions",
+                                                                                "points": 3}}})
+    assert job["result"]["status"] == "optimal"
+    curve = client.get(f"{P}/{pid}/results/{job['result']['result_id']}").json()["payload"]["tradeoff"]
+    assert [pt["secondary_limit"] for pt in curve["points"]][::2] == [None, None] and len(curve["points"]) == 3
+    assert all(pt["verified"] for pt in curve["points"])
+
+
+def test_registry_lists_optimization_as_available_with_the_closed_gaps(client):
+    engines = {e["id"]: e for e in client.get("/api/v1/engines").json()}
+    o = engines["optimization"]
+    assert o["status"] == "available"
+    assert {"highs_all_different_linearization", "highs_first_feasible", "capacity_planning_fixed_costs",
+            "tradeoff_curve", "order_aggregate_rule_mapping"} <= set(o["capabilities"])

@@ -64,7 +64,7 @@ export const DEFAULT_SOLVER: SolverSettings = {
 
 export const DEFAULT_ANALYSIS: AnalysisOptions = {
   diagnose_infeasibility: true, conflict_time_limit_seconds: 10, max_conflict_constraints: 300, sensitivity: true,
-  parametric: [], alternatives: 0, alternative_tolerance: 0, baseline: null,
+  parametric: [], alternatives: 0, alternative_tolerance: 0, baseline: null, tradeoff: null,
 };
 
 /** Parses "name = value" lines into a baseline. Unknown names are left for the backend to report. */
