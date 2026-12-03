@@ -5,6 +5,7 @@ import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { DataStudioPage } from '@/pages/data-studio/DataStudioPage';
 import { FileExplorerPage } from '@/pages/file-explorer/FileExplorerPage';
 import { GraphStudioPage } from '@/pages/graph-studio/GraphStudioPage';
+import { ModelStudioPage } from '@/pages/model-studio/ModelStudioPage';
 import { OptimizationLabPage } from '@/pages/optimization-lab/OptimizationLabPage';
 import { PlannedPage } from '@/pages/planned/PlannedPage';
 import { ProjectsPage } from '@/pages/projects/ProjectsPage';
@@ -35,6 +36,7 @@ export const IMPLEMENTED_PAGES: Partial<Record<SectionId, ComponentType>> = {
   'optimization-lab': OptimizationLabPage,
   'report-studio': ReportStudioPage,
   'comparison-studio': ComparisonStudioPage,
+  'model-studio': ModelStudioPage,
   settings: SettingsPage,
 };
 

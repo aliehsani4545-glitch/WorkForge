@@ -16,6 +16,7 @@ import type * as riskRegisterTypes from './riskRegisterTypes';
 import type * as caseTypes from './caseTypes';
 import type * as reportsTypes from './reportsTypes';
 import type * as comparisonTypes from './comparisonTypes';
+import type * as modelStudioTypes from './modelStudioTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -304,3 +305,22 @@ export const req_WorkbooksComparisonRequest: Fits<comparisonTypes.WorkbooksCompa
 export const res_ScheduleSideRef: Fits<Out<S['ScheduleSideRef']>, comparisonTypes.ScheduleSideRef> = true;
 export const req_SchedulesComparisonRequest: Fits<comparisonTypes.SchedulesComparisonRequest, In<S['SchedulesComparisonRequest']>> = true;
 export const req_ReviewsComparisonRequest: Fits<comparisonTypes.ReviewsComparisonRequest, In<S['ReviewsComparisonRequest']>> = true;
+export const res_WorkflowParameter: Fits<Out<S['WorkflowParameter']>, modelStudioTypes.WorkflowParameter> = true;
+export const res_ParameterBinding: Fits<Out<S['ParameterBinding']>, modelStudioTypes.ParameterBinding> = true;
+export const res_StepOutputBinding: Fits<Out<S['StepOutputBinding']>, modelStudioTypes.StepOutputBinding> = true;
+export const res_StepMetricBinding: Fits<Out<S['StepMetricBinding']>, modelStudioTypes.StepMetricBinding> = true;
+export const res_WorkflowStep: Fits<Out<S['WorkflowStep']>, modelStudioTypes.WorkflowStep> = true;
+export const res_WorkflowBody: Fits<Out<S['WorkflowBody']>, modelStudioTypes.WorkflowBody> = true;
+export const res_Workflow: Fits<Out<S['Workflow']>, modelStudioTypes.Workflow> = true;
+export const res_WorkflowSummary: Fits<Out<S['WorkflowSummary']>, modelStudioTypes.WorkflowSummary> = true;
+export const res_ValidationIssue: Fits<Out<S['ValidationIssue']>, modelStudioTypes.ValidationIssue> = true;
+export const res_WorkflowValidation: Fits<Out<S['WorkflowValidation']>, modelStudioTypes.WorkflowValidation> = true;
+export const res_OperationOutput: Fits<Out<S['OperationOutput']>, modelStudioTypes.OperationOutput> = true;
+export const res_OperationInfo: Fits<Out<S['OperationInfo']>, modelStudioTypes.OperationInfo> = true;
+export const res_TemplateInfo: Fits<Out<S['TemplateInfo']>, modelStudioTypes.TemplateInfo> = true;
+export const req_FromTemplateRequest: Fits<modelStudioTypes.FromTemplateRequest, In<S['FromTemplateRequest']>> = true;
+export const res_StepOutputRef: Fits<Out<S['StepOutputRef']>, modelStudioTypes.StepOutputRef> = true;
+export const res_StepRun: Fits<Out<S['StepRun']>, modelStudioTypes.StepRun> = true;
+export const req_WorkflowRunRequest: Fits<modelStudioTypes.WorkflowRunRequest, In<S['WorkflowRunRequest']>> = true;
+export const res_WorkflowRun: Fits<Out<S['WorkflowRun']>, modelStudioTypes.WorkflowRun> = true;
+export const res_WorkflowRunSummary: Fits<Out<S['WorkflowRunSummary']>, modelStudioTypes.WorkflowRunSummary> = true;

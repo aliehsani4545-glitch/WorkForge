@@ -7010,6 +7010,34 @@
         "title": "FormulaPatternComparison",
         "type": "object"
       },
+      "FromTemplateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "template_id": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id"
+        ],
+        "title": "FromTemplateRequest",
+        "type": "object"
+      },
       "FuncExpr-Input": {
         "additionalProperties": false,
         "properties": {
@@ -10806,6 +10834,100 @@
         "title": "ObjectiveDef",
         "type": "object"
       },
+      "OperationInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "default_params": {
+            "additionalProperties": true,
+            "title": "Default Params",
+            "type": "object"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "module": {
+            "description": "Engine id (registry)",
+            "title": "Module",
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/OperationOutput"
+            },
+            "title": "Outputs",
+            "type": "array"
+          },
+          "params_schema": {
+            "additionalProperties": true,
+            "description": "JSON Schema of the operation's request",
+            "title": "Params Schema",
+            "type": "object"
+          },
+          "record_kind": {
+            "description": "Where the step's result is stored: 'result' = the results index, otherwise the engine's own records (linked from the run)",
+            "enum": [
+              "result",
+              "quality_record",
+              "rule_run",
+              "schedule_run",
+              "xray_record"
+            ],
+            "title": "Record Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "label",
+          "description",
+          "record_kind",
+          "outputs",
+          "params_schema",
+          "default_params"
+        ],
+        "title": "OperationInfo",
+        "type": "object"
+      },
+      "OperationOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "result_id",
+              "record_id",
+              "columns",
+              "value"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "description"
+        ],
+        "title": "OperationOutput",
+        "type": "object"
+      },
       "OptimisationPhase": {
         "additionalProperties": false,
         "properties": {
@@ -11351,6 +11473,48 @@
         ],
         "title": "OutputVariable",
         "type": "object"
+      },
+      "ParameterBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "parameter": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Parameter",
+            "type": "string"
+          },
+          "source": {
+            "const": "parameter",
+            "default": "parameter",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "description": "Dotted path of the field in the step's parameters",
+            "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){0,15}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "parameter"
+        ],
+        "title": "ParameterBinding",
+        "type": "object"
+      },
+      "ParameterType": {
+        "enum": [
+          "file",
+          "table",
+          "column",
+          "columns",
+          "number",
+          "integer",
+          "string",
+          "boolean"
+        ],
+        "title": "ParameterType",
+        "type": "string"
       },
       "ParametricModel-Input": {
         "additionalProperties": false,
@@ -16426,6 +16590,17 @@
         "title": "RuleUpdate",
         "type": "object"
       },
+      "RunStatus": {
+        "enum": [
+          "running",
+          "completed",
+          "partial",
+          "failed",
+          "cancelled"
+        ],
+        "title": "RunStatus",
+        "type": "string"
+      },
       "SavedOptimizationModel": {
         "additionalProperties": false,
         "properties": {
@@ -19571,6 +19746,266 @@
         "title": "StatisticsRequest",
         "type": "object"
       },
+      "StepMetricBinding": {
+        "additionalProperties": false,
+        "description": "A metric value of an earlier step's result in the results index. ``${name}`` in ``metric_key`` is replaced\nby the value of workflow parameter ``name`` in metric-key form (the Statistics Lab column key).",
+        "properties": {
+          "metric_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:\\-${}]+$",
+            "title": "Metric Key",
+            "type": "string"
+          },
+          "source": {
+            "const": "step_metric",
+            "default": "step_metric",
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Step",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){0,15}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "step",
+          "metric_key"
+        ],
+        "title": "StepMetricBinding",
+        "type": "object"
+      },
+      "StepOutputBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "description": "A named output of that step's operation (see the operation catalogue)",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Output",
+            "type": "string"
+          },
+          "source": {
+            "const": "step_output",
+            "default": "step_output",
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "description": "Id of an earlier step",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Step",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){0,15}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "step",
+          "output"
+        ],
+        "title": "StepOutputBinding",
+        "type": "object"
+      },
+      "StepOutputRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "result",
+              "quality_record",
+              "rule_run",
+              "schedule_run",
+              "xray_record"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "StepOutputRef",
+        "type": "object"
+      },
+      "StepRun": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "figures": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Key figures of a step whose engine stores its own records",
+            "title": "Figures",
+            "type": "object"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "outputs": {
+            "additionalProperties": true,
+            "description": "Named outputs available to later steps",
+            "title": "Outputs",
+            "type": "object"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepOutputRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stored result of the step"
+          },
+          "resolved_params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request actually sent to the engine",
+            "title": "Resolved Params"
+          },
+          "result_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Status reported by the engine for its result",
+            "title": "Result Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus"
+          },
+          "step_id": {
+            "title": "Step Id",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_id",
+          "title",
+          "operation",
+          "module",
+          "status"
+        ],
+        "title": "StepRun",
+        "type": "object"
+      },
+      "StepStatus": {
+        "enum": [
+          "pending",
+          "running",
+          "succeeded",
+          "failed",
+          "skipped",
+          "cancelled"
+        ],
+        "title": "StepStatus",
+        "type": "string"
+      },
       "StructureRisk": {
         "additionalProperties": false,
         "properties": {
@@ -20106,6 +20541,43 @@
         "title": "TeamCount",
         "type": "object"
       },
+      "TemplateInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "data_flow": {
+            "description": "How data moves between the steps, in plain words",
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Flow",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowBody"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "data_flow",
+          "workflow"
+        ],
+        "title": "TemplateInfo",
+        "type": "object"
+      },
       "TemplateResult": {
         "additionalProperties": false,
         "properties": {
@@ -20520,6 +20992,49 @@
           "reason"
         ],
         "title": "ValidateResponse",
+        "type": "object"
+      },
+      "ValidationIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dotted path inside the step's parameters, when known",
+            "title": "Field"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = a workflow-level issue",
+            "title": "Step Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ValidationIssue",
         "type": "object"
       },
       "ValueDecision": {
@@ -21859,6 +22374,564 @@
           "capacity"
         ],
         "title": "WorkerSpec",
+        "type": "object"
+      },
+      "Workflow": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^wfl_[0-9a-f]{16}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowParameter"
+            },
+            "maxItems": 20,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStep"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Built-in template this workflow was created from",
+            "title": "Template Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "description": "Incremented on every update",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "steps",
+          "id",
+          "project_id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Workflow",
+        "type": "object"
+      },
+      "WorkflowBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowParameter"
+            },
+            "maxItems": 20,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStep"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ],
+        "title": "WorkflowBody",
+        "type": "object"
+      },
+      "WorkflowDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          }
+        },
+        "title": "WorkflowDeleted",
+        "type": "object"
+      },
+      "WorkflowParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Used when a run does not set the parameter; null = required",
+            "title": "Default"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ParameterType"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "WorkflowParameter",
+        "type": "object"
+      },
+      "WorkflowRun": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/WorkflowBody",
+            "description": "Snapshot of the workflow version that ran"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "pattern": "^wrn_[0-9a-f]{16}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "description": "Bound parameter values (defaults applied)",
+            "title": "Parameters",
+            "type": "object"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run's AnalysisResult (module model_studio, kind workflow_run)",
+            "title": "Result Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "status_explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Explanation"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepRun"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workflow_name": {
+            "title": "Workflow Name",
+            "type": "string"
+          },
+          "workflow_version": {
+            "title": "Workflow Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "workflow_id",
+          "workflow_version",
+          "workflow_name",
+          "job_id",
+          "status",
+          "parameters",
+          "definition",
+          "steps",
+          "created_at"
+        ],
+        "title": "WorkflowRun",
+        "type": "object"
+      },
+      "WorkflowRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Refuse to run when the workflow has changed",
+            "title": "Expected Version"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "description": "Workflow parameter values for this run",
+            "title": "Parameters",
+            "type": "object"
+          }
+        },
+        "title": "WorkflowRunRequest",
+        "type": "object"
+      },
+      "WorkflowRunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "step_count": {
+            "title": "Step Count",
+            "type": "integer"
+          },
+          "steps_succeeded": {
+            "title": "Steps Succeeded",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workflow_version": {
+            "title": "Workflow Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "workflow_id",
+          "workflow_version",
+          "status",
+          "result_id",
+          "step_count",
+          "steps_succeeded",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "WorkflowRunSummary",
+        "type": "object"
+      },
+      "WorkflowStep": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "Extra ordering dependencies on earlier steps (besides bindings)",
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "After",
+            "type": "array"
+          },
+          "bindings": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "parameter": "#/components/schemas/ParameterBinding",
+                  "step_metric": "#/components/schemas/StepMetricBinding",
+                  "step_output": "#/components/schemas/StepOutputBinding"
+                },
+                "propertyName": "source"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ParameterBinding"
+                },
+                {
+                  "$ref": "#/components/schemas/StepOutputBinding"
+                },
+                {
+                  "$ref": "#/components/schemas/StepMetricBinding"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "title": "Bindings",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "operation": {
+            "description": "Operation id from the catalogue",
+            "pattern": "^[a-z_]+\\.[a-z_]+$",
+            "title": "Operation",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "description": "The operation's request (its engine's model)",
+            "title": "Params",
+            "type": "object"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "operation"
+        ],
+        "title": "WorkflowStep",
+        "type": "object"
+      },
+      "WorkflowSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "step_count": {
+            "title": "Step Count",
+            "type": "integer"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "version",
+          "step_count",
+          "template_id",
+          "updated_at"
+        ],
+        "title": "WorkflowSummary",
+        "type": "object"
+      },
+      "WorkflowValidation": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "description": "Errors; a workflow with any issue cannot be saved or run",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "notes": {
+            "description": "Not errors: what can only be checked when the workflow runs",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "issues"
+        ],
+        "title": "WorkflowValidation",
         "type": "object"
       },
       "WorkloadTemplate": {
@@ -29138,6 +30211,661 @@
         "summary": "Start a statistical analysis job; the result is stored in the results index",
         "tags": [
           "statistics"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows": {
+      "get": {
+        "operationId": "list_workflows_api_v1_projects__project_id__workflows_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowSummary"
+                  },
+                  "title": "Response List Workflows Api V1 Projects  Project Id  Workflows Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Saved workflows, most recently updated first",
+        "tags": [
+          "model_studio"
+        ]
+      },
+      "post": {
+        "operationId": "create_workflow_api_v1_projects__project_id__workflows_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Save a workflow (422 with per-step issues when it is not valid)",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/from-template": {
+      "post": {
+        "operationId": "from_template_api_v1_projects__project_id__workflows_from_template_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Create a workflow from a built-in template",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/operations": {
+      "get": {
+        "operationId": "operations_api_v1_projects__project_id__workflows_operations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperationInfo"
+                  },
+                  "title": "Response Operations Api V1 Projects  Project Id  Workflows Operations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Operations a workflow step can call, with their request schemas and outputs",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/templates": {
+      "get": {
+        "operationId": "templates_api_v1_projects__project_id__workflows_templates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateInfo"
+                  },
+                  "title": "Response Templates Api V1 Projects  Project Id  Workflows Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Built-in workflow templates",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/validate": {
+      "post": {
+        "operationId": "validate_api_v1_projects__project_id__workflows_validate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowValidation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Validate a workflow definition without saving it (per-step issues)",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}": {
+      "delete": {
+        "operationId": "delete_workflow_api_v1_projects__project_id__workflows__workflow_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Delete a workflow and its run records (stored results are kept)",
+        "tags": [
+          "model_studio"
+        ]
+      },
+      "get": {
+        "operationId": "get_workflow_api_v1_projects__project_id__workflows__workflow_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One workflow",
+        "tags": [
+          "model_studio"
+        ]
+      },
+      "put": {
+        "operationId": "update_workflow_api_v1_projects__project_id__workflows__workflow_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Replace a workflow (new version; optimistic concurrency with expected_version)",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_projects__project_id__workflows__workflow_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowRunSummary"
+                  },
+                  "title": "Response List Runs Api V1 Projects  Project Id  Workflows  Workflow Id  Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Runs of a workflow, newest first",
+        "tags": [
+          "model_studio"
+        ]
+      },
+      "post": {
+        "description": "The job result is ``{run_id, result_id, status}``. A cancelled job still stores the run (status\n``cancelled``) with the results of the steps that finished.",
+        "operationId": "start_run_api_v1_projects__project_id__workflows__workflow_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Run a workflow (job)",
+        "tags": [
+          "model_studio"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_v1_projects__project_id__workflows__workflow_id__runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One run with per-step status, stored outputs and errors",
+        "tags": [
+          "model_studio"
         ]
       }
     },

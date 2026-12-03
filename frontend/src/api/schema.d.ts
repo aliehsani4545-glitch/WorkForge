@@ -1590,6 +1590,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved workflows, most recently updated first */
+        get: operations["list_workflows_api_v1_projects__project_id__workflows_get"];
+        put?: never;
+        /** Save a workflow (422 with per-step issues when it is not valid) */
+        post: operations["create_workflow_api_v1_projects__project_id__workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a workflow from a built-in template */
+        post: operations["from_template_api_v1_projects__project_id__workflows_from_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operations a workflow step can call, with their request schemas and outputs */
+        get: operations["operations_api_v1_projects__project_id__workflows_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in workflow templates */
+        get: operations["templates_api_v1_projects__project_id__workflows_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a workflow definition without saving it (per-step issues) */
+        post: operations["validate_api_v1_projects__project_id__workflows_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One workflow */
+        get: operations["get_workflow_api_v1_projects__project_id__workflows__workflow_id__get"];
+        /** Replace a workflow (new version; optimistic concurrency with expected_version) */
+        put: operations["update_workflow_api_v1_projects__project_id__workflows__workflow_id__put"];
+        post?: never;
+        /** Delete a workflow and its run records (stored results are kept) */
+        delete: operations["delete_workflow_api_v1_projects__project_id__workflows__workflow_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runs of a workflow, newest first */
+        get: operations["list_runs_api_v1_projects__project_id__workflows__workflow_id__runs_get"];
+        put?: never;
+        /**
+         * Run a workflow (job)
+         * @description The job result is ``{run_id, result_id, status}``. A cancelled job still stores the run (status
+         *     ``cancelled``) with the results of the steps that finished.
+         */
+        post: operations["start_run_api_v1_projects__project_id__workflows__workflow_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/workflows/{workflow_id}/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One run with per-step status, stored outputs and errors */
+        get: operations["get_run_api_v1_projects__project_id__workflows__workflow_id__runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/xray/diff": {
         parameters: {
             query?: never;
@@ -4557,6 +4701,13 @@ export interface components {
             /** Sheet */
             sheet: string;
         };
+        /** FromTemplateRequest */
+        FromTemplateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Template Id */
+            template_id: string;
+        };
         /** FuncExpr */
         "FuncExpr-Input": {
             /** Args */
@@ -5783,6 +5934,51 @@ export interface components {
              */
             weight: number;
         };
+        /** OperationInfo */
+        OperationInfo: {
+            /** Default Params */
+            default_params: {
+                [key: string]: unknown;
+            };
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Module
+             * @description Engine id (registry)
+             */
+            module: string;
+            /** Outputs */
+            outputs: components["schemas"]["OperationOutput"][];
+            /**
+             * Params Schema
+             * @description JSON Schema of the operation's request
+             */
+            params_schema: {
+                [key: string]: unknown;
+            };
+            /**
+             * Record Kind
+             * @description Where the step's result is stored: 'result' = the results index, otherwise the engine's own records (linked from the run)
+             * @enum {string}
+             */
+            record_kind: "result" | "quality_record" | "rule_run" | "schedule_run" | "xray_record";
+        };
+        /** OperationOutput */
+        OperationOutput: {
+            /** Description */
+            description: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "result_id" | "record_id" | "columns" | "value";
+            /** Name */
+            name: string;
+        };
         /** OptimisationPhase */
         OptimisationPhase: {
             /**
@@ -5978,6 +6174,26 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** ParameterBinding */
+        ParameterBinding: {
+            /** Parameter */
+            parameter: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "parameter";
+            /**
+             * Target
+             * @description Dotted path of the field in the step's parameters
+             */
+            target: string;
+        };
+        /**
+         * ParameterType
+         * @enum {string}
+         */
+        ParameterType: "file" | "table" | "column" | "columns" | "number" | "integer" | "string" | "boolean";
         /** ParametricModel */
         "ParametricModel-Input": {
             /**
@@ -8029,6 +8245,11 @@ export interface components {
             /** Weight */
             weight?: number | null;
         };
+        /**
+         * RunStatus
+         * @enum {string}
+         */
+        RunStatus: "running" | "completed" | "partial" | "failed" | "cancelled";
         /** SavedOptimizationModel */
         SavedOptimizationModel: {
             /**
@@ -9292,6 +9513,108 @@ export interface components {
              */
             x_column?: string | null;
         };
+        /**
+         * StepMetricBinding
+         * @description A metric value of an earlier step's result in the results index. ``${name}`` in ``metric_key`` is replaced
+         *     by the value of workflow parameter ``name`` in metric-key form (the Statistics Lab column key).
+         */
+        StepMetricBinding: {
+            /** Metric Key */
+            metric_key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "step_metric";
+            /** Step */
+            step: string;
+            /** Target */
+            target: string;
+        };
+        /** StepOutputBinding */
+        StepOutputBinding: {
+            /**
+             * Output
+             * @description A named output of that step's operation (see the operation catalogue)
+             */
+            output: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "step_output";
+            /**
+             * Step
+             * @description Id of an earlier step
+             */
+            step: string;
+            /** Target */
+            target: string;
+        };
+        /** StepOutputRef */
+        StepOutputRef: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "result" | "quality_record" | "rule_run" | "schedule_run" | "xray_record";
+            /** Ref */
+            ref: string;
+        };
+        /** StepRun */
+        StepRun: {
+            /** Depends On */
+            depends_on?: string[];
+            error?: components["schemas"]["ErrorBody"] | null;
+            /**
+             * Figures
+             * @description Key figures of a step whose engine stores its own records
+             */
+            figures?: {
+                [key: string]: number | string | boolean | null;
+            };
+            /** Finished At */
+            finished_at?: string | null;
+            /** Module */
+            module: string;
+            /** Operation */
+            operation: string;
+            /**
+             * Outputs
+             * @description Named outputs available to later steps
+             */
+            outputs?: {
+                [key: string]: unknown;
+            };
+            /** @description The stored result of the step */
+            record?: components["schemas"]["StepOutputRef"] | null;
+            /**
+             * Resolved Params
+             * @description The request actually sent to the engine
+             */
+            resolved_params?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Result Status
+             * @description Status reported by the engine for its result
+             */
+            result_status?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            status: components["schemas"]["StepStatus"];
+            /** Step Id */
+            step_id: string;
+            /** Summary */
+            summary?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * StepStatus
+         * @enum {string}
+         */
+        StepStatus: "pending" | "running" | "succeeded" | "failed" | "skipped" | "cancelled";
         /** StructureRisk */
         StructureRisk: {
             /**
@@ -9513,6 +9836,21 @@ export interface components {
             /** Team */
             team: string | null;
         };
+        /** TemplateInfo */
+        TemplateInfo: {
+            /**
+             * Data Flow
+             * @description How data moves between the steps, in plain words
+             */
+            data_flow: string[];
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            workflow: components["schemas"]["WorkflowBody"];
+        };
         /** TemplateResult */
         TemplateResult: {
             /**
@@ -9698,6 +10036,23 @@ export interface components {
             /** Reason */
             reason: string;
             summary: components["schemas"]["ModelSummary"];
+        };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /** Code */
+            code: string;
+            /**
+             * Field
+             * @description Dotted path inside the step's parameters, when known
+             */
+            field?: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Step Id
+             * @description null = a workflow-level issue
+             */
+            step_id?: string | null;
         };
         /** ValueDecision */
         ValueDecision: {
@@ -10249,6 +10604,234 @@ export interface components {
             id: string;
             /** Label */
             label?: string | null;
+        };
+        /** Workflow */
+        Workflow: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Parameters */
+            parameters?: components["schemas"]["WorkflowParameter"][];
+            /** Project Id */
+            project_id: string;
+            /** Steps */
+            steps: components["schemas"]["WorkflowStep"][];
+            /**
+             * Template Id
+             * @description Built-in template this workflow was created from
+             */
+            template_id?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Version
+             * @description Incremented on every update
+             */
+            version: number;
+        };
+        /** WorkflowBody */
+        WorkflowBody: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Parameters */
+            parameters?: components["schemas"]["WorkflowParameter"][];
+            /** Steps */
+            steps: components["schemas"]["WorkflowStep"][];
+        };
+        /** WorkflowDeleted */
+        WorkflowDeleted: {
+            /**
+             * Deleted
+             * @default true
+             */
+            deleted: boolean;
+        };
+        /** WorkflowParameter */
+        WorkflowParameter: {
+            /**
+             * Default
+             * @description Used when a run does not set the parameter; null = required
+             */
+            default?: unknown | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["ParameterType"];
+        };
+        /** WorkflowRun */
+        WorkflowRun: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description Snapshot of the workflow version that ran */
+            definition: components["schemas"]["WorkflowBody"];
+            /** Finished At */
+            finished_at?: string | null;
+            /** Id */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Parameters
+             * @description Bound parameter values (defaults applied)
+             */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Project Id */
+            project_id: string;
+            /**
+             * Result Id
+             * @description The run's AnalysisResult (module model_studio, kind workflow_run)
+             */
+            result_id?: string | null;
+            status: components["schemas"]["RunStatus"];
+            /** Status Explanation */
+            status_explanation?: string | null;
+            /** Steps */
+            steps: components["schemas"]["StepRun"][];
+            /** Workflow Id */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
+            /** Workflow Version */
+            workflow_version: number;
+        };
+        /** WorkflowRunRequest */
+        WorkflowRunRequest: {
+            /**
+             * Expected Version
+             * @description Refuse to run when the workflow has changed
+             */
+            expected_version?: number | null;
+            /**
+             * Parameters
+             * @description Workflow parameter values for this run
+             */
+            parameters?: {
+                [key: string]: unknown;
+            };
+        };
+        /** WorkflowRunSummary */
+        WorkflowRunSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Result Id */
+            result_id: string | null;
+            status: components["schemas"]["RunStatus"];
+            /** Step Count */
+            step_count: number;
+            /** Steps Succeeded */
+            steps_succeeded: number;
+            /** Workflow Id */
+            workflow_id: string;
+            /** Workflow Version */
+            workflow_version: number;
+        };
+        /** WorkflowStep */
+        WorkflowStep: {
+            /**
+             * After
+             * @description Extra ordering dependencies on earlier steps (besides bindings)
+             */
+            after?: string[];
+            /** Bindings */
+            bindings?: (components["schemas"]["ParameterBinding"] | components["schemas"]["StepOutputBinding"] | components["schemas"]["StepMetricBinding"])[];
+            /** Id */
+            id: string;
+            /**
+             * Operation
+             * @description Operation id from the catalogue
+             */
+            operation: string;
+            /**
+             * Params
+             * @description The operation's request (its engine's model)
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** WorkflowSummary */
+        WorkflowSummary: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Last Run Status */
+            last_run_status?: string | null;
+            /** Name */
+            name: string;
+            /** Step Count */
+            step_count: number;
+            /** Template Id */
+            template_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** WorkflowValidation */
+        WorkflowValidation: {
+            /**
+             * Issues
+             * @description Errors; a workflow with any issue cannot be saved or run
+             */
+            issues: components["schemas"]["ValidationIssue"][];
+            /**
+             * Notes
+             * @description Not errors: what can only be checked when the workflow runs
+             */
+            notes?: components["schemas"]["ValidationIssue"][];
+            /** Valid */
+            valid: boolean;
         };
         /**
          * WorkloadTemplate
@@ -14571,6 +15154,409 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_workflows_api_v1_projects__project_id__workflows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_workflow_api_v1_projects__project_id__workflows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    from_template_api_v1_projects__project_id__workflows_from_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    operations_api_v1_projects__project_id__workflows_operations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationInfo"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    templates_api_v1_projects__project_id__workflows_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateInfo"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    validate_api_v1_projects__project_id__workflows_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowValidation"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_workflow_api_v1_projects__project_id__workflows__workflow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_workflow_api_v1_projects__project_id__workflows__workflow_id__put: {
+        parameters: {
+            query?: {
+                expected_version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_workflow_api_v1_projects__project_id__workflows__workflow_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDeleted"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_projects__project_id__workflows__workflow_id__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunSummary"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_projects__project_id__workflows__workflow_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_projects__project_id__workflows__workflow_id__runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workflow_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
                 };
             };
             /** @description Error envelope */

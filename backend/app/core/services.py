@@ -22,6 +22,7 @@ from app.storage.comparison_store import ComparisonService
 from app.storage.grants import GrantService
 from app.storage.graph_store import GraphService
 from app.storage.layout import DataLayout
+from app.storage.model_studio_store import ModelStudioService
 from app.storage.project_files import ProjectFileService
 from app.storage.optimization_store import OptimizationService
 from app.storage.projects import ProjectService
@@ -76,6 +77,7 @@ class Services:
     cases: CaseService
     reports: ReportService
     comparison: ComparisonService
+    model_studio: ModelStudioService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -99,7 +101,8 @@ def build_services(settings: Settings) -> Services:
     review_loop = ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
                                     app_version=settings.version)
     rules = RuleService(project_dbs, projects, grants, audit, jobs)
-    return Services(
+    # model_studio calls the other engines in process; it reads them from this container (late-bound).
+    container: Services = Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
         settings=app_settings, projects=projects, grants=grants,
         backups=BackupService(layout, projects, audit, app_version=settings.version),
@@ -124,7 +127,9 @@ def build_services(settings: Settings) -> Services:
         cases=CaseService(project_dbs, projects, audit),
         reports=ReportService(project_dbs, projects, audit, results),
         comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop),
+        model_studio=ModelStudioService(project_dbs, projects, audit, jobs, results, lambda: container),
     )
+    return container
 
 
 def get_services(request: Request) -> Services:

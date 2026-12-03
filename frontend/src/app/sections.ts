@@ -223,8 +223,8 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: Workflow,
     engines: ['model_studio'],
     phase: 11,
-    implemented: false,
-    summary: 'Reusable multi-engine analytical workflows.',
+    implemented: true,
+    summary: 'Reusable multi-engine analytical workflows: chain data quality, statistics, simulation, optimization, graph, rule, scheduling and X-Ray steps, with parameters and bindings between steps.',
     planned: ['Compose engines into reusable workflows', 'Parameterised, repeatable runs'],
   },
   {
