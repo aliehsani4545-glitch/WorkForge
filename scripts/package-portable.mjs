@@ -5,7 +5,7 @@
 //   resources/backend/app/        backend source (no tests, no caches)
 //   resources/python/             CPython runtime copied from the venv's base interpreter + the venv's packages
 //
-// No installer, no code signing (no certificate on this machine; see docs/PACKAGING.md), nothing downloaded.
+// No MSI/NSIS installer (per-user PowerShell install scripts are included), no code signing (no certificate; see docs/PACKAGING.md), nothing downloaded.
 // Usage: npm run package:portable [-- --skip-build] [-- --no-verify]
 import { execSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -92,6 +92,11 @@ cpSync(path.join(venv, 'Lib', 'site-packages'), path.join(py, 'Lib', 'site-packa
   },
 });
 
+// ---------------------------------------------------------------- 5b. per-user installer scripts
+for (const f of ['Install-WorkForge.ps1', 'Uninstall-WorkForge.ps1']) {
+  cpSync(path.join(root, 'scripts', 'installer', f), path.join(outDir, f));
+}
+
 // ---------------------------------------------------------------- 6. manifest
 log('writing the manifest');
 let files = 0;
@@ -114,12 +119,14 @@ walk(outDir);
 writeFileSync(path.join(outDir, 'SHA256SUMS.txt'), `${sums.sort((a, b) => a.slice(66).localeCompare(b.slice(66))).join('\n')}\n`);
 writeFileSync(path.join(outDir, 'BUILD-INFO.json'), JSON.stringify({
   product: 'WorkForge', version: pkg.version, built_at: new Date().toISOString(), electron: pkg.devDependencies.electron,
-  python: /^version\s*=\s*(.+)$/m.exec(cfg)?.[1].trim(), signed: false, installer: false, files, bytes,
+  python: /^version\s*=\s*(.+)$/m.exec(cfg)?.[1].trim(), signed: false, installer: 'per-user PowerShell script (unsigned)', files, bytes,
 }, null, 2));
 writeFileSync(path.join(outDir, 'README-PORTABLE.txt'), [
   `WorkForge ${pkg.version} - portable build (Windows x64)`,
   '',
   'Start: WorkForge.exe. No installation and no network connection are needed.',
+  'Optional per-user install (Start Menu shortcut, no admin rights):',
+  '  powershell -ExecutionPolicy Bypass -File Install-WorkForge.ps1   (remove with Uninstall-WorkForge.ps1)',
   'Data folder: %APPDATA%\\ultimate-workforge\\data (or set WORKFORGE_DATA_DIR before starting).',
   '',
   'This build is NOT code-signed. Windows SmartScreen or Smart App Control may warn or block it.',
