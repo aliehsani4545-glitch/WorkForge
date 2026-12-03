@@ -4,6 +4,11 @@ WorkForge was run with outbound networking unavailable: the whole desktop applic
 
 ## Result
 
+**Latest run:** 2026-12-03 on the final code (`3a69696`). Every suite passed (backend 1169, frontend 236,
+desktop 54, e2e 18/18), with 0 non-loopback connections and no Code Integrity blocks. Evidence and hashes:
+[evidence/OFFLINE_EVIDENCE_2026-12-03.md](evidence/OFFLINE_EVIDENCE_2026-12-03.md). The first run is recorded below.
+
+
 | Run | 2026-12-01, 10:47–10:56 local time, development laptop (Windows 11 Home, AMD Ryzen 7 7730U, 16 logical processors) |
 |---|---|
 | Network state before and after | Wi-Fi **Disconnected**. The only other adapter is the WSL Hyper-V virtual switch (host-internal). DNS lookup of `example.com` failed. TCP connects to `1.1.1.1:443` and `8.8.8.8:53` failed. The routing table still listed the default route via the Wi-Fi gateway, because Windows keeps routes of a disconnected adapter. |

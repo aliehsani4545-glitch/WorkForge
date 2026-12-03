@@ -19,7 +19,7 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | 10 | Scheduling Lab + Comparison Studio | ✅ (Comparison engine reports `partial`: no moved-row detection, no cost data) |
 | 11 | Report Studio + Model Studio | ✅ engine, API, UI, e2e |
 | 11+ | Risk register, analytical case model (Parts 11 and 15) | ✅ API, UI, e2e |
-| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · installer ⏳ · signing ⏳ (needs a certificate) |
+| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · per-user install script ✅ · MSI/MSIX ⏳ · signing ⏳ (needs the publisher's identity) · second Windows 11 machine ⏳ |
 
 See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for the verified state as of 2026-11-29.
 
@@ -36,12 +36,9 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P1-02 | Projects, file grants, settings, audit, backup APIs | worker-backend | ✅ |
 | P1-03 | Job manager + jobs API (progress, cancel) | worker-backend | ✅ |
 | P1-04 | Frontend shell, 16 sections, design system, Dashboard, Projects, Settings | worker-frontend | ✅ |
-| P1-05 | OpenAPI export + drift test (TS type generation: ⏳) | lead | 🔄 |
+| P1-05 | OpenAPI export + drift test (TS type generation done in P1-05b) | lead | ✅ |
 | P1-07 | app:// renderer protocol, single-instance fix | lead | ✅ |
 | P2-01 | File Intelligence engine | worker | ✅ |
-| P2-02 | Project files API + inspection jobs | worker | 🔄 |
-| P2-03 | File Explorer UI | worker | 🔄 |
-| P3-01 | Workbook X-Ray engine | worker | 🔄 |
 | P6-00 | WRP 1.0 schemas + review data contracts | lead | ✅ |
 | P2-02/03, P3-01 | Project files API, File Explorer UI, X-Ray engine | worker | ✅ |
 | P6-01 | WRP import, findings, verification jobs, decisions, verification response, history (backend) | lead | ✅ |
@@ -66,7 +63,8 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P11-03 | Project risk register; P15-01 analytical case model | lead | ✅ |
 | P12-01 | Portable unsigned Windows build + smoke test (docs/PACKAGING.md) | lead | ✅ |
 | P12-02 | Per-user install script (verified SHA256SUMS, Start Menu, exact uninstall) | lead | ✅ |
-| P12-03 | Code signing of every binary; MSI/MSIX | publisher | ⏳ needs the publisher's signing identity |
+| P12-03 | Code signing of every binary; MSI/MSIX | publisher | ⏳ needs the publisher's signing identity (docs/RELEASE_PREREQUISITES.md) |
+| P12-04 | Test on a second, clean Windows 11 machine with Smart App Control on | publisher | ⏳ |
 | P13-02 | OR-Tools diagnostic; HiGHS fallback for Optimization | lead | ✅ |
 | P14-01 | Security review: production CSP without dev origins; backend starts without OR-Tools | lead | ✅ |
 
@@ -83,5 +81,6 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
   external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-See docs/WORKFORGE_FINAL_COMPLETION_REPORT.md. Not pushed. Open items: OR-Tools block, installer and signing.
-The final build was verified offline on 2026-12-03 (0 non-loopback connections).
+Functionally complete (docs/RELEASE_AUDIT.md). Before public distribution: code signing, an MSI/MSIX if wanted,
+and a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md). Not pushed. Every suite passed on
+2026-12-03, online and with networking off (0 non-loopback connections).

@@ -27,6 +27,8 @@
   truncate (`5604e64`).
 - docs/ORTOOLS_DIAGNOSTIC.md: Code Integrity evidence, the 66 failures by test, signing requirements and costs.
   Corrected: `WorkForge.exe` is unsigned (Electron's npm binary is not signed upstream).
+- Offline harness: a relative `-OutDir` is resolved before the suites change directory (`3a69696`). Final offline
+  run passed. Release audit and prerequisites: docs/RELEASE_AUDIT.md, docs/RELEASE_PREREQUISITES.md.
 - Fixed: Report Studio no longer claims byte-determinism (`71f39ab`); Report editor lost typing on a late
   refetch (found by its e2e, fixed in the worker branch).
 

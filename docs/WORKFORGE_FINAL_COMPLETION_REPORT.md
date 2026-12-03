@@ -11,7 +11,7 @@ environment), frontend 236, desktop 54, e2e 18/18, typecheck and API contracts. 
 and starts.
 
 The OR-Tools blocker is resolved for this machine:
-- **Cause:** Smart App Control refused OR-Tools 9.12's unsigned DLLs (Code Integrity evidence in
+- **Cause:** Smart App Control refused OR-Tools 9.12's unsigned `abseil_dll.dll`, which the other OR-Tools DLLs depend on (Code Integrity evidence in
   [ORTOOLS_DIAGNOSTIC.md](ORTOOLS_DIAGNOSTIC.md)). It was not Defender, another policy, a missing dependency
   or a WorkForge defect.
 - **Fix:** OR-Tools 9.14.6206 loads.
@@ -19,7 +19,7 @@ The OR-Tools blocker is resolved for this machine:
 
 No Windows security setting was changed.
 
-**Not release-ready.** These items are open:
+Release audit: [RELEASE_AUDIT.md](RELEASE_AUDIT.md). **Functionally complete, but not ready for public distribution.** These items are open:
 
 | Open item | Status |
 |---|---|
@@ -55,7 +55,9 @@ No Windows security setting was changed.
 | Product audit (Part 13) | `5604e64` | All 16 sections screenshotted; header titles never truncate |
 | Per-user installer | `6391dab` | Verifies SHA256SUMS; `%LOCALAPPDATA%\Programs`; Start Menu; exact uninstall; data kept |
 | HiGHS fallback | `699d5d3` | LP/MIP when OR-Tools cannot load; same verification; cross-checked against OR-Tools |
-| Diagnostic and docs | `4384616`, `d76d964` | docs/ORTOOLS_DIAGNOSTIC.md; packaging corrections |
+| Diagnostic and docs | `4384616`, `d76d964`, `72801c7` | docs/ORTOOLS_DIAGNOSTIC.md; packaging corrections |
+| Offline harness fix | `3a69696` | A relative `-OutDir` no longer breaks the run |
+| Release audit | this commit | [RELEASE_AUDIT.md](RELEASE_AUDIT.md), [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md), offline evidence manifest |
 
 Claude collaboration (Part 12) is file-based, with multi-round reviews (WRP):
 - Imported findings are verified independently.
@@ -63,7 +65,7 @@ Claude collaboration (Part 12) is file-based, with multi-round reviews (WRP):
 - A reviewer's scenario is added to a model only by an explicit user action.
 - No AI API, key or model is used anywhere, and recommendations are never executed automatically.
 
-## Final test campaign (HEAD `d76d964`, 2026-12-03)
+## Final test campaign (2026-12-03: online on `d76d964`, offline on `3a69696`)
 
 | Suite | Class | Result |
 |---|---|---|
@@ -134,7 +136,7 @@ tests were added in `test_ortools_optional.py` and `test_highs_fallback.py`.
 
 ## Repository state
 
-The working tree is clean, except the untracked `.claude/` folder.
+The working tree is clean. `.claude/` (local agent worktrees) is excluded locally via `.git/info/exclude`, not committed.
 - Merged worker worktrees were removed after checking for uncommitted changes and junctions. Their branches
   are kept.
 - One locked worktree (`agent-a2de9fa…`) was left in place.
