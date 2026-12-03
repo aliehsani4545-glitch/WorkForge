@@ -133,6 +133,16 @@ class DependencyGraphSummary(ApiModel):
     incompleteness_reasons: list[str] = Field(default_factory=list)
 
 
+class ExcelTableDef(ApiModel):
+    """A declared Excel table (ListObject), kept so structured references can be resolved from the record."""
+    name: str
+    sheet: str
+    ref: str = Field(description="A1 range of the whole table, header and totals rows included")
+    columns: list[str]
+    header_rows: int
+    totals_rows: int
+
+
 class WorkbookXRay(ApiModel):
     file_name: str
     sha256: str
@@ -154,6 +164,8 @@ class WorkbookXRay(ApiModel):
     diagnostics: list[Diagnostic]
     elapsed_ms: float
     engine_version: str = "1.0"
+    excel_tables: list[ExcelTableDef] | None = Field(
+        default=None, description="Declared Excel tables; None in records made before tables were stored")
 
 
 class FormulaPatternComparison(ApiModel):

@@ -13,13 +13,14 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
-from openpyxl.utils import coordinate_to_tuple
+from openpyxl.utils import coordinate_to_tuple, get_column_letter
 
 from app.core.errors import ValidationFailed
 from app.engines.file_intelligence.hashing import sha256_file
 from app.models.files import Diagnostic, DiagnosticLevel
 from app.models.xray import (
     BrokenReference,
+    ExcelTableDef,
     FormulaCell,
     FormulaPatternComparison,
     NamedRangeCheck,
@@ -254,7 +255,11 @@ def analyze_workbook(path: Path, *, max_formulas: int = 100_000, max_cycles: int
         broken_references=broken, named_ranges=named_ranges, volatile_cell_count=volatile,
         dynamic_reference_cells=dynamic_cells, function_usage=dict(sorted(function_usage.items())),
         diagnostics=diagnostics, elapsed_ms=round((time.perf_counter() - started) * 1000, 3),
-        engine_version=ENGINE_VERSION)
+        engine_version=ENGINE_VERSION,
+        excel_tables=[ExcelTableDef(name=t.name, sheet=t.sheet,
+                                    ref=f"{get_column_letter(t.min_col)}{t.min_row}:{get_column_letter(t.max_col)}{t.max_row}",
+                                    columns=list(t.columns), header_rows=t.header_rows, totals_rows=t.totals_rows)
+                      for t in sorted(model.tables.values(), key=lambda t: t.name.lower())])
 
 
 def _check_ref(ref: ParsedRef, sheet: str, pf: ParsedFormula, model, ctx, brk) -> None:

@@ -11,6 +11,7 @@ import { fail, installMockBridge, ok } from '@/test/mockBridge';
 
 import { GraphCanvas } from './GraphCanvas';
 import { GraphStudioPage } from './GraphStudioPage';
+import { GraphWorkspace } from './GraphWorkspace';
 import { edgeKey } from './graphModel';
 
 const BASE = `/api/v1/projects/${PROJECT.id}`;
@@ -220,5 +221,29 @@ describe('GraphCanvas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Node Gamma' }));
     expect(picked).toBe('C');
     expect(screen.getByLabelText('Node kinds').textContent).toContain('entity (4)');
+  });
+});
+
+describe('GraphWorkspace staleness', () => {
+  it('warns when the source file changed after the graph was built', async () => {
+    installMockBridge((method, path) => {
+      if (method === 'GET' && path === `${BASE}/graph/builds/${BUILD_ID}`)
+        return ok({ ...INFO, stale: true, stale_reason: "'deps.xlsx' has changed since the graph was built." });
+      if (method === 'POST' && path === `${BASE}/graph/builds/${BUILD_ID}/view`) return ok(VIEW);
+      return fail(404, 'not_found', path);
+    });
+    render(<BackendStatusProvider><GraphWorkspace projectId={PROJECT.id} resultId={BUILD_ID} initialAnalysis={null} onAnalysed={() => {}} /></BackendStatusProvider>);
+    expect((await screen.findByTestId('graph-stale')).textContent).toContain('has changed since the graph was built');
+  });
+
+  it('shows no warning for a current graph', async () => {
+    installMockBridge((method, path) => {
+      if (method === 'GET' && path === `${BASE}/graph/builds/${BUILD_ID}`) return ok({ ...INFO, stale: false });
+      if (method === 'POST' && path === `${BASE}/graph/builds/${BUILD_ID}/view`) return ok(VIEW);
+      return fail(404, 'not_found', path);
+    });
+    render(<BackendStatusProvider><GraphWorkspace projectId={PROJECT.id} resultId={BUILD_ID} initialAnalysis={null} onAnalysed={() => {}} /></BackendStatusProvider>);
+    await screen.findByTestId('graph-workspace');
+    expect(screen.queryByTestId('graph-stale')).toBeNull();
   });
 });

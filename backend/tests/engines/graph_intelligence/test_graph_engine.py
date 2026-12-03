@@ -275,3 +275,78 @@ def test_finding_ids_are_valid_for_odd_names():
     f.add(FindingClass.fact, "info", "x" * 5000, tag="cycle")  # type: ignore[arg-type]
     out = f.done()
     assert out[0].id == "graph.build.cycle.0001" and len(out[0].statement) == 4000
+
+
+def _dynamic_book(tmp_path: Path) -> Path:
+    wb = openpyxl.Workbook()
+    src = wb.active
+    src.title = "Src"
+    src["A1"], src["A2"] = 5, 7
+    dash = wb.create_sheet("Dash")
+    dash["A1"] = '=INDIRECT("Src!A1")*2'          # literal: resolvable
+    other = wb.create_sheet("Other")
+    other["A1"] = '=OFFSET(Src!A1,1,0)'            # also a plain reference to Src: edge exists already
+    dash["B1"] = '="S"&"rc"'                       # a formula: its value is not known statically
+    dash["A3"] = '=INDIRECT(B1&"!A2")'             # argument from a formula cell: not resolvable
+    path = tmp_path / "dyn.xlsx"
+    wb.save(path)
+    return path
+
+
+@pytest.mark.parametrize("granularity", ["sheet", "cell"])
+def test_dynamic_references_resolved_from_literals_are_separate_edges(tmp_path, granularity):
+    from app.engines.workbook_structure.engine import analyze_structure
+    path = _dynamic_book(tmp_path)
+    xray, structure = analyze_workbook(path), analyze_structure(path)
+    assert structure.dynamic_references is not None and structure.dynamic_references.resolved >= 1
+    spec = WorkbookGraphSource(file_id="p", granularity=granularity)
+    graph, findings = build_workbook_graph(xray, spec, xray_id="x", structure=structure)
+    dyn = [e for e in graph.edges if e.kind == "dynamic_reference"]
+    if granularity == "sheet":
+        assert [(e.source, e.target) for e in dyn] == [("sheet:Src", "sheet:Dash")]
+        assert dyn[0].attrs["basis"] == "dynamic_literal" and dyn[0].evidence
+        plain = next(e for e in graph.edges if (e.source, e.target) == ("sheet:Src", "sheet:Other"))
+        assert plain.kind == "sheet_reference"
+    else:
+        pairs = {(e.source, e.target) for e in dyn}
+        assert ("Src!A1", "Dash!A1") in pairs
+        assert all(e.evidence and "resolved from literals" in e.evidence[0].detail for e in dyn)
+        assert not any(e.target == "Dash!A3" for e in dyn)  # computed argument never guessed
+    stored = findings.done()
+    assert any("resolved from literal" in f.statement for f in stored)
+    assert any(f.finding_class == FindingClass.limitation and "cannot be resolved statically" in f.statement
+               for f in stored)
+    assert not graph.complete  # one dynamic reference stays unresolved
+
+    # Without the structure analysis nothing is resolved, and the limitation says how to get more.
+    graph2, f2 = build_workbook_graph(xray, spec, xray_id="x")
+    assert not [e for e in graph2.edges if e.kind == "dynamic_reference"]
+    assert any("deep structure analysis" in lim for lim in graph2.limitations)
+
+
+def test_structured_references_resolve_from_the_stored_table_definitions(tmp_path):
+    from openpyxl.worksheet.table import Table
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(["Name", "Hours"])
+    ws.append(["Ann", 5])
+    ws.append(["Bo", 7])
+    ws.add_table(Table(displayName="Staff", ref="A1:B3"))
+    calc = wb.create_sheet("Calc")
+    calc["A1"] = "=SUM(Staff[Hours])"
+    path = tmp_path / "tables.xlsx"
+    wb.save(path)
+    xray = analyze_workbook(path)
+    assert xray.excel_tables and xray.excel_tables[0].name == "Staff" and xray.excel_tables[0].ref == "A1:B3"
+    graph, _ = build_workbook_graph(xray, WorkbookGraphSource(file_id="p", granularity="cell"), xray_id="x")
+    sources = {e.source for e in graph.edges if e.target == "Calc!A1"}
+    assert sources == {"Data!B2", "Data!B3"}  # the Hours data body, not the header
+    assert not any(n.kind == "structured" for n in graph.nodes)
+
+    # A record stored before tables were kept still shows the reference as an unresolved node, and says why.
+    old = xray.model_copy(update={"excel_tables": None})
+    graph2, _ = build_workbook_graph(old, WorkbookGraphSource(file_id="p", granularity="cell"), xray_id="x")
+    node = next(n for n in graph2.nodes if n.kind == "structured")
+    assert "re-run X-Ray" in node.evidence[0].detail
+    assert any("could not be resolved" in lim for lim in graph2.limitations)

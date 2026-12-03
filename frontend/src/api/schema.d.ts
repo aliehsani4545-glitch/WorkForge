@@ -3877,6 +3877,29 @@ export interface components {
          * @enum {string}
          */
         EngineStatus: "available" | "partial" | "planned";
+        /**
+         * EntityGraphSource
+         * @description Entity relationships from the entity columns of a table: the values in one row are linked pairwise
+         *     (undirected). Each node is a (column, value) pair, so equal text in different columns stays apart.
+         */
+        EntityGraphSource: {
+            /** Columns */
+            columns: string[];
+            /** File Id */
+            file_id: string;
+            /**
+             * Max Nodes
+             * @default 50000
+             */
+            max_nodes: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "entities";
+            /** Table Id */
+            table_id: string;
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -3915,6 +3938,39 @@ export interface components {
             risks: components["schemas"]["RiskItem"][];
             /** Valid */
             valid: boolean;
+        };
+        /**
+         * EventLogGraphSource
+         * @description Process graph from an event log: one row per event (case, activity, time). Within each case, events are
+         *     ordered by time; each consecutive pair a -> b is one direct succession (directly-follows graph).
+         */
+        EventLogGraphSource: {
+            /** Activity Column */
+            activity_column: string;
+            /** Case Column */
+            case_column: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * Include Start End
+             * @description Add 'Start' and 'End' nodes linked to each case's first and last activity
+             * @default true
+             */
+            include_start_end: boolean;
+            /**
+             * Max Nodes
+             * @default 5000
+             */
+            max_nodes: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "event_log";
+            /** Table Id */
+            table_id: string;
+            /** Timestamp Column */
+            timestamp_column: string;
         };
         /** Evidence */
         Evidence: {
@@ -3968,6 +4024,27 @@ export interface components {
             model: components["schemas"]["OptimizationModel"];
             /** Title */
             title: string;
+        };
+        /**
+         * ExcelTableDef
+         * @description A declared Excel table (ListObject), kept so structured references can be resolved from the record.
+         */
+        ExcelTableDef: {
+            /** Columns */
+            columns: string[];
+            /** Header Rows */
+            header_rows: number;
+            /** Name */
+            name: string;
+            /**
+             * Ref
+             * @description A1 range of the whole table, header and totals rows included
+             */
+            ref: string;
+            /** Sheet */
+            sheet: string;
+            /** Totals Rows */
+            totals_rows: number;
         };
         /** ExponentialDist */
         ExponentialDist: {
@@ -4810,6 +4887,13 @@ export interface components {
              * @enum {string}
              */
             source_kind: "workbook" | "table" | "schedule";
+            /**
+             * Stale
+             * @description True when a source file has been inspected with a different SHA-256 since this graph was built; None when the source is not a project file (scheduling models are versioned instead)
+             */
+            stale?: boolean | null;
+            /** Stale Reason */
+            stale_reason?: string | null;
             /** Stats */
             stats: {
                 [key: string]: string | number | boolean | null;
@@ -4823,7 +4907,7 @@ export interface components {
         /** GraphBuildRequest */
         GraphBuildRequest: {
             /** Spec */
-            spec: components["schemas"]["WorkbookGraphSource"] | components["schemas"]["TableGraphSource"] | components["schemas"]["ScheduleGraphSource"];
+            spec: components["schemas"]["WorkbookGraphSource"] | components["schemas"]["TableGraphSource"] | components["schemas"]["ScheduleGraphSource"] | components["schemas"]["EventLogGraphSource"] | components["schemas"]["EntityGraphSource"];
             /** Title */
             title?: string | null;
         };
@@ -10588,6 +10672,11 @@ export interface components {
              * @default 1.0
              */
             engine_version: string;
+            /**
+             * Excel Tables
+             * @description Declared Excel tables; None in records made before tables were stored
+             */
+            excel_tables?: components["schemas"]["ExcelTableDef"][] | null;
             /** File Name */
             file_name: string;
             /** Formula Count */

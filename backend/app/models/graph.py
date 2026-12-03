@@ -111,6 +111,42 @@ class TableGraphSource(ApiModel):
         return self
 
 
+class EventLogGraphSource(ApiModel):
+    """Process graph from an event log: one row per event (case, activity, time). Within each case, events are
+    ordered by time; each consecutive pair a -> b is one direct succession (directly-follows graph)."""
+    source: Literal["event_log"] = "event_log"
+    file_id: str = Field(min_length=1, max_length=64)
+    table_id: str = Field(min_length=1, max_length=1024)
+    case_column: str = Field(min_length=1, max_length=500)
+    activity_column: str = Field(min_length=1, max_length=500)
+    timestamp_column: str = Field(min_length=1, max_length=500)
+    include_start_end: bool = Field(True, description="Add 'Start' and 'End' nodes linked to each case's first "
+                                                      "and last activity")
+    max_nodes: int = Field(5_000, ge=10, le=50_000)
+
+    @model_validator(mode="after")
+    def _check(self) -> EventLogGraphSource:
+        if len({self.case_column, self.activity_column, self.timestamp_column}) < 3:
+            raise ValueError("case, activity and timestamp columns must differ")
+        return self
+
+
+class EntityGraphSource(ApiModel):
+    """Entity relationships from the entity columns of a table: the values in one row are linked pairwise
+    (undirected). Each node is a (column, value) pair, so equal text in different columns stays apart."""
+    source: Literal["entities"] = "entities"
+    file_id: str = Field(min_length=1, max_length=64)
+    table_id: str = Field(min_length=1, max_length=1024)
+    columns: list[str] = Field(min_length=2, max_length=6)
+    max_nodes: int = Field(50_000, ge=10, le=200_000)
+
+    @model_validator(mode="after")
+    def _check(self) -> EntityGraphSource:
+        if len(set(self.columns)) != len(self.columns):
+            raise ValueError("columns must differ")
+        return self
+
+
 class ScheduleGraphSource(ApiModel):
     source: Literal["schedule"] = "schedule"
     model_id: str = Field(min_length=1, max_length=64)
@@ -118,7 +154,8 @@ class ScheduleGraphSource(ApiModel):
                                                         "required qualifications the employee holds")
 
 
-GraphSourceSpec = Annotated[WorkbookGraphSource | TableGraphSource | ScheduleGraphSource,
+GraphSourceSpec = Annotated[WorkbookGraphSource | TableGraphSource | ScheduleGraphSource | EventLogGraphSource
+                            | EntityGraphSource,
                             Field(discriminator="source")]
 
 
@@ -408,6 +445,10 @@ class GraphBuildInfo(ApiModel):
     stats: dict[str, AttrValue]
     node_count: int
     edge_count: int
+    stale: bool | None = Field(default=None, description=(
+        "True when a source file has been inspected with a different SHA-256 since this graph was built; None when "
+        "the source is not a project file (scheduling models are versioned instead)"))
+    stale_reason: str | None = None
 
 
 class TableColumn(ApiModel):

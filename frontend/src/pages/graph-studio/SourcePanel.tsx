@@ -11,11 +11,13 @@ import { FileTablePicker } from '@/pages/data-studio/FileTablePicker';
 
 import { useJobRun, type JobRun } from './useJobRun';
 
-type SourceTab = 'workbook' | 'table' | 'schedule';
+type SourceTab = 'workbook' | 'table' | 'process' | 'entities' | 'schedule';
 
 const TABS = [
   { value: 'workbook' as const, label: 'Workbook dependencies' },
   { value: 'table' as const, label: 'Table edge list' },
+  { value: 'process' as const, label: 'Process (event log)' },
+  { value: 'entities' as const, label: 'Entity columns' },
   { value: 'schedule' as const, label: 'Scheduling model' },
 ];
 
@@ -214,6 +216,74 @@ function TableSource({ project, files, onSpec }: { project: Project; files: Proj
   );
 }
 
+/** Shared table + column picking for the event-log and entity builders. */
+function useTableColumns(projectId: string, files: ProjectFile[]) {
+  const [ref, setRef] = useState<TableRef>({ file_id: files[0]?.id ?? '', table_id: '' });
+  const cols = useBackendApi(() => graphApi.columns(projectId, ref.file_id, ref.table_id), [projectId, ref.file_id, ref.table_id], {
+    enabled: ref.file_id !== '' && ref.table_id !== '',
+  });
+  return { ref, setRef, cols, names: cols.data?.map((c) => c.name) ?? [] };
+}
+
+function ProcessSource({ project, files, onSpec }: { project: Project; files: ProjectFile[]; onSpec: SpecSink }) {
+  const { ref, setRef, cols, names } = useTableColumns(project.id, files);
+  const [pickCase, setCase] = useState('');
+  const [pickAct, setAct] = useState('');
+  const [pickTs, setTs] = useState('');
+  const [startEnd, setStartEnd] = useState(true);
+  const pick = (v: string, i: number) => (names.includes(v) ? v : names[i] ?? '');
+  const c = pick(pickCase, 0);
+  const a = pick(pickAct, 1);
+  const t = pick(pickTs, 2);
+  const distinct = new Set([c, a, t]).size === 3;
+  const spec: GraphSourceSpec | null = ref.file_id && ref.table_id && c && a && t && distinct && !cols.error
+    ? { source: 'event_log', file_id: ref.file_id, table_id: ref.table_id, case_column: c, activity_column: a, timestamp_column: t, include_start_end: startEnd }
+    : null;
+  useReportSpec(spec, onSpec);
+  if (files.length === 0) return <p className="text-xs text-fg-muted">No files are attached to this project.</p>;
+  const opt = names.map((n) => ({ value: n, label: n }));
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-fg-muted">One row per event. Within each case, events are ordered by time; an edge a → b counts how often b directly followed a, with the time between them.</p>
+      <FileTablePicker projectId={project.id} files={files} value={ref} onChange={setRef} />
+      {cols.error && <ErrorState compact title="Could not read the table's columns" code={cols.error.code} message={cols.error.message} status={cols.errorStatus} onRetry={cols.refetch} />}
+      {cols.data && (
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="w-44"><Select label="Case column" value={c} onChange={setCase} options={opt} /></div>
+          <div className="w-44"><Select label="Activity column" value={a} onChange={setAct} options={opt} /></div>
+          <div className="w-44"><Select label="Time column" value={t} onChange={setTs} options={opt} error={distinct ? null : 'The three columns must differ'} /></div>
+          <div className="pt-5"><Checkbox checked={startEnd} onChange={setStartEnd} label="Start and End nodes" /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EntitySource({ project, files, onSpec }: { project: Project; files: ProjectFile[]; onSpec: SpecSink }) {
+  const { ref, setRef, cols, names } = useTableColumns(project.id, files);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const valid = chosen.filter((n) => names.includes(n));
+  const spec: GraphSourceSpec | null = ref.file_id && ref.table_id && valid.length >= 2 && valid.length <= 6 && !cols.error
+    ? { source: 'entities', file_id: ref.file_id, table_id: ref.table_id, columns: valid }
+    : null;
+  useReportSpec(spec, onSpec);
+  if (files.length === 0) return <p className="text-xs text-fg-muted">No files are attached to this project.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-fg-muted">Values in the same row are linked (undirected). Choose 2–6 columns; equal text in different columns stays separate.</p>
+      <FileTablePicker projectId={project.id} files={files} value={ref} onChange={setRef} />
+      {cols.data && (
+        <div className="flex flex-wrap gap-3" role="group" aria-label="Entity columns">
+          {names.map((n) => (
+            <Checkbox key={n} label={n} checked={valid.includes(n)}
+              onChange={(on) => setChosen(on ? [...valid, n].slice(0, 6) : valid.filter((x) => x !== n))} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScheduleSource({ project, onSpec }: { project: Project; onSpec: SpecSink }) {
   const models = useBackendApi(() => endpoints.listScheduleModels(project.id), [project.id]);
   const [modelId, setModelId] = useState('');
@@ -258,6 +328,8 @@ export function SourcePanel({ project, files, onBuilt }: { project: Project; fil
           <div className="pt-3">
             {tab === 'workbook' && <WorkbookSource project={project} files={files} onSpec={onSpec} />}
             {tab === 'table' && <TableSource project={project} files={files} onSpec={onSpec} />}
+            {tab === 'process' && <ProcessSource project={project} files={files} onSpec={onSpec} />}
+            {tab === 'entities' && <EntitySource project={project} files={files} onSpec={onSpec} />}
             {tab === 'schedule' && <ScheduleSource project={project} onSpec={onSpec} />}
           </div>
         </Tabs>

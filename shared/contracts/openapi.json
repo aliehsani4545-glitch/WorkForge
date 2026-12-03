@@ -5231,6 +5231,53 @@
         "title": "EngineStatus",
         "type": "string"
       },
+      "EntityGraphSource": {
+        "additionalProperties": false,
+        "description": "Entity relationships from the entity columns of a table: the values in one row are linked pairwise\n(undirected). Each node is a (column, value) pair, so equal text in different columns stays apart.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "file_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "max_nodes": {
+            "default": 50000,
+            "maximum": 200000.0,
+            "minimum": 10.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "source": {
+            "const": "entities",
+            "default": "entities",
+            "title": "Source",
+            "type": "string"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "columns"
+        ],
+        "title": "EntityGraphSource",
+        "type": "object"
+      },
       "ErrorBody": {
         "additionalProperties": false,
         "properties": {
@@ -5344,6 +5391,70 @@
           "risks"
         ],
         "title": "Evaluation",
+        "type": "object"
+      },
+      "EventLogGraphSource": {
+        "additionalProperties": false,
+        "description": "Process graph from an event log: one row per event (case, activity, time). Within each case, events are\nordered by time; each consecutive pair a -> b is one direct succession (directly-follows graph).",
+        "properties": {
+          "activity_column": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Activity Column",
+            "type": "string"
+          },
+          "case_column": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Case Column",
+            "type": "string"
+          },
+          "file_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "File Id",
+            "type": "string"
+          },
+          "include_start_end": {
+            "default": true,
+            "description": "Add 'Start' and 'End' nodes linked to each case's first and last activity",
+            "title": "Include Start End",
+            "type": "boolean"
+          },
+          "max_nodes": {
+            "default": 5000,
+            "maximum": 50000.0,
+            "minimum": 10.0,
+            "title": "Max Nodes",
+            "type": "integer"
+          },
+          "source": {
+            "const": "event_log",
+            "default": "event_log",
+            "title": "Source",
+            "type": "string"
+          },
+          "table_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Table Id",
+            "type": "string"
+          },
+          "timestamp_column": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Timestamp Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "table_id",
+          "case_column",
+          "activity_column",
+          "timestamp_column"
+        ],
+        "title": "EventLogGraphSource",
         "type": "object"
       },
       "Evidence": {
@@ -5481,6 +5592,50 @@
           "model"
         ],
         "title": "ExampleModel",
+        "type": "object"
+      },
+      "ExcelTableDef": {
+        "additionalProperties": false,
+        "description": "A declared Excel table (ListObject), kept so structured references can be resolved from the record.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "header_rows": {
+            "title": "Header Rows",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "description": "A1 range of the whole table, header and totals rows included",
+            "title": "Ref",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "totals_rows": {
+            "title": "Totals Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sheet",
+          "ref",
+          "columns",
+          "header_rows",
+          "totals_rows"
+        ],
+        "title": "ExcelTableDef",
         "type": "object"
       },
       "ExponentialDist": {
@@ -7483,6 +7638,29 @@
             "title": "Source Kind",
             "type": "string"
           },
+          "stale": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when a source file has been inspected with a different SHA-256 since this graph was built; None when the source is not a project file (scheduling models are versioned instead)",
+            "title": "Stale"
+          },
+          "stale_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Reason"
+          },
           "stats": {
             "additionalProperties": {
               "anyOf": [
@@ -7537,6 +7715,8 @@
           "spec": {
             "discriminator": {
               "mapping": {
+                "entities": "#/components/schemas/EntityGraphSource",
+                "event_log": "#/components/schemas/EventLogGraphSource",
                 "schedule": "#/components/schemas/ScheduleGraphSource",
                 "table": "#/components/schemas/TableGraphSource",
                 "workbook": "#/components/schemas/WorkbookGraphSource"
@@ -7552,6 +7732,12 @@
               },
               {
                 "$ref": "#/components/schemas/ScheduleGraphSource"
+              },
+              {
+                "$ref": "#/components/schemas/EventLogGraphSource"
+              },
+              {
+                "$ref": "#/components/schemas/EntityGraphSource"
               }
             ],
             "title": "Spec"
@@ -22332,6 +22518,21 @@
             "default": "1.0",
             "title": "Engine Version",
             "type": "string"
+          },
+          "excel_tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExcelTableDef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Declared Excel tables; None in records made before tables were stored",
+            "title": "Excel Tables"
           },
           "file_name": {
             "title": "File Name",

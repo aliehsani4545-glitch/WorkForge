@@ -26,14 +26,17 @@ from app.engines.graph_intelligence import (ENGINE, ENGINE_VERSION, LoadedGraph,
                                             build_table_graph, build_workbook_graph, load_graph, make_view, node_detail,
                                             run_analysis, search_nodes)
 from app.engines.graph_intelligence.common import metric
+from app.engines.graph_intelligence.process import build_entity_graph, build_event_log_graph
 from app.jobs.context import JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import Job
 from app.models.graph import (GraphAnalysisRequest, GraphBuildInfo, GraphBuildRequest, GraphData, GraphView, GraphViewRequest,
-                              NodeDetail, NodeSearchHit, ScheduleGraphSource, TableColumn, TableGraphSource,
+                              EntityGraphSource, EventLogGraphSource, NodeDetail, NodeSearchHit,
+                              ScheduleGraphSource, TableColumn, TableGraphSource,
                               WorkbookGraphSource)
 from app.models.results import AnalysisResult, AnalysisResultCreate, Direction, InputRef, MetricBasis, Provenance, ResultStatus
 from app.storage.audit import ProjectDatabases
+from app.storage.fingerprints import current_file_hashes
 from app.storage.grants import GrantService
 from app.storage.project_files import is_project_file_id
 from app.storage.projects import ProjectService
@@ -101,10 +104,29 @@ class GraphService:
     def build_info(self, project_id: str, result_id: str) -> GraphBuildInfo:
         lg, result = self._graph(project_id, result_id)
         d = lg.data
+        stale, reason = self._staleness(project_id, result)
         return GraphBuildInfo(result=result, source_kind=d.source_kind, directed=d.directed,
                               edge_semantics=d.edge_semantics, weight_meaning=d.weight_meaning, complete=d.complete,
                               limitations=d.limitations, stats=d.stats, node_count=len(d.nodes),
-                              edge_count=len(d.edges))
+                              edge_count=len(d.edges), stale=stale, stale_reason=reason)
+
+    def _staleness(self, project_id: str, result: AnalysisResult) -> tuple[bool | None, str | None]:
+        """Compares the file fingerprints the graph was built from with each file's latest inspection."""
+        files = [i for i in result.provenance.inputs if i.kind == "file"]
+        if not files:
+            return None, None
+        with self._dbs.connect(project_id) as conn:
+            now = current_file_hashes(conn)
+        changed = []
+        for i in files:
+            if i.ref not in now:
+                changed.append(f"'{i.label or i.ref}' was removed from the project")
+            elif now[i.ref] is not None and now[i.ref] != i.fingerprint:
+                changed.append(f"'{i.label or i.ref}' has changed since the graph was built (SHA-256 "
+                               f"{(i.fingerprint or '')[:12]}… then, {str(now[i.ref])[:12]}… now)")
+        if not changed:
+            return False, None
+        return True, "; ".join(changed) + ". Re-run X-Ray (for workbooks) and rebuild the graph."
 
     def columns(self, project_id: str, file_id: str, table_id: str) -> list[TableColumn]:
         f = self._file(project_id, file_id)
@@ -137,7 +159,7 @@ class GraphService:
                 raise ValidationFailed(f"Workbook graphs need an .xlsx or .xlsm file, not '.{f['extension']}'",
                                        code="unsupported_format")
             self._xray.latest(project_id, spec.file_id)  # raises not_analyzed (404) before a job starts
-        elif isinstance(spec, TableGraphSource):
+        elif isinstance(spec, (TableGraphSource, EventLogGraphSource, EntityGraphSource)):
             self._file(project_id, spec.file_id)
         else:
             self._scheduling.get_model(project_id, spec.model_id)
@@ -170,6 +192,13 @@ class GraphService:
             ctx.report(0.2, "Building the dependency graph")
             graph, findings = build_workbook_graph(record.xray, spec, xray_id=record.xray_id, structure=structure,
                                                    cancel_check=ctx.check_cancelled)
+            with self._dbs.connect(project_id) as conn:
+                inspected = current_file_hashes(conn).get(f["id"])
+            if inspected is not None and inspected != record.sha256:
+                graph.limitations.append(
+                    "The latest X-Ray is of an earlier version of this file (the file has been inspected since with "
+                    "a different SHA-256); the graph shows that earlier version. Re-run X-Ray to refresh it.")
+                graph.complete = False
             extra_metrics.append(metric("graph.workbook.formula_count", "Formulas in the workbook",
                                         record.xray.formula_count, MetricBasis.measured))
             title = request.title or f"{f['name']} — {spec.granularity} dependencies"
@@ -186,6 +215,31 @@ class GraphService:
             extra_metrics.append(metric("graph.table.rows_skipped", "Rows skipped", graph.stats.get("rows_skipped"),
                                         MetricBasis.measured))
             title = request.title or f"{f['name']} — {spec.source_column} → {spec.target_column}"
+        elif isinstance(spec, (EventLogGraphSource, EntityGraphSource)):
+            f = self._file(project_id, spec.file_id)
+            path = self._grants.resolve_grant(f["grant_id"])
+            sha = sha256_file(path, cancel_check=ctx.check_cancelled)
+            ctx.report(0.1, "Loading the table")
+            table = load_table(path, spec.table_id, cancel_check=ctx.check_cancelled)
+            inputs.append(InputRef(kind="file", ref=f["id"], fingerprint=sha, label=f["name"][:300]))
+            inputs.append(InputRef(kind="table", ref=spec.table_id[:500], fingerprint=sha, label=spec.table_id[:300]))
+            if isinstance(spec, EventLogGraphSource):
+                ctx.report(0.3, "Building the process graph")
+                graph, findings = build_event_log_graph(table, spec, file_label=f["name"],
+                                                        cancel_check=ctx.check_cancelled)
+                extra_metrics += [
+                    metric("graph.process.case_count", "Cases", graph.stats.get("cases"), MetricBasis.measured),
+                    metric("graph.process.variant_count", "Distinct activity sequences", graph.stats.get("variants"),
+                           MetricBasis.measured)]
+                title = request.title or f"{f['name']} — process ({spec.activity_column} by {spec.case_column})"
+            else:
+                ctx.report(0.3, "Building the entity graph")
+                graph, findings = build_entity_graph(table, spec, file_label=f["name"],
+                                                     cancel_check=ctx.check_cancelled)
+                title = request.title or f"{f['name']} — entities ({', '.join(spec.columns)})"[:200]
+            extra_metrics.append(metric("graph.table.rows_skipped", "Rows skipped",
+                                        graph.stats.get("rows_skipped", graph.stats.get("rows_without_link")),
+                                        MetricBasis.measured))
         else:
             assert isinstance(spec, ScheduleGraphSource)
             model = self._scheduling.get_model(project_id, spec.model_id)

@@ -3,7 +3,13 @@
 Formula parsing is never re-implemented: every reference stored by X-Ray is re-read with X-Ray's own
 ``parse_reference`` and resolved to areas with X-Ray's own ``resolve`` (the same functions X-Ray used to
 build its dependency graph), on a workbook model rebuilt from the X-Ray record (sheet order and defined
-names). Excel tables are not part of the X-Ray record, so structured references stay unresolved nodes.
+names). Declared Excel tables are rebuilt from the record too (records made since tables are stored), so
+structured references resolve with X-Ray's own table logic; in older records they stay unresolved nodes.
+
+Dynamic references: when the deep structure analysis of the same file version is available, INDIRECT/OFFSET
+targets it resolved from literal arguments are added as separate ``dynamic_reference`` edges with
+``basis = dynamic_literal`` (never mixed with plain references). Computed arguments stay unresolved and are
+listed as a limitation.
 
 Edge direction: u -> v means the value of u flows into v (v depends on u). X-Ray's own graph points the
 other way (formula -> precedent); Structure's sheet edges use this direction.
@@ -19,9 +25,9 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Callable
 
-from openpyxl.utils import get_column_letter
+from openpyxl.utils import get_column_letter, range_boundaries
 
-from app.engines.workbook_xray.graph import Area, WorkbookModel, resolve
+from app.engines.workbook_xray.graph import Area, TableInfo, WorkbookModel, resolve
 from app.engines.workbook_xray.references import MAX_COL, MAX_ROW, NameContext, parse_reference
 from app.models.graph import GraphData, GraphEvidence, WorkbookGraphSource
 from app.models.results import FindingClass, Severity
@@ -49,6 +55,11 @@ def rebuild_model(xray: WorkbookXRay) -> tuple[NameContext, WorkbookModel, list[
         ctx.sheets[s.name.lower()] = s.name
         model.sheets[s.name.lower()] = s.name
         model.sheet_order.append(s.name)
+    for t in xray.excel_tables or []:
+        c1, r1, c2, r2 = range_boundaries(t.ref)
+        model.tables[t.name.lower()] = TableInfo(t.name, t.sheet, c1, r1, c2, r2, list(t.columns), t.header_rows,
+                                                 t.totals_rows)
+        ctx.tables.add(t.name.lower())
     unresolved: list[str] = []
     for n in xray.named_ranges:
         key = n.name.lower()
@@ -83,7 +94,7 @@ def build_workbook_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, *, xray_
     if spec.granularity == "sheet":
         graph = _sheet_graph(xray, spec, xray_id, structure, findings, limitations, cancel_check)
     else:
-        graph = _cell_graph(xray, spec, xray_id, findings, limitations, cancel_check)
+        graph = _cell_graph(xray, spec, xray_id, structure, findings, limitations, cancel_check)
 
     # Source facts carried over from X-Ray (independent of granularity).
     if xray.formulas_truncated:
@@ -91,14 +102,36 @@ def build_workbook_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, *, xray_
                            "(max_formulas); formulas beyond that are not in the cell graph.")
     for reason in xray.dependency_graph.incompleteness_reasons:
         limitations.append(f"X-Ray dependency graph incomplete: {reason}.")
-    if xray.dynamic_reference_cells:
+    dyn = structure.dynamic_references if structure is not None else None
+    if xray.dynamic_reference_cells and dyn is None:
         cells = sorted(xray.dynamic_reference_cells)
-        limitations.append(f"{len(cells)} formula cells use INDIRECT/OFFSET; their targets cannot be resolved "
-                           "statically and are missing from the graph.")
+        limitations.append(f"{len(cells)} formula cells use INDIRECT/OFFSET; their targets are not resolved here "
+                           "(run the deep structure analysis to resolve those with literal arguments).")
         findings.add(FindingClass.limitation, Severity.medium,
-                     f"Dynamic references (INDIRECT/OFFSET) in {len(cells)} cells cannot be resolved statically; "
+                     f"Dynamic references (INDIRECT/OFFSET) in {len(cells)} cells are not resolved; "
                      f"edges from their real targets are missing: {listing(cells)}.",
                      [evidence_ref("cell", c) for c in cells[:50]], tag="dynamic")
+    elif dyn is not None and (dyn.resolved or dyn.unresolved):
+        lit = [r for r in dyn.resolved_examples if r.function != "NAME"]
+        if lit:
+            findings.add(FindingClass.fact, Severity.info,
+                         f"{len(lit)} INDIRECT/OFFSET reference(s) were resolved from literal arguments by the deep "
+                         "structure analysis and are shown as separate 'dynamic_reference' edges (basis: "
+                         "dynamic_literal).",
+                         [evidence_ref("cell", r.cell, f"{r.function} -> {r.target}") for r in lit[:50]],
+                         tag="dynamic_resolved")
+        if dyn.unresolved:
+            reasons = ", ".join(f"{k}: {v}" for k, v in sorted(dyn.unresolved_reasons.items()))
+            cells = sorted({u.cell for u in dyn.unresolved_examples})
+            limitations.append(f"{dyn.unresolved} INDIRECT/OFFSET reference(s) have computed arguments and cannot "
+                               f"be resolved statically ({reasons}); their edges are missing.")
+            findings.add(FindingClass.limitation, Severity.medium,
+                         f"{dyn.unresolved} dynamic reference(s) cannot be resolved statically ({reasons}); edges "
+                         f"from their real targets are missing: {listing(cells)}.",
+                         [evidence_ref("cell", c) for c in cells[:50]], tag="dynamic")
+        if len(dyn.resolved_examples) < dyn.resolved and granularity_is_cell(spec):
+            limitations.append(f"The structure analysis lists {len(dyn.resolved_examples)} of {dyn.resolved} "
+                               "resolved dynamic references; only those listed have cell edges.")
     if xray.broken_references:
         b = xray.broken_references
         findings.add(FindingClass.fact, Severity.medium,
@@ -109,6 +142,10 @@ def build_workbook_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, *, xray_
     graph.limitations = limitations
     graph.complete = not limitations
     return graph, findings
+
+
+def granularity_is_cell(spec: WorkbookGraphSource) -> bool:
+    return spec.granularity != "sheet"
 
 
 # ---------------------------------------------------------------- sheet level
@@ -168,6 +205,25 @@ def _sheet_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, st
         edge.count = e.reference_count
     if externals:
         limitations.append(f"{externals} sheet edges to external workbooks were left out (include_external=false).")
+    dyn = structure.dynamic_references if structure is not None else None
+    for de in (dyn.additional_sheet_edges if dyn is not None else []):
+        u, v = f"sheet:{de.precedent_sheet}", f"sheet:{de.dependent_sheet}"
+        if u not in acc.nodes or v not in acc.nodes:
+            continue
+        if (u, v) in acc.edges:  # also a plain reference: keep its kind, record the dynamic part beside it
+            acc.edges[(u, v)].attrs.update(dynamic_reference_count=de.reference_count, dynamic_basis=de.basis)
+            continue
+        evs = [GraphEvidence(kind="formula", ref=r.cell[:500], detail=_clip(f"{r.expression}  ({r.function} -> "
+                                                                             f"{r.target})", 500))
+               for r in dyn.resolved_examples
+               if r.basis == de.basis and r.cell.rsplit("!", 1)[0].strip("'") == de.dependent_sheet
+               and r.target.rsplit("!", 1)[0].strip("'") == de.precedent_sheet][:10]
+        acc.edge(u, v, "dynamic_reference", float(de.reference_count),
+                 attrs={"reference_count": de.reference_count, "basis": de.basis})
+        edge = acc.edges[(u, v)]
+        edge.evidence = evs
+        edge.total = de.reference_count
+        edge.count = de.reference_count
     return acc.build(source_kind="workbook", edge_semantics=SEMANTICS, weight_meaning="strength", complete=True,
                      limitations=[], stats={"granularity": "sheet", "xray_id": xray_id,
                                             "sheet_edges": len(xray.sheet_edges),
@@ -175,8 +231,9 @@ def _sheet_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, st
 
 
 # ---------------------------------------------------------------- cell level
-def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, findings: FindingList,
-                limitations: list[str], cancel_check: Callable[[], None] | None) -> GraphData:
+def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, structure: WorkbookStructure | None,
+                findings: FindingList, limitations: list[str], cancel_check: Callable[[], None] | None
+                ) -> GraphData:
     acc = GraphAccumulator(directed=True, max_nodes=spec.max_nodes)
     ctx, model, unresolved_names = rebuild_model(xray)
     order = {s: i for i, s in enumerate(model.sheet_order)}
@@ -190,7 +247,8 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
             rows.sort()
     range_nodes: set[str] = set()
     name_nodes: set[str] = set()
-    counters = {"error_references": 0, "unresolved_references": 0, "external_skipped": 0, "range_nodes": 0}
+    counters = {"error_references": 0, "unresolved_references": 0, "external_skipped": 0, "range_nodes": 0,
+                "dynamic_edges_resolved": 0}
     reasons: set[str] = set()
     processed = 0
     stopped = False
@@ -203,7 +261,7 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
                      GraphEvidence(kind="cell", ref=nid, detail="Cell read by a formula (no formula of its own)"))
         return nid
 
-    def area_into(area: Area, target: str, ev: GraphEvidence) -> None:
+    def area_into(area: Area, target: str, ev: GraphEvidence, kind: str = "reference") -> None:
         if area.external or area.bounds is None:
             if not spec.include_external:
                 counters["external_skipped"] += 1
@@ -212,7 +270,7 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
             nid = f"external:{label}"
             acc.node(nid, label, "external", {}, GraphEvidence(kind="external", ref=label[:500],
                                                                 detail="External workbook reference"))
-            acc.edge(nid, target, "reference", None, ev)
+            acc.edge(nid, target, kind, None, ev)
             return
         c1, r1, c2, r2 = area.bounds
         size = (c2 - c1 + 1) * (r2 - r1 + 1)
@@ -220,7 +278,7 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
         if size <= spec.range_expansion_limit and not whole:
             for r in range(r1, r2 + 1):
                 for c in range(c1, c2 + 1):
-                    acc.edge(cell_node(area.sheet, r, c), target, "reference", None, ev)
+                    acc.edge(cell_node(area.sheet, r, c), target, kind, None, ev)
             return
         rng = f"{_a1(r1, c1)}:{_a1(r2, c2)}"
         if r1 == 1 and r2 == MAX_ROW:
@@ -239,7 +297,7 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
                     for r in rows[bisect_left(rows, r1):bisect_right(rows, r2)]:
                         acc.edge(f"{area.sheet}!{_a1(r, col)}", nid, "contained_in", None,
                                  GraphEvidence(kind="range", ref=nid, detail="Formula cell inside the range"))
-        acc.edge(nid, target, "reference", None, ev)
+        acc.edge(nid, target, kind, None, ev)
 
     try:
         for f in formulas:
@@ -282,8 +340,10 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
                 if parsed.kind == "structured" and not areas:
                     sid = f"structured:{parsed.target or parsed.raw}"
                     acc.node(sid, parsed.target or parsed.raw, "structured", {},
-                             GraphEvidence(kind="formula", ref=target, detail="Structured (table) reference; the "
-                                                                              "table area is not in the X-Ray record"))
+                             GraphEvidence(kind="formula", ref=target, detail=(
+                                 "Structured (table) reference; the table area is not in this X-Ray record (re-run "
+                                 "X-Ray)" if xray.excel_tables is None else
+                                 "Structured (table) reference that does not resolve to a table area")))
                     acc.edge(sid, target, "reference", None, ev)
                     counters["unresolved_references"] += 1
                     continue
@@ -293,6 +353,22 @@ def _cell_graph(xray: WorkbookXRay, spec: WorkbookGraphSource, xray_id: str, fin
                 for a in areas:
                     area_into(a, target, ev)
             processed += 1
+        dyn = structure.dynamic_references if structure is not None else None
+        formula_by_id = {f"{f.sheet}!{f.cell}": f for f in formulas} if dyn is not None else {}
+        for rd in (dyn.resolved_examples if dyn is not None else []):
+            if rd.function == "NAME" or rd.cell not in formula_ids:
+                continue
+            sheet = rd.cell.rsplit("!", 1)[0].strip("'")
+            fr = formula_by_id.get(rd.cell)
+            if fr is None:
+                continue
+            areas, _reason = resolve(parse_reference(rd.target, sheet, ctx), sheet, fr.row, fr.column, model)
+            ev = GraphEvidence(kind="formula", ref=rd.cell[:500],
+                               detail=_clip(f"{rd.expression}  ({rd.function} resolved from literals -> {rd.target})",
+                                            500))
+            for a in areas:
+                area_into(a, rd.cell, ev, kind="dynamic_reference")
+            counters["dynamic_edges_resolved"] += 1 if areas else 0
     except GraphTooLarge:
         stopped = True
         cap_message = (f"The node cap ({spec.max_nodes}) was reached after {processed} of {len(formulas)} "

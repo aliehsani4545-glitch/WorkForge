@@ -108,6 +108,11 @@ export function GraphWorkspace({
     <div className="flex flex-col gap-3" data-testid="graph-workspace">
       <Panel title="Graph" subtitle={g.edge_semantics}>
         <ResultEnvelope result={build.data.result} compact />
+        {g.stale && (
+          <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning" role="alert" data-testid="graph-stale">
+            Out of date: {g.stale_reason}
+          </p>
+        )}
       </Panel>
       <Panel title="View" subtitle="Filtering and the node cap are applied on the server; the layout is computed in Python with a fixed seed.">
         <div className="flex flex-col gap-3">

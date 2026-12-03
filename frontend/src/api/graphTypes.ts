@@ -74,7 +74,13 @@ export interface ScheduleGraphSource {
   include_eligibility?: boolean;
 }
 
-export type GraphSourceSpec = WorkbookGraphSource | TableGraphSource | ScheduleGraphSource;
+export interface EventLogGraphSource {
+  source: 'event_log'; file_id: string; table_id: string; case_column: string; activity_column: string; timestamp_column: string;
+  include_start_end?: boolean; max_nodes?: number;
+}
+export interface EntityGraphSource { source: 'entities'; file_id: string; table_id: string; columns: string[]; max_nodes?: number }
+
+export type GraphSourceSpec = WorkbookGraphSource | TableGraphSource | ScheduleGraphSource | EventLogGraphSource | EntityGraphSource;
 
 export interface GraphBuildRequest {
   spec: GraphSourceSpec;
@@ -330,6 +336,9 @@ export interface GraphBuildInfo {
   stats: Record<string, AttrValue>;
   node_count: number;
   edge_count: number;
+  /** True when a source file was inspected with a different SHA-256 after the build; null when not a file source. */
+  stale?: boolean | null;
+  stale_reason?: string | null;
 }
 
 export interface TableColumn {

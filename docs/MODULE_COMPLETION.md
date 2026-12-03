@@ -41,13 +41,13 @@ reason, never approximated. The registry status is `available`. This is asserted
 | Requirement | Before | Status | Evidence |
 |---|---|---|---|
 | Cross-sheet formula dependencies | sheet and cell graphs from X-Ray | exists | `tests/engines/graph_intelligence` |
-| Dynamic references (INDIRECT/OFFSET/names) | flagged as cells only | gap → resolved edges, a separate kind, basis "resolved from literals" | |
-| Entity relationships | edge-list tables (source/target) | gap → entity-column builder (k-partite links between entity columns of a row) | |
-| Operational process analysis | none | gap → event-log builder (case, activity, time → directly-follows graph with counts and durations) | |
+| Dynamic references (INDIRECT/OFFSET/names) | flagged as cells only | done: targets the structure analysis resolved from literals become `dynamic_reference` edges (basis `dynamic_literal`), at sheet and cell level. Computed arguments stay unresolved and are listed with the reason | `test_dynamic_references_resolved_from_literals_are_separate_edges[sheet,cell]` |
+| Entity relationships | edge-list tables (source/target) | done: entity-column builder (values of one row linked pairwise; node = column + value) | `test_entity_graph_links_columns_of_a_row_and_keeps_columns_apart`, `test_event_log_and_entity_builds_are_stored`. UI tab, but no e2e step |
+| Operational process analysis | none | done: event-log builder. It gives a directly-follows graph with counts, cases, mean/median/max durations and variants. Time ties and skipped rows are reported. Rework loops are found by the cycle analysis | `test_process_graphs.py` (4 tests), `test_event_log_and_entity_builds_are_stored`, `graph-studio.e2e.ts` (process test) |
 | Directed/undirected, components, centrality, paths, cycles, chains, impact | implemented | exists | `tests/engines/graph_intelligence`, `graph-studio.e2e.ts` |
 | Relationship changes | none | gap → `graphs` comparison kind (see 3) | |
-| Traceability and staleness | node evidence; X-Ray staleness not checked | gap → stale flag when the source file changed | |
-| Structured references (Excel tables) | unresolved nodes | to check: the X-Ray record has no table definitions | |
+| Traceability and staleness | node evidence; X-Ray staleness not checked | done: a build from an older X-Ray says so. A stored graph is flagged `stale` with the reason once its source file is inspected with a different SHA-256, and the UI shows a warning | `test_graph_is_flagged_stale_when_its_source_file_changes`, `GraphStudio.test.tsx` (staleness) |
+| Structured references (Excel tables) | unresolved nodes | done: X-Ray now stores declared tables (`excel_tables`). Graph Studio resolves structured references with X-Ray's own table logic. Older records still show unresolved nodes and say to re-run X-Ray | `test_structured_references_resolve_from_the_stored_table_definitions` |
 
 ## 3. Comparison Studio
 

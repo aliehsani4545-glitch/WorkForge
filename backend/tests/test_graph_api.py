@@ -208,3 +208,55 @@ def test_registry_lists_graph_as_partial(client):
     engines = {e["id"]: e for e in client.get("/api/v1/engines").json()}
     g = engines["graph_intelligence"]
     assert g["status"] == "partial" and "pagerank" in g["capabilities"]
+
+
+def test_graph_is_flagged_stale_when_its_source_file_changes(client, tmp_path):
+    pid = _project(client)["id"]
+    path = _book(tmp_path / "deps.xlsx")
+    f = _attach_path(client, pid, path)
+    _xray(client, pid, f["id"])
+    rid = _build(client, pid, {"source": "workbook", "file_id": f["id"]})
+    info = client.get(f"{P}/{pid}/graph/builds/{rid}").json()
+    assert info["stale"] is False and info["stale_reason"] is None
+
+    wb = openpyxl.load_workbook(path)
+    wb["Inputs"]["A3"] = 99
+    wb.save(path)
+    r = client.post(f"{P}/{pid}/files/{f['id']}/inspect")
+    assert r.status_code == 202 and _poll(client, r.json()["id"])["status"] == "succeeded"
+    info = client.get(f"{P}/{pid}/graph/builds/{rid}").json()
+    assert info["stale"] is True and "has changed since the graph was built" in info["stale_reason"]
+
+    # A new build from the old X-Ray says it shows the earlier version.
+    rid2 = _build(client, pid, {"source": "workbook", "file_id": f["id"]})
+    info2 = client.get(f"{P}/{pid}/graph/builds/{rid2}").json()
+    assert not info2["complete"] and any("earlier version" in lim for lim in info2["limitations"])
+
+    # Table graphs are checked the same way (the CSV is unchanged here).
+    table = _build(client, pid, _spec(_attach_path(client, pid, _csv(tmp_path / "e.csv"))["id"]))
+    assert client.get(f"{P}/{pid}/graph/builds/{table}").json()["stale"] is False
+
+
+def test_event_log_and_entity_builds_are_stored(client, tmp_path):
+    pid = _project(client)["id"]
+    log = tmp_path / "log.csv"
+    log.write_text("case,activity,time,clerk\nc1,Register,2026-03-01T09:00,Ann\nc1,Check,2026-03-01T11:00,Bo\n"
+                   "c2,Register,2026-03-01T08:00,Ann\nc2,Check,2026-03-01T09:00,Ann\n", encoding="utf-8")
+    f = _attach_path(client, pid, log)
+    rid = _build(client, pid, {"source": "event_log", "file_id": f["id"], "table_id": "data",
+                               "case_column": "case", "activity_column": "activity", "timestamp_column": "time"})
+    full = client.get(f"{P}/{pid}/results/{rid}").json()
+    metrics = {m["key"]: m["value"] for m in full["result"]["metrics"]}
+    assert metrics["graph.process.case_count"] == 2 and metrics["graph.process.variant_count"] == 1
+    edges = {(e["source"], e["target"]): e for e in full["payload"]["graph"]["edges"]}
+    assert edges[("act:Register", "act:Check")]["weight"] == 2
+    assert edges[("act:Register", "act:Check")]["attrs"]["duration_mean"] == 1.5
+    ent = _build(client, pid, {"source": "entities", "file_id": f["id"], "table_id": "data",
+                               "columns": ["activity", "clerk"]})
+    g = client.get(f"{P}/{pid}/results/{ent}").json()["payload"]["graph"]
+    assert not g["directed"] and {n["id"] for n in g["nodes"]} == {"activity:Register", "activity:Check",
+                                                                   "clerk:Ann", "clerk:Bo"}
+    bad = client.post(f"{P}/{pid}/graph/builds", json={"spec": {
+        "source": "event_log", "file_id": f["id"], "table_id": "data", "case_column": "case",
+        "activity_column": "case", "timestamp_column": "time"}})
+    assert bad.status_code == 422
