@@ -14,9 +14,12 @@ from app.core.errors import WorkForgeError
 
 cp_model: Any
 pywraplp: Any
+ORTOOLS_VERSION: str | None = None
 try:
     from ortools.linear_solver import pywraplp
     from ortools.sat.python import cp_model
+    import ortools as _ortools
+    ORTOOLS_VERSION = str(getattr(_ortools, "__version__", "unknown"))
     ORTOOLS_ERROR: str | None = None
 except (ImportError, OSError) as exc:  # pragma: no cover - depends on the machine
     cp_model = None

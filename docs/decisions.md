@@ -39,6 +39,14 @@ Each entry records the decision, the reasoning and the alternatives rejected.
   and not ours to change. Note too that the end users' machines may have the
   same policy, so the packaged app must ship binaries that pass it. Code
   signing is required for distribution (Phase 12).
+- **Amendment (2026-12-03): ortools 9.12.4544 -> 9.14.6206, protobuf 5.29.6 -> 6.31.1.**
+  Smart App Control began refusing four unchanged 9.12 DLLs (`abseil_dll`, `libprotobuf`, `ortools`, `re2`)
+  on 2026-12-03 15:58:55. Code Integrity events 3077/3033 name policy `VerifiedAndReputableDesktop`
+  (GUID {0283ac0f-fff1-49ae-ada1-8a933130cad6}), i.e. Smart App Control; all ortools DLLs are unsigned.
+  The DLLs of 9.13.4784 and 9.14.6206 load under the same policy; with 9.14.6206 all 63 previously failing
+  solver tests pass, including the ADR-008 regression test. 9.14 requires protobuf >=6.31.1,<6.32.
+  Reputation-based allowing can change again, so the backend also starts without OR-Tools
+  (`app/engines/ortools_loader.py`) and reports why. See docs/ORTOOLS_DIAGNOSTIC.md.
 
 ## ADR-005: Use stdlib sqlite3 with user_version migrations; no ORM
 - **Why:** There are few tables and the queries are explicit. A dependency is

@@ -50,6 +50,13 @@ export function SystemPanel() {
                       { label: 'Python', value: info.data.python_version, mono: true },
                       { label: 'Platform', value: info.data.platform, mono: true },
                       { label: 'Started', value: formatDateTime(info.data.started_at), mono: true },
+                      ...(info.data.solvers ?? []).map((sv) => ({
+                        label: sv.name,
+                        value: sv.available
+                          ? `${sv.version ?? ''} (${sv.backends.join(', ')})`
+                          : `unavailable: ${sv.reason ?? 'unknown reason'}`,
+                        mono: true,
+                      })),
                     ]
                   : []),
               ]}

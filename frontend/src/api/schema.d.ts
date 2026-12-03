@@ -9313,6 +9313,30 @@ export interface components {
              */
             workers: number;
         };
+        /** SolverStatus */
+        SolverStatus: {
+            /** Available */
+            available: boolean;
+            /**
+             * Backends
+             * @description Usable backends, e.g. cp_sat, glop, scip
+             */
+            backends?: string[];
+            /**
+             * Name
+             * @description e.g. 'OR-Tools'
+             */
+            name: string;
+            /**
+             * Reason
+             * @description Why the solver cannot be used (load error), when unavailable
+             */
+            reason?: string | null;
+            /** Used By */
+            used_by?: string[];
+            /** Version */
+            version?: string | null;
+        };
         /** StaffingModel */
         StaffingModel: {
             /**
@@ -9668,6 +9692,8 @@ export interface components {
             platform: string;
             /** Python Version */
             python_version: string;
+            /** Solvers */
+            solvers?: components["schemas"]["SolverStatus"][];
             /**
              * Started At
              * Format: date-time

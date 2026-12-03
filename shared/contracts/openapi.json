@@ -19333,6 +19333,64 @@
         "title": "SolverSettings",
         "type": "object"
       },
+      "SolverStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "backends": {
+            "description": "Usable backends, e.g. cp_sat, glop, scip",
+            "items": {
+              "type": "string"
+            },
+            "title": "Backends",
+            "type": "array"
+          },
+          "name": {
+            "description": "e.g. 'OR-Tools'",
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the solver cannot be used (load error), when unavailable",
+            "title": "Reason"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "name",
+          "available"
+        ],
+        "title": "SolverStatus",
+        "type": "object"
+      },
       "StaffingModel": {
         "additionalProperties": false,
         "properties": {
@@ -20120,6 +20178,13 @@
           "python_version": {
             "title": "Python Version",
             "type": "string"
+          },
+          "solvers": {
+            "items": {
+              "$ref": "#/components/schemas/SolverStatus"
+            },
+            "title": "Solvers",
+            "type": "array"
           },
           "started_at": {
             "format": "date-time",

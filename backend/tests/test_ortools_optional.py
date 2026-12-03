@@ -38,3 +38,15 @@ def test_backend_serves_other_modules_and_fails_solve_jobs_honestly(client, no_o
                                     json={"problem": _small_problem()}).json()["id"], timeout=60)
     assert job["status"] == "failed"
     assert job["error"]["code"] == "solver_unavailable" and job["error"]["details"]["reason"] == REASON
+
+
+def test_system_info_reports_solver_availability_and_reason(client, monkeypatch):
+    info = client.get("/api/v1/system/info").json()
+    ort = next(s for s in info["solvers"] if s["name"] == "OR-Tools")
+    assert ort["available"] is (ortools_loader.ORTOOLS_ERROR is None)
+    if ort["available"]:
+        assert ort["version"] and "cp_sat" in ort["backends"] and ort["reason"] is None
+    monkeypatch.setattr(ortools_loader, "ORTOOLS_ERROR", REASON)
+    monkeypatch.setattr(backends, "ORTOOLS_ERROR", REASON)
+    ort = client.get("/api/v1/system/info").json()["solvers"][0]
+    assert ort == {**ort, "available": False, "backends": [], "reason": REASON}

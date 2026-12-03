@@ -21,12 +21,22 @@ export interface HealthResponse {
   uptime_seconds: number;
 }
 
+export interface SolverStatus {
+  name: string;
+  available: boolean;
+  version: string | null;
+  backends: string[];
+  used_by: string[];
+  reason: string | null;
+}
+
 export interface SystemInfo {
   version: string;
   python_version: string;
   platform: string;
   data_dir: string;
   started_at: string;
+  solvers: SolverStatus[];
 }
 
 // ---------------------------------------------------------------- engines

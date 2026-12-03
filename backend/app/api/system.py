@@ -11,7 +11,9 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request, status
 
 from app.engines.registry import list_engines
-from app.models.common import EngineInfo, HealthResponse, SystemInfo
+from app.engines import ortools_loader
+from app.engines.optimization.backends import available_linear_backends
+from app.models.common import EngineInfo, HealthResponse, SolverStatus, SystemInfo
 
 router = APIRouter(tags=["system"])
 
@@ -29,7 +31,16 @@ def health(request: Request) -> HealthResponse:
 def info(request: Request) -> SystemInfo:
     s = request.app.state.settings
     return SystemInfo(version=s.version, python_version=sys.version.split()[0],
-                      platform=platform.platform(), data_dir=str(s.data_dir), started_at=_STARTED_AT)
+                      platform=platform.platform(), data_dir=str(s.data_dir), started_at=_STARTED_AT,
+                      solvers=[solver_status()])
+
+
+def solver_status() -> SolverStatus:
+    ok = ortools_loader.ORTOOLS_ERROR is None
+    return SolverStatus(name="OR-Tools", available=ok, version=ortools_loader.ORTOOLS_VERSION,
+                        backends=(["cp_sat", *available_linear_backends()] if ok else []),
+                        used_by=["Scheduling Lab", "Optimization Lab", "schedule verification", "Model Studio steps"],
+                        reason=ortools_loader.ORTOOLS_ERROR)
 
 
 @router.get("/engines", response_model=list[EngineInfo])

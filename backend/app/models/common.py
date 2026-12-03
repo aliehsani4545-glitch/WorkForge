@@ -37,12 +37,22 @@ class HealthResponse(ApiModel):
     uptime_seconds: float
 
 
+class SolverStatus(ApiModel):
+    name: str = Field(description="e.g. 'OR-Tools'")
+    available: bool
+    version: str | None = None
+    backends: list[str] = Field(default_factory=list, description="Usable backends, e.g. cp_sat, glop, scip")
+    used_by: list[str] = Field(default_factory=list)
+    reason: str | None = Field(None, description="Why the solver cannot be used (load error), when unavailable")
+
+
 class SystemInfo(ApiModel):
     version: str
     python_version: str
     platform: str
     data_dir: str
     started_at: datetime
+    solvers: list[SolverStatus] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------- engines

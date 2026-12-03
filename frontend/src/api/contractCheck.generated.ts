@@ -28,6 +28,7 @@ type Fits<From, To> = [From] extends [To] ? true : false;
 
 export const res_ErrorBody: Fits<Out<S['ErrorBody']>, types.ErrorBody> = true;
 export const res_HealthResponse: Fits<Out<S['HealthResponse']>, types.HealthResponse> = true;
+export const res_SolverStatus: Fits<Out<S['SolverStatus']>, types.SolverStatus> = true;
 export const res_SystemInfo: Fits<Out<S['SystemInfo']>, types.SystemInfo> = true;
 export const res_EngineInfo: Fits<Out<S['EngineInfo']>, types.EngineInfo> = true;
 export const res_Job: Fits<Out<S['Job']>, types.Job> = true;
