@@ -12,19 +12,27 @@
 | Portable build | `npm run package:portable` then `npm run smoke:portable` | Bundled backend starts; `WorkForge.exe` reaches ready and creates a project |
 | Offline | `scripts/offline/run-offline-check.ps1 -WaitForOfflineMinutes 10` | All suites with networking actually off (needs the user to disable networking) |
 
-## Final campaign (2026-12-03, HEAD `7dbce7e`)
+## Final campaign (2026-12-03, HEAD `d76d964`, OR-Tools 9.14.6206)
 
 | Suite | Result |
 |---|---|
-| Backend | 1090 passed, 1 skipped, **63 failed**: every failure is an OR-Tools solve, refused with `solver_unavailable` because Smart App Control blocks OR-Tools' DLLs on this machine (WinError 4551) |
+| Backend | **1169 passed, 1 skipped, 0 failed** (410 s). Skipped: `test_grants_settings_api.py` symlink case, which needs a symlink privilege this machine lacks. |
 | Frontend (vitest) | 236 passed (33 files) |
 | Desktop | 54 passed |
-| Typecheck, `check:api-types` | clean, 298 contract checks |
+| Typecheck, `check:api-types` | clean, 299 contract checks |
 | Production build | OK; production CSP is `connect-src 'self'` |
-| e2e (18 specs) | 15 passed, **3 failed** (offline workflow, Scheduling Lab, Optimization Lab): all three stop at a solve refused with `solver_unavailable`; the UI shows the reason |
-| Portable build + smoke | OK (13,720 files, 1,046 MB) |
-| Real workbook (temp copy) | inspection, X-Ray (24 sheets), structure (9 risks, 63 sheet edges, 0 dynamic refs); original and copy unchanged (SHA-256 verified) |
-| Real offline run of the final build (2026-12-03 16:29, networking off: DNS and TCP probes failed) | backend 1090 passed / 1 skipped / 63 failed (the same OR-Tools solves), frontend 236, desktop 54, e2e 15 passed / 3 failed (same refused solves); **0 non-loopback TCP connections, 0 UDP endpoints** |
+| e2e (18 specs) | **18 passed** (4.2 min), including offline workflow, Scheduling Lab and Optimization Lab |
+| Native imports | 19/19 |
+| Portable build + smoke | OK (13,746 files, 1,055 MB). The bundled backend starts. Bundled OR-Tools 9.14 and HiGHS both solve the knapsack example to 270. |
+| Code Integrity log | no block since 15:42:23 UTC, before OR-Tools 9.14 was installed (15:59:39) |
+| Real workbook | original SHA-256 unchanged (`1ec4c162…8911139`) |
+| Real offline run | **not yet repeated on this HEAD.** The earlier run, on `7dbce7e` with OR-Tools blocked, had 0 non-loopback connections (below). |
+| Independent Windows environment | **not verified** (no remote, CI, Sandbox or Hyper-V; docs/ORTOOLS_DIAGNOSTIC.md section 6) |
+
+Earlier campaign (HEAD `7dbce7e`, OR-Tools 9.12 blocked by Smart App Control): backend 1090 / 1 skipped /
+63 failed, e2e 15 / 3 failed. Every failure was a refused solve. Each one is listed in
+docs/ORTOOLS_DIAGNOSTIC.md, and all of them pass now. Real offline run on that HEAD (16:29, networking off):
+same results as online, and **0 non-loopback TCP connections, 0 UDP endpoints**.
 
 Rules: a test is reported as passing only after it has been executed. Never
 hide a failing test. Every fixed defect gets a regression test.

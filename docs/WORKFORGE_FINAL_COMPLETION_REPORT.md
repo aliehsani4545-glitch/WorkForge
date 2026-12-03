@@ -1,19 +1,33 @@
 # WorkForge 2.0: final completion report
 
-Date: 2026-12-03. Branch `milestone-excel-fairness`. **Nothing has been pushed**, no release was published,
-and the original user workbook was never modified.
+Date: 2026-12-03. Branch `milestone-excel-fairness`, also fast-forwarded into local `main`. **Nothing has been
+pushed** (the repository has no remote), no release was published, and the original user workbook was never
+modified.
 
 ## Summary
 
-All 16 sections are implemented and merged. Every suite was run. Everything that does not solve passes. The
-exceptions are the OR-Tools solves (Scheduling, Optimization, and features that depend on them): on this
-machine, Windows Smart App Control began refusing four of OR-Tools' DLLs on 2026-12-03 (WinError 4551; files
-unchanged since 2026-11-16). The backend now starts anyway and refuses those solves with
-`503 solver_unavailable` and the reason. The solver tests are reported below as failing, not hidden.
+All 16 sections are implemented. On this machine **every automated suite passes**: backend 1169 (1 skipped,
+environment), frontend 236, desktop 54, e2e 18/18, typecheck and API contracts. The portable package builds
+and starts.
 
-Not complete:
-- **No installer and no code signing.** A portable unsigned build exists.
-- **OR-Tools solves cannot run on this machine** until Smart App Control allows the DLLs again.
+The OR-Tools blocker is resolved for this machine:
+- **Cause:** Smart App Control refused OR-Tools 9.12's unsigned DLLs (Code Integrity evidence in
+  [ORTOOLS_DIAGNOSTIC.md](ORTOOLS_DIAGNOSTIC.md)). It was not Defender, another policy, a missing dependency
+  or a WorkForge defect.
+- **Fix:** OR-Tools 9.14.6206 loads.
+- **Fallback:** if Windows refuses OR-Tools again, Optimization falls back to HiGHS from SciPy.
+
+No Windows security setting was changed.
+
+**Not release-ready.** These items are open:
+
+| Open item | Status |
+|---|---|
+| Code signing | **Not done.** 335 of 387 binaries are unsigned, including `WorkForge.exe`. This needs the publisher's identity (Microsoft Artifact Signing or an OV certificate on a hardware token); see diagnostic section 4. |
+| Durability of OR-Tools under Smart App Control | **Risk.** 9.14 is unsigned too and runs on Windows' current reputation verdict. Scheduling has no fallback. |
+| Independent Windows environment | **Not verified.** No remote, CI runner, Windows Sandbox or Hyper-V is available. A Linux run was not used as a substitute. |
+| Final offline run on this HEAD | **Not yet verified.** It needs networking switched off (`scripts/offline/run-offline-check.ps1`). The previous offline run (with OR-Tools blocked) showed 0 non-loopback connections. |
+| MSI/MSIX installer | Not done. A per-user PowerShell install script exists and was tested. |
 
 ## What was delivered (commits)
 
@@ -21,13 +35,13 @@ Not complete:
 |---|---|---|
 | Shared results index | `09025f3` | One envelope for every analytical module: provenance, metrics with unit and basis, classed findings |
 | Backup restore | `ee30ac4` | Never overwrites: restores as a copy, or under the original id when deleted |
-| Generated API types | `e6df97f` | `gen:api-types`, `check:api-types`, 298 compile-time contract checks |
+| Generated API types | `e6df97f` | `gen:api-types`, `check:api-types`, now 299 compile-time contract checks |
 | Document importers | `9f1f099` | TXT, MD, XML, DOCX, PDF (best effort); DTDs refused; size caps |
 | Portable build | `04c4d97` | Electron + bundled Python; smoke test (docs/PACKAGING.md) |
 | Review comparison | `0980853` | Pairs findings of alternative analyses; verdicts only from verification |
 | Graph Studio | `685f070`, `41381b9` | |
 | Statistics Lab | `ec2a776` | |
-| Workbook intelligence | `504fa2f`, `4918580` | INDIRECT/OFFSET/defined names resolved from literals only, kept apart from formula edges |
+| Workbook intelligence | `504fa2f`, `4918580` | INDIRECT/OFFSET/defined names resolved from literals only |
 | Simulation Lab | `ad57c11` | Migration v13 |
 | Optimization Lab | `a12ab94` | Migration v14 |
 | Risk register (Part 11) | `cd74685`, `c3a418d` | Source severity and basis, evidence, coverage, stale flags; no probabilities |
@@ -37,72 +51,94 @@ Not complete:
 | Comparison Studio | `94d0886` | Results, datasets, workbooks (cell level), schedules, reviews |
 | e2e specs | `8a66cc0` | X-Ray, Data Studio, Rule Builder, Review Center, Projects, Settings/Dashboard |
 | Model Studio | `4048489` | Multi-engine workflows, runs as jobs, 5 templates; migration v17 |
-| Optional OR-Tools | `7dbce7e` | Backend starts without OR-Tools; solves refused with the reason |
+| Optional OR-Tools | `7dbce7e` | Backend starts without OR-Tools; refusals carry the reason |
+| OR-Tools 9.14.6206 + solver status | `3a305e8` | Loads under Smart App Control; `/system/info` and the Dashboard list each solver and the reason |
+| Product audit (Part 13) | `5604e64` | All 16 sections screenshotted; header titles never truncate |
+| Per-user installer | `6391dab` | Verifies SHA256SUMS; `%LOCALAPPDATA%\Programs`; Start Menu; exact uninstall; data kept |
+| HiGHS fallback | `699d5d3` | LP/MIP when OR-Tools cannot load; same verification; cross-checked against OR-Tools |
+| Diagnostic and docs | `4384616`, `d76d964` | docs/ORTOOLS_DIAGNOSTIC.md; packaging corrections |
 
-Claude collaboration (Part 12): file-based, multi-round reviews (WRP). Imported findings are independently
-verified. Two alternative reviews can be compared. Reviewer-proposed scenarios can be added to a model only by
-an explicit user action. No AI API, key or model is used anywhere, and recommendations are never executed
-automatically.
+Claude collaboration (Part 12) is file-based, with multi-round reviews (WRP):
+- Imported findings are verified independently.
+- Two alternative reviews can be compared.
+- A reviewer's scenario is added to a model only by an explicit user action.
+- No AI API, key or model is used anywhere, and recommendations are never executed automatically.
 
-## Final test campaign (HEAD `7dbce7e`, 2026-12-03)
+## Final test campaign (HEAD `d76d964`, 2026-12-03)
 
-| Suite | Result |
-|---|---|
-| Backend (pytest) | 1090 passed, 1 skipped, 63 failed (all OR-Tools solves: 47 raise `SolverUnavailable`; the rest are solve jobs failing with `solver_unavailable`, a reviewer scenario honestly marked NOT_VERIFIABLE, and an empty linear-backend list) |
-| Frontend (vitest) | 236 / 236 |
-| Desktop | 54 / 54 |
-| Typecheck, API types | clean; 298 contract checks; generated files up to date |
-| Production build | OK; CSP `connect-src 'self'` |
-| e2e, 18 specs | 15 passed; 3 failed at a refused solve (offline workflow, Scheduling Lab, Optimization Lab), with the reason shown in the UI |
-| Portable package + smoke | OK; 13,720 files, 1,046 MB; bundled backend ready; project created through IPC |
-| Native imports | 17/19; `ortools.sat` and `ortools.linear_solver` blocked (WinError 4551) |
-| Real workbook, temp copy | inspection 9.8 s, X-Ray 24 sheets, structure analysis 43 s (9 risks, 63 sheet edges, 0 dynamic refs); SHA-256 of original (`1ec4c162…8911139`) and copy unchanged |
-| Real offline run, final build | 2026-12-03 16:29, networking off (DNS and TCP probes failed). Same results as online: backend 1090/1/63, frontend 236, desktop 54, e2e 15/3. Monitor: **0 non-loopback TCP connections, 0 UDP endpoints** |
-| Graph tests' 61-minute run earlier | not a defect: 24 tests take 17 s alone; the earlier time came from machine load |
+| Suite | Class | Result |
+|---|---|---|
+| Backend (pytest) | passed | 1169 passed, 0 failed, in 410 s |
+| | skipped (environment) | 1: a symlink test that needs a privilege this machine lacks |
+| Frontend (vitest) | passed | 236 / 236 |
+| Desktop | passed | 54 / 54 |
+| Typecheck, API types | passed | clean; 299 contract checks; generated files up to date |
+| Production build | passed | CSP `connect-src 'self'` |
+| e2e, 18 specs (real Electron) | passed | 18 / 18, including the offline workflow, Scheduling Lab and Optimization Lab |
+| Native imports | passed | 19 / 19 |
+| Portable package + smoke | passed | 13,746 files, 1,055 MB. The bundled backend is ready, and a project is created through IPC. The bundled OR-Tools 9.14 and HiGHS both solve. |
+| HiGHS fallback vs OR-Tools | passed | Same optima on 4 examples and 4 larger models; timings in the diagnostic, section 5 |
+| Code Integrity log | passed | No block since OR-Tools 9.14 was installed |
+| Real workbook | passed | The original's SHA-256 is unchanged (`1ec4c162…8911139`). An earlier temp-copy run: inspection 9.8 s, X-Ray 24 sheets, structure 43 s (9 risks, 63 sheet edges). |
+| Real offline run on this HEAD | **not yet verified** | Needs networking off |
+| Real offline run on `7dbce7e` | passed (network) / failed (solver) | Networking off at 16:29. **0 non-loopback TCP, 0 UDP.** Results matched online: backend 1090/1/63, e2e 15/3. The 66 failures were solves refused while OR-Tools was blocked. |
+| Independent Windows environment | **not verified** | No environment available |
 
-Before this block appeared, the solver suites passed in their merge runs (Simulation, Optimization and
-Scheduling workers, and `47efc4c`).
+The 66 earlier failures are listed test by test, with exception, cause and resolution, in
+[ORTOOLS_DIAGNOSTIC.md](ORTOOLS_DIAGNOSTIC.md), section 3. No test was deleted, skipped or weakened. Regression
+tests were added in `test_ortools_optional.py` and `test_highs_fallback.py`.
 
 ## Security and offline (Part 14)
 
-- No code-execution sinks in the backend (no subprocess, eval/exec, pickle, COM automation). Macros and VBA
-  are never executed. Imported reviews and documents are data.
-- The backend binds 127.0.0.1 only, requires a bearer token, rejects any Origin and checks Host. The renderer
-  is sandboxed with context isolation and denies navigation, popups, webviews and permission requests.
-- Fixed: the production CSP still allowed `ws://localhost:5173` (`44651cf`).
-- Residual: `defusedxml` is not installed. Workbook XML is parsed by the stdlib (expat 2.6.4 limits entity
-  expansion; external entities are never fetched). Document importers refuse DTDs.
-- Offline: verified with networking actually off on the final code (2026-12-03, harness
-  `scripts/offline/run-offline-check.ps1`). Every suite ran, and no process made a non-loopback connection.
-  The failures are the OR-Tools solves, the same as online.
+- **No code execution from input.** The backend has no code-execution sinks (no subprocess, eval/exec, pickle
+  or COM automation). Macros and VBA are never executed, and imported reviews and documents are treated as
+  data.
+- **Local-only backend.** It binds 127.0.0.1 only, requires a bearer token, rejects any Origin and checks Host.
+- **Locked-down renderer.** It is sandboxed with context isolation. It denies navigation, popups, webviews and
+  permission requests.
+- **Fixed:** the production CSP allowed `ws://localhost:5173` (`44651cf`).
+- **Residual:** `defusedxml` is not installed. The stdlib's expat 2.6.4 limits entity expansion, external
+  entities are never fetched, and the document importers refuse DTDs.
+- **Windows security** was never weakened. Smart App Control stayed on, and no policy or registry key was
+  edited.
 
 ## Known limitations reported by the module work
 
 - Report Studio:
-  - Downloading a report records it before the Save dialog opens, so a cancelled save is still recorded.
-  - DOCX output was checked for structure only, not opened in Word.
-  - The PDF supports WinAnsi characters only; any others are counted and reported.
+  - A download is recorded before the Save dialog opens, so a cancelled save is still recorded.
+  - DOCX output was checked for structure, not opened in Word.
+  - The PDF supports WinAnsi characters only.
 - Comparison Studio:
-  - Schedule comparisons have no monetary cost, because runs record none.
-  - Moved rows and columns in workbooks are not detected.
+  - Schedule comparisons show no monetary cost.
+  - Moved rows and columns are not detected.
   - Date columns are compared by counts only.
 - Model Studio:
   - It has no workbook-structure step.
-  - Simulation and optimization models are copied into the workflow, not referenced.
+  - Models are copied into the workflow, not referenced.
   - Deleting a workflow keeps its results-index entries.
 - Graph Studio: X-Ray staleness is not checked, and table references are unresolved.
-- Scheduling runs do not record an engine version.
+- Scheduling runs do not record an engine version. Optimization now records the solver version.
+- HiGHS fallback:
+  - No all-different constraints.
+  - No first-feasible stop.
+  - It cannot be interrupted mid-solve.
 
 ## Open items for the user
 
-1. Smart App Control and OR-Tools: wait for Windows to allow the DLLs again (retest with
-   `scripts/check-native-imports.py`), or decide yourself whether to turn Smart App Control off. On some
-   Windows versions it cannot be turned back on without reinstalling.
-2. Installer and code signing: needs a certificate and an installer toolchain (docs/PACKAGING.md).
-3. Review and merge `milestone-excel-fairness` into `main`, and push, when you decide to.
+1. **Run the final offline verification:** switch networking off while
+   `scripts/offline/run-offline-check.ps1` waits. Then check the Code Integrity log for OR-Tools blocks while
+   offline.
+2. **Code signing and an MSI, if WorkForge is to be distributed:** choose a publisher identity (diagnostic
+   section 4).
+3. **Independent Windows check:** run `scripts/check-native-imports.py` and the solver tests on a clean
+   Windows 11 machine with Smart App Control on.
+4. **Push:** add a remote and push `main` when you decide to.
+5. Project databases migrate to v17 (cases, reports, workflows) the next time your WorkForge starts. The
+   migrations are append-only.
 
 ## Repository state
 
-Working tree clean after the documentation commit, except the untracked `.claude/` folder (agent worktrees,
-not part of the project). Worker worktrees under `.claude/worktrees/` remain on disk and were not deleted.
-Nothing was pushed.
+The working tree is clean, except the untracked `.claude/` folder.
+- Merged worker worktrees were removed after checking for uncommitted changes and junctions. Their branches
+  are kept.
+- One locked worktree (`agent-a2de9fa…`) was left in place.

@@ -19,6 +19,14 @@
   (`8a66cc0`), in addition to the module specs.
 - Security: the production CSP no longer allows the dev server (`44651cf`); the backend starts without OR-Tools
   and refuses solves with `503 solver_unavailable` (`7dbce7e`) after Smart App Control began blocking its DLLs.
+- OR-Tools 9.14.6206 (`3a305e8`): Smart App Control blocked 9.12's DLLs. 9.14 loads (also unsigned).
+  `GET /system/info` and the Dashboard report each solver's availability and the reason.
+- HiGHS (SciPy) fallback for Optimization LP/MIP when OR-Tools cannot load (`699d5d3`), cross-checked against
+  OR-Tools. All-different constraints and Scheduling still need OR-Tools.
+- Per-user install script with SHA256SUMS verification and exact uninstall (`6391dab`). Header titles never
+  truncate (`5604e64`).
+- docs/ORTOOLS_DIAGNOSTIC.md: Code Integrity evidence, the 66 failures by test, signing requirements and costs.
+  Corrected: `WorkForge.exe` is unsigned (Electron's npm binary is not signed upstream).
 - Fixed: Report Studio no longer claims byte-determinism (`71f39ab`); Report editor lost typing on a late
   refetch (found by its e2e, fixed in the worker branch).
 
