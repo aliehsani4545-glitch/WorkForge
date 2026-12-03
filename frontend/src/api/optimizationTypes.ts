@@ -63,7 +63,7 @@ export interface OptimizationModel {
   penalty_priority: number | null;
 }
 
-export type Backend = 'auto' | 'cp_sat' | 'glop' | 'pdlp' | 'scip' | 'cbc';
+export type Backend = 'auto' | 'cp_sat' | 'glop' | 'pdlp' | 'scip' | 'cbc' | 'highs';
 export interface SolverSettings {
   backend: Backend;
   time_limit_seconds: number;

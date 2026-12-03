@@ -24,7 +24,8 @@ ENGINE_VERSION = "1.0"
 Progress = Callable[[float, str], None]
 
 BACKEND_NAMES = {"cp_sat": "CP-SAT", "glop": "GLOP (simplex LP)", "pdlp": "PDLP (first-order LP)",
-                 "scip": "SCIP (branch and bound MIP)", "cbc": "CBC (branch and bound MIP)"}
+                 "scip": "SCIP (branch and bound MIP)", "cbc": "CBC (branch and bound MIP)",
+                 "highs": "HiGHS from SciPy (LP and MIP)"}
 
 
 class OptimizationCancelled(Exception):
@@ -108,7 +109,7 @@ def optimize(model: OptimizationModel, settings: SolverSettings | None = None, a
     route = choose_backend(c, settings)
     pclass = c.problem_class()
     report(0.05, f"Solving with {BACKEND_NAMES.get(route.backend, route.backend)}")
-    want_duals = analysis.sensitivity and route.backend in ("glop", "pdlp")
+    want_duals = analysis.sensitivity and route.backend in ("glop", "pdlp", "highs")
     main = run_main(c, settings, route, settings.time_limit_seconds, should_stop, want_duals=want_duals)
     if main.status == "cancelled":
         raise OptimizationCancelled()
@@ -187,7 +188,7 @@ def optimize(model: OptimizationModel, settings: SolverSettings | None = None, a
             why = "Duals of a lexicographic solve would refer to the last level only; use parametric re-solves."
         elif status != "optimal":
             why = "Duals are reported only at a proven LP optimum."
-        elif route.backend != "glop":
+        elif route.backend not in ("glop", "highs"):
             why = f"{route.backend.upper()} does not provide duals here."
         else:
             why = "Not available."
@@ -321,8 +322,11 @@ def _limitations(c: Compiled, status: str, main: MainOutcome, route: Route, sett
     if status == "feasible" and pclass != "CSP":
         out.append(f"Optimality is not proven: the optimum lies between the bound {_fmt(bound)} and the objective "
                    f"{_fmt(objective)}.")
-    if route.backend in ("scip", "cbc") and main.time_limited:
+    if route.backend in ("scip", "cbc", "highs") and main.time_limited:
         out.append("A wall-clock time limit ended the MIP search, so a re-run can return a different solution.")
+    if route.backend == "highs":
+        out.append("HiGHS (SciPy) cannot be interrupted mid-solve; a cancel takes effect at its time limit. "
+                   "First-feasible mode is not available with HiGHS, so it searches for the optimum.")
     if route.backend == "cbc":
         out.append("CBC cannot be interrupted mid-solve; a cancel takes effect at its time limit.")
     if settings.workers > 1:

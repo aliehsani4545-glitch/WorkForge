@@ -282,3 +282,156 @@ def solve_linear(form: Form, backend: str, limits: SolveLimits, should_stop: Sho
             res.duals = [ct.dual_value() for ct in cons]
             res.reduced_costs = [v.reduced_cost() for v in xs]
     return res
+
+
+# ---------------------------------------------------------------- HiGHS through SciPy (fallback)
+# HiGHS ships inside SciPy, so it is a second, independent native binary: when OR-Tools cannot be loaded (for example
+# when Windows application control refuses its DLLs) linear and mixed-integer models can still be solved locally.
+# It is not a replacement for CP-SAT: all-different constraints and the Scheduling engine still need OR-Tools.
+try:
+    import numpy as _np
+    from scipy.optimize import Bounds as _Bounds
+    from scipy.optimize import LinearConstraint as _LinearConstraint
+    from scipy.optimize import linprog as _linprog
+    from scipy.optimize import milp as _milp
+    from scipy.sparse import csr_matrix as _csr
+
+    import scipy as _scipy
+
+    HIGHS_VERSION: str | None = f"SciPy {_scipy.__version__}"
+    HIGHS_ERROR: str | None = None
+except (ImportError, OSError) as _exc:  # pragma: no cover - depends on the machine
+    HIGHS_VERSION = None
+    HIGHS_ERROR = f"SciPy's HiGHS could not be loaded: {type(_exc).__name__}: {_exc}"
+
+
+def highs_available() -> bool:
+    return HIGHS_ERROR is None
+
+
+def _highs_matrix(form: Form) -> tuple[list[list[tuple[int, float]]], list[float | None], list[float | None]]:
+    rows: list[list[tuple[int, float]]] = []
+    lo: list[float | None] = []
+    hi: list[float | None] = []
+    for r in form.rows:
+        rows.append(list(zip(r.idx, r.coef, strict=True)))
+        lo.append(r.lo)
+        hi.append(r.hi)
+    for ng in form.nogoods:  # binary no-good: at least one of the listed values must flip (same row as solve_linear)
+        ones = [i for i, v in ng if v > 0.5]
+        zeros = [i for i, v in ng if v <= 0.5]
+        rows.append([(i, -1.0) for i in ones] + [(i, 1.0) for i in zeros])
+        lo.append(1.0 - len(ones))
+        hi.append(None)
+    return rows, lo, hi
+
+
+def _sparse(rows: list[list[tuple[int, float]]], n: int, scale: list[float] | None = None):
+    data, ri, ci = [], [], []
+    for k, row in enumerate(rows):
+        s = 1.0 if scale is None else scale[k]
+        for i, a in row:
+            data.append(s * a)
+            ri.append(k)
+            ci.append(i)
+    return _csr((data, (ri, ci)), shape=(len(rows), n))
+
+
+def solve_highs(form: Form, limits: SolveLimits, should_stop: ShouldStop | None = None, *,
+                want_duals: bool = False) -> RawResult:
+    """Solve a linear or mixed-integer form with HiGHS (SciPy). Statuses are mapped literally.
+
+    LPs go through ``linprog`` (it reports duals); MIPs through ``milp``. Neither call can be interrupted, so a
+    cancel takes effect before the solve or at its time limit. HiGHS runs single-threaded here and is
+    deterministic unless the time limit ends the search.
+    """
+    if HIGHS_ERROR is not None:
+        return RawResult(backend="highs", status="error", message=HIGHS_ERROR)
+    if should_stop is not None and should_stop():
+        return RawResult(backend="highs", status="cancelled")
+    n = len(form.kinds)
+    c = _np.zeros(n)
+    for i, a in zip(form.obj_idx, form.obj_coef, strict=True):
+        c[i] += a
+    rows, rlo, rhi = _highs_matrix(form)
+    inf = _np.inf
+    lb = [-inf if v is None else v for v in form.lb]
+    ub = [inf if v is None else v for v in form.ub]
+    is_mip = any(k == "I" for k in form.kinds)
+    tl = max(0.05, limits.time_limit)
+    started = time.perf_counter()
+    res = RawResult(backend="highs", status="unknown")
+    if not is_mip:
+        # Rows as A_ub x <= b_ub (a row with a lower bound is negated) and A_eq x = b_eq; the map keeps the sign
+        # needed to turn HiGHS marginals (d objective / d right-hand side) back into one dual per original row.
+        ub_rows, b_ub, ub_map, eq_rows, b_eq, eq_map = [], [], [], [], [], []
+        for k, row in enumerate(rows):
+            lo_k, hi_k = rlo[k], rhi[k]
+            if lo_k is not None and hi_k is not None and lo_k == hi_k:
+                eq_rows.append(row)
+                b_eq.append(hi_k)
+                eq_map.append(k)
+                continue
+            if hi_k is not None:
+                ub_rows.append(row)
+                b_ub.append(hi_k)
+                ub_map.append((k, 1.0))
+            if lo_k is not None:
+                ub_rows.append([(i, -a) for i, a in row])
+                b_ub.append(-lo_k)
+                ub_map.append((k, -1.0))
+        out = _linprog(c, A_ub=_sparse(ub_rows, n) if ub_rows else None, b_ub=b_ub or None,
+                       A_eq=_sparse(eq_rows, n) if eq_rows else None, b_eq=b_eq or None,
+                       bounds=list(zip(lb, ub, strict=True)), method="highs",
+                       options={"time_limit": tl, "presolve": True, "disp": False})
+        res.seconds = time.perf_counter() - started
+        status = {0: "optimal", 1: "unknown", 2: "infeasible", 3: "unbounded"}.get(out.status, "error")
+        res.status = status
+        if out.status == 1:
+            res.time_limited = True
+        if status == "optimal":
+            res.x = [float(v) for v in out.x]
+            res.objective = float(out.fun) + form.obj_const
+            res.bound = res.objective  # LP optimality: primal and dual objectives agree (strong duality)
+            if want_duals and form.nogoods == []:
+                duals = [0.0] * len(form.rows)
+                for (k, s), m in zip(ub_map, out.ineqlin.marginals, strict=True):
+                    if k < len(form.rows):
+                        duals[k] += s * float(m)
+                for k, m in zip(eq_map, out.eqlin.marginals, strict=True):
+                    if k < len(form.rows):
+                        duals[k] += float(m)
+                res.duals = duals
+                res.reduced_costs = [float(a) + float(b) for a, b in zip(out.lower.marginals, out.upper.marginals,
+                                                                         strict=True)]
+    else:
+        lo_v = _np.array([-inf if v is None else v for v in rlo]) if rows else None
+        hi_v = _np.array([inf if v is None else v for v in rhi]) if rows else None
+        cons = [_LinearConstraint(_sparse(rows, n), lo_v, hi_v)] if rows else []
+        out = _milp(c, integrality=_np.array([1 if k == "I" else 0 for k in form.kinds]),
+                    bounds=_Bounds(_np.array(lb, dtype=float), _np.array(ub, dtype=float)), constraints=cons,
+                    options={"time_limit": tl, "mip_rel_gap": limits.relative_gap, "presolve": True, "disp": False})
+        res.seconds = time.perf_counter() - started
+        if out.status == 0:
+            res.status = "optimal"
+        elif out.status == 1:
+            res.status = "feasible" if out.x is not None else "unknown"
+            res.time_limited = True
+        elif out.status == 2:
+            res.status = "infeasible"
+        elif out.status == 3:
+            res.status = "unbounded"
+        else:
+            res.status = "error"
+            res.message = str(out.message)
+        if res.status in ("optimal", "feasible") and out.x is not None:
+            res.x = [float(round(v)) if k == "I" else float(v) for v, k in zip(out.x, form.kinds, strict=True)]
+            res.objective = float(c @ _np.array(res.x)) + form.obj_const
+            bb = getattr(out, "mip_dual_bound", None)
+            res.bound = float(bb) + form.obj_const if bb is not None and abs(bb) < 1e300 else None
+            if res.status == "optimal" and res.bound is None:
+                res.bound = res.objective
+    res.deterministic = not res.time_limited
+    if should_stop is not None and should_stop():
+        res.status = "cancelled"
+    return res

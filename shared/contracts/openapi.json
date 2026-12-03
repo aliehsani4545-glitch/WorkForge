@@ -19271,14 +19271,15 @@
         "properties": {
           "backend": {
             "default": "auto",
-            "description": "auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs",
+            "description": "auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs; HiGHS (SciPy) for LP and MIP when OR-Tools is unavailable",
             "enum": [
               "auto",
               "cp_sat",
               "glop",
               "pdlp",
               "scip",
-              "cbc"
+              "cbc",
+              "highs"
             ],
             "title": "Backend",
             "type": "string"

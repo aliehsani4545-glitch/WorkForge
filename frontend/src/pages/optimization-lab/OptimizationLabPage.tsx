@@ -1,5 +1,5 @@
 /**
- * Optimization Lab: write or generate an LP / MIP / constraint model, solve it with local OR-Tools solvers
+ * Optimization Lab: write or generate an LP / MIP / constraint model, solve it with local OR-Tools solvers or HiGHS (SciPy)
  * (deterministic by default), and read an honest result: proven optimal only when the solver proves it,
  * otherwise the objective, the best bound and the gap. Results go to the shared results index.
  */
@@ -68,7 +68,7 @@ function SolvePanel({ model, solver, setSolver, analysis, setAnalysis, baseline,
         options={[{ value: '1', label: '1 s' }, { value: '5', label: '5 s' }, { value: '10', label: '10 s' }, { value: '30', label: '30 s' }, { value: '60', label: '60 s' }, { value: '300', label: '5 min' }]} />
       <Select<Backend> label="Solver" value={solver.backend} onChange={(v) => setSolver({ ...solver, backend: v })} options={[
         { value: 'auto', label: 'Automatic' }, { value: 'glop', label: 'GLOP (LP, simplex)' }, { value: 'pdlp', label: 'PDLP (LP, first-order)' },
-        { value: 'cp_sat', label: 'CP-SAT (integer, constraints)' }, { value: 'scip', label: 'SCIP (MIP)' }, { value: 'cbc', label: 'CBC (MIP)' }]} />
+        { value: 'cp_sat', label: 'CP-SAT (integer, constraints)' }, { value: 'scip', label: 'SCIP (MIP)' }, { value: 'cbc', label: 'CBC (MIP)' }, { value: 'highs', label: 'HiGHS (SciPy, LP and MIP)' }]} />
       <Select label="Goal" value={solver.mode} onChange={(v) => setSolver({ ...solver, mode: v })} options={[
         { value: 'optimize', label: 'Optimise' }, { value: 'first_feasible', label: 'First feasible solution' }]} />
       <Select label="Accepted gap" value={String(solver.relative_gap)} onChange={(v) => setSolver({ ...solver, relative_gap: Number(v) })} options={[

@@ -9272,11 +9272,11 @@ export interface components {
         SolverSettings: {
             /**
              * Backend
-             * @description auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs
+             * @description auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs; HiGHS (SciPy) for LP and MIP when OR-Tools is unavailable
              * @default auto
              * @enum {string}
              */
-            backend: "auto" | "cp_sat" | "glop" | "pdlp" | "scip" | "cbc";
+            backend: "auto" | "cp_sat" | "glop" | "pdlp" | "scip" | "cbc" | "highs";
             /**
              * Deterministic
              * @description CP-SAT: one worker, fixed seed and a deterministic-time budget (the wall clock is only a 3x safety net)

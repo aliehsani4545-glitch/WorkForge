@@ -7,7 +7,10 @@ from dataclasses import dataclass, field
 from app.core.errors import ValidationFailed
 from app.models.optimization import SolverSettings
 
-from .backends import RawResult, ShouldStop, SolveLimits, available_linear_backends, solve_cp_sat, solve_linear
+from app.engines import ortools_loader
+
+from .backends import (RawResult, ShouldStop, SolveLimits, available_linear_backends, highs_available, solve_cp_sat,
+                       solve_highs, solve_linear)
 from .forms import CpSatPlan, Form, build_form, cp_sat_plan, internal_objective_coefs
 from .model import Compiled, Obj
 
@@ -45,6 +48,27 @@ def _probe_form(c: Compiled) -> Form:
     return build_form(c, list(c.objectives), True)
 
 
+def mip_backends() -> list[str]:
+    """MIP-capable linear backends in order of preference: OR-Tools' SCIP and CBC, then HiGHS (SciPy)."""
+    return [b for b in ("scip", "cbc") if b in available_linear_backends()] + (["highs"] if highs_available() else [])
+
+
+def lp_backend() -> str:
+    if "glop" in available_linear_backends():
+        return "glop"
+    if highs_available():
+        return "highs"
+    raise ValidationFailed("No LP solver is available on this machine", code="backend_unavailable")
+
+
+def integer_backend() -> str:
+    """The backend for an integer form that was routed to an LP-only backend."""
+    b = mip_backends()
+    if not b:
+        raise ValidationFailed("No MIP solver is available on this machine", code="backend_unavailable")
+    return b[0]
+
+
 def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
     """Deterministic routing; a forced backend is checked against the model."""
     pclass = c.problem_class()
@@ -53,7 +77,12 @@ def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
     plan = cp_sat_plan(form)
     linear = available_linear_backends()
     want = settings.backend
+    ortools_ok = ortools_loader.ORTOOLS_ERROR is None
+    fallback = "" if ortools_ok else " (OR-Tools is unavailable on this machine, so HiGHS from SciPy is used)"
     if c.alldiff:
+        if not ortools_ok:
+            raise ValidationFailed("All-different constraints need CP-SAT, and OR-Tools is unavailable on this machine: "
+                                   f"{ortools_loader.ORTOOLS_ERROR}", code="backend_unavailable")
         if not plan.ok:
             raise ValidationFailed(f"All-different constraints need CP-SAT, but CP-SAT cannot solve this model exactly: "
                                    f"{plan.reason}", code="backend_incompatible")
@@ -68,11 +97,18 @@ def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
         if want == "cp_sat" and not plan.ok:
             raise ValidationFailed(f"CP-SAT cannot solve this model exactly: {plan.reason}", code="backend_incompatible")
         if want in ("glop", "pdlp", "scip", "cbc") and want not in linear:
-            raise ValidationFailed(f"{want.upper()} is not available in this OR-Tools build", code="backend_unavailable")
+            why = "in this OR-Tools build" if ortools_ok else f"because OR-Tools is unavailable: {ortools_loader.ORTOOLS_ERROR}"
+            raise ValidationFailed(f"{want.upper()} is not available {why}", code="backend_unavailable")
+        if want == "highs" and not highs_available():
+            raise ValidationFailed("HiGHS (SciPy) is not available on this machine", code="backend_unavailable")
         return Route(want, "chosen by the user")
     if not form_has_int:
-        if pclass == "CSP" and plan.ok:
+        if pclass == "CSP" and plan.ok and ortools_ok:
             return Route("cp_sat", "constraint satisfaction without an objective")
+        lp = lp_backend()
+        if lp == "highs":
+            return Route("highs", "all variables are continuous (linear program); HiGHS gives duals and reduced costs"
+                         + fallback)
         return Route("glop", "all variables are continuous (linear program); GLOP gives duals and reduced costs")
     # Measured (docs/OPTIMIZATION_LAB.md): with one deterministic worker CP-SAT is far slower than SCIP's LP-based
     # branch and bound on large pure-binary models (60x60 assignment: 69 s vs 0.4 s), so large ones go to SCIP.
@@ -81,11 +117,12 @@ def choose_backend(c: Compiled, settings: SolverSettings) -> Route:
     if plan.ok and all_binary and len(form.kinds) >= LARGE_INTEGER_MODEL and "scip" in linear:
         return Route("scip", f"large binary program ({len(form.kinds)} variables): SCIP's LP-based search is faster "
                              "than single-worker CP-SAT at this size")
-    if plan.ok and has_int:
+    if plan.ok and has_int and ortools_ok:
         return Route("cp_sat", "all variables are integer with finite bounds and decimal coefficients (exact CP-SAT)")
-    for b in ("scip", "cbc"):
-        if b in linear:
-            return Route(b, f"mixed-integer program ({plan.reason}, so CP-SAT is not used)")
+    for b in mip_backends():
+        if b == "highs":
+            return Route(b, "integer program solved by HiGHS branch and bound" + fallback)
+        return Route(b, f"mixed-integer program ({plan.reason}, so CP-SAT is not used)")
     raise ValidationFailed("No MIP solver is available for this model", code="backend_unavailable")
 
 
@@ -97,7 +134,9 @@ def solve_form(form: Form, backend: str, limits: SolveLimits, should_stop: Shoul
             return RawResult(backend="cp_sat", status="invalid", message=f"CP-SAT cannot solve this formulation: {plan.reason}")
         return solve_cp_sat(form, plan, limits, should_stop, assumptions=assumptions)
     if any(k == "I" for k in form.kinds) and backend in ("glop", "pdlp"):
-        backend = "scip" if "scip" in available_linear_backends() else "cbc"
+        backend = integer_backend()
+    if backend == "highs":
+        return solve_highs(form, limits, should_stop, want_duals=want_duals)
     return solve_linear(form, backend, limits, should_stop, want_duals=want_duals)
 
 
@@ -249,11 +288,11 @@ def phase1(c: Compiled, route: Route, settings: SolverSettings, time_limit: floa
     form = build_form(c, [], False, elastic=True, hard_subset=hard_subset)
     backend = route.backend
     if backend == "cp_sat" and not cp_sat_plan(form).ok:
-        backend = "scip" if any(k == "I" for k in form.kinds) else "glop"
+        backend = integer_backend() if any(k == "I" for k in form.kinds) else lp_backend()
     elif backend in ("glop", "pdlp") and any(k == "I" for k in form.kinds):
-        backend = "scip"
+        backend = integer_backend()
     elif backend == "pdlp":
-        backend = "glop"
+        backend = lp_backend()
     raw = solve_form(form, backend, limits_from(settings, time_limit, first_feasible=False), should_stop)
     return form, raw
 

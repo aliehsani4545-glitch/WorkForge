@@ -218,8 +218,9 @@ class OptimizationModel(ApiModel):
 
 # ---------------------------------------------------------------- solve request
 class SolverSettings(ApiModel):
-    backend: Literal["auto", "cp_sat", "glop", "pdlp", "scip", "cbc"] = Field(
-        "auto", description="auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs")
+    backend: Literal["auto", "cp_sat", "glop", "pdlp", "scip", "cbc", "highs"] = Field(
+        "auto", description=("auto: GLOP for LP, CP-SAT for bounded integral integer models, SCIP for other MIPs; "
+                             "HiGHS (SciPy) for LP and MIP when OR-Tools is unavailable"))
     time_limit_seconds: Annotated[float, Field(allow_inf_nan=False, ge=0.1, le=600)] = 10.0
     deterministic: bool = Field(True, description=(
         "CP-SAT: one worker, fixed seed and a deterministic-time budget (the wall clock is only a 3x safety net)"))

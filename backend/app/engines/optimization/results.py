@@ -21,6 +21,13 @@ MAX_PER_KIND_METRICS = 1500
 MAX_EVIDENCE = 200
 
 
+def _solver_version(backend: str) -> str | None:
+    from app.engines import ortools_loader
+    from app.engines.optimization import backends
+    return backends.HIGHS_VERSION if backend == "highs" else (
+        f"OR-Tools {ortools_loader.ORTOOLS_VERSION}" if ortools_loader.ORTOOLS_VERSION else None)
+
+
 def metric_name(name: str) -> str:
     return name.replace("[", ":").replace(",", ":").replace("]", "")
 
@@ -175,6 +182,8 @@ def build_envelope(request: OptimizeRequest, payload: OptimizationResultPayload,
     if source:
         params["model_source"] = source[:500]
     fp = fingerprint_inputs([i.model_dump(mode="json") for i in inputs], params, request.solver.random_seed)
+    # Recorded, but not part of the input fingerprint: the same model and settings stay the same inputs.
+    params["solver_version"] = _solver_version(p.backend)
     prov = Provenance(inputs=inputs, parameters=params, seed=request.solver.random_seed, engine="optimization",
                       engine_version=p.engine_version, deterministic=p.deterministic, input_fingerprint=fp)
     summary = (f"{p.summary.problem_class} with {p.summary.variables} variables and "

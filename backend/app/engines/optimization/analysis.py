@@ -34,8 +34,6 @@ def _feasible(c: Compiled, route: Route, settings: SolverSettings, cands: set[in
     alld = {x - len(c.rows) for x in cands if x >= len(c.rows)}
     form = build_form(c, [], False, hard_subset=rows, alldiff_subset=alld)
     backend = route.backend
-    if backend in ("glop", "pdlp") and any(k == "I" for k in form.kinds):
-        backend = "scip"
     raw = solve_form(form, backend, limits_from(settings, time_limit, first_feasible=True), should_stop)
     if raw.status == "cancelled":
         raise _Cancelled()
