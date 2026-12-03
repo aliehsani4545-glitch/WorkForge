@@ -38,8 +38,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ortools.sat.python import cp_model
-
+from app.engines.ortools_loader import cp_model, require_ortools
 from app.engines.scheduling.heuristic import UNIT, construct, fixed_targets, improve, objective_value
 from app.engines.scheduling.index import ProblemIndex, build_index
 from app.engines.scheduling.metrics import compute_metrics, validate
@@ -389,6 +388,7 @@ def _feasibility_search(idx: ProblemIndex, partial: Grid, opts: SolverOptions, b
 
 def solve(problem: SchedulingProblem, opts: SolverOptions | None = None, *,
           should_stop: StopCheck | None = None, explain_infeasibility: bool = True) -> ScheduleResult:
+    require_ortools()
     opts = opts or SolverOptions()
     started = time.perf_counter()
     budget = opts.time_limit_seconds
@@ -556,6 +556,7 @@ def feasible_without(problem: SchedulingProblem, employee_id: str, opts: SolverO
                      should_stop: StopCheck | None = None) -> ResilienceEntry:
     """Feasibility of the horizon with one employee absent throughout (no objective). A valid
     construction proves feasibility; otherwise CP-SAT decides."""
+    require_ortools()
     emp = next(e for e in problem.employees if e.id == employee_id)
     reduced = problem.model_copy(update={
         "employees": [e for e in problem.employees if e.id != employee_id],

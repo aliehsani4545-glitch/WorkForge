@@ -20,8 +20,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from ortools.linear_solver import pywraplp
-from ortools.sat.python import cp_model
+from app.engines.ortools_loader import ORTOOLS_ERROR, cp_model, pywraplp, require_ortools
 
 from .forms import CpSatPlan, Form, ceil_eps, floor_eps
 
@@ -60,6 +59,8 @@ class RawResult:
 
 
 def available_linear_backends() -> list[str]:
+    if ORTOOLS_ERROR is not None:
+        return []
     out = []
     for key, sid in LINEAR_IDS.items():
         try:
@@ -106,6 +107,7 @@ class _Watchdog:
 # ---------------------------------------------------------------- CP-SAT
 def solve_cp_sat(form: Form, plan: CpSatPlan, limits: SolveLimits, should_stop: ShouldStop | None = None, *,
                  assumptions: bool = False, pairwise_alldiff_limit: int = 200) -> RawResult:
+    require_ortools()
     m = cp_model.CpModel()
     xs = [m.new_int_var(ceil_eps(form.lb[i]), floor_eps(form.ub[i]), f"v{i}")  # type: ignore[arg-type]
           for i in range(len(form.kinds))]
@@ -207,6 +209,7 @@ def solve_cp_sat(form: Form, plan: CpSatPlan, limits: SolveLimits, should_stop: 
 # ---------------------------------------------------------------- linear wrapper
 def solve_linear(form: Form, backend: str, limits: SolveLimits, should_stop: ShouldStop | None = None,
                  *, want_duals: bool = False) -> RawResult:
+    require_ortools()
     sid = LINEAR_IDS[backend]
     solver = pywraplp.Solver.CreateSolver(sid)
     if solver is None:
