@@ -33,8 +33,8 @@ from openpyxl.utils.exceptions import InvalidFileException
 from app.core.errors import ValidationFailed
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.workbook_xray.loader import check_path
-from app.models.comparison import (CellChange, CellSnapshot, SheetCellSummary, WorkbookCellComparison,
-                                   WorkbookSideStats)
+from app.models.comparison import (CellChange, CellSnapshot, MovedRow, RowAlignment, SheetCellSummary,
+                                   WorkbookCellComparison, WorkbookSideStats)
 from app.models.files import Diagnostic, DiagnosticLevel
 
 ERROR_VALUES = {"#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA", "#SPILL!",
@@ -170,6 +170,71 @@ def _stats(f: dict[str, Cells], v: dict[str, Cells], ft: dict[str, bool], vt: di
                              truncated_sheets=sum(1 for s in f if ft.get(s) or vt.get(s)))
 
 
+MAX_ALIGN_ROWS = 20_000
+MAX_LISTED_ROWS = 500
+
+
+def _row_signatures(f: Cells, v: Cells) -> dict[int, tuple[Any, ...]]:
+    """Per row: (column, value type, value text) of every non-empty cell, from the cached values; a formula
+    without a cached value contributes its formula text (references in it may shift with the row)."""
+    rows: dict[int, list[tuple[Any, ...]]] = {}
+    for key in sorted(set(f) | set(v)):
+        snap, _val, vtype = _snapshot(f.get(key), v.get(key))
+        if vtype == "empty" and snap.formula is None:
+            continue
+        item = (key[1], "f", snap.formula) if not snap.value_known else (key[1], vtype, snap.value)
+        rows.setdefault(key[0], []).append(item)
+    return {r: tuple(items) for r, items in rows.items()}
+
+
+def align_rows(lf: Cells, lv: Cells, rf: Cells, rv: Cells) -> RowAlignment:
+    """Deterministic content alignment (difflib's longest matching blocks, no junk heuristic)."""
+    from difflib import SequenceMatcher
+    ls, rs = _row_signatures(lf, lv), _row_signatures(rf, rv)
+    if len(ls) > MAX_ALIGN_ROWS or len(rs) > MAX_ALIGN_ROWS:
+        return RowAlignment(computed=False, reason=f"More than {MAX_ALIGN_ROWS} non-empty rows on one side.")
+    lrows, rrows = sorted(ls), sorted(rs)
+    a, b = [ls[r] for r in lrows], [rs[r] for r in rrows]
+    sm = SequenceMatcher(None, a, b, autojunk=False)
+    inserted: list[int] = []
+    deleted: list[int] = []
+    shifted = cells_shifted = 0
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for i, j in zip(range(i1, i2), range(j1, j2)):
+                if lrows[i] != rrows[j]:
+                    shifted += 1
+                    cells_shifted += len(a[i])
+        elif tag == "insert":
+            inserted += rrows[j1:j2]
+        elif tag == "delete":
+            deleted += lrows[i1:i2]
+        # "replace": rows changed in place; the cell comparison lists them
+    if not inserted and not deleted:
+        return RowAlignment(computed=True, shifted_rows=shifted, cells_explained_by_shift=cells_shifted)
+    lcount: dict[tuple[Any, ...], int] = {}
+    rcount: dict[tuple[Any, ...], int] = {}
+    for s in a:
+        lcount[s] = lcount.get(s, 0) + 1
+    for s in b:
+        rcount[s] = rcount.get(s, 0) + 1
+    r_at = {rs[r]: r for r in inserted}
+    moved: list[MovedRow] = []
+    ambiguous = 0
+    for lr in list(deleted):
+        sig = ls[lr]
+        if sig in r_at:
+            if lcount[sig] == 1 and rcount[sig] == 1 and len(sig) >= 2:
+                moved.append(MovedRow(left_row=lr, right_row=r_at[sig]))
+                deleted.remove(lr)
+                inserted.remove(r_at[sig])
+            else:
+                ambiguous += 1
+    return RowAlignment(computed=True, inserted_rows=inserted[:MAX_LISTED_ROWS], deleted_rows=deleted[:MAX_LISTED_ROWS],
+                        moved_rows=moved[:MAX_LISTED_ROWS], shifted_rows=shifted,
+                        cells_explained_by_shift=cells_shifted, ambiguous_rows=ambiguous)
+
+
 def compare_workbook_cells(left: Path, right: Path, *, max_cells_per_sheet: int = 200_000,
                            max_listed_changes: int = 5_000,
                            cancel_check: Callable[[], None] | None = None) -> WorkbookCellComparison:
@@ -242,9 +307,12 @@ def compare_workbook_cells(left: Path, right: Path, *, max_cells_per_sheet: int 
                 changes.append(CellChange(sheet=name, cell=f"{get_column_letter(key[1])}{key[0]}", change=change,  # type: ignore[arg-type]
                                           left=ls, right=rs, numeric_diff=diff))
         unknown_total += cnt["unknown"]
+        both = name in l_f and name in r_f
         sheets.append(SheetCellSummary(sheet=name, in_left=name in l_f, in_right=name in r_f, cells_compared=len(keys),
                                        left_truncated=l_ft.get(name, False) or l_vt.get(name, False),
-                                       right_truncated=r_ft.get(name, False) or r_vt.get(name, False), **cnt))
+                                       right_truncated=r_ft.get(name, False) or r_vt.get(name, False),
+                                       row_alignment=align_rows(lf, lv, rf, rv) if both and any(cnt.values()) else None,
+                                       **cnt))
 
     diags = [Diagnostic(level=DiagnosticLevel.info, code="static_cached_values",
                         message="Cached values and stored formulas were read without recalculation; macros were not "

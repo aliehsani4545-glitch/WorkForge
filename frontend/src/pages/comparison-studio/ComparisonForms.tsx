@@ -2,8 +2,10 @@
 import { useEffect, useState } from 'react';
 
 import { useBackendApi } from '@/api/backendStatus';
-import type { ComparisonRequest, ScheduleSideRef } from '@/api/comparisonTypes';
+import type { ComparisonRequest, ModelFamily, ScheduleSideRef } from '@/api/comparisonTypes';
 import { endpoints } from '@/api/endpoints';
+import { optimizationApi } from '@/api/optimizationApi';
+import { simulationApi } from '@/api/simulationApi';
 import { resultsApi } from '@/api/resultsApi';
 import type { TableRef } from '@/api/types';
 import { QueryView } from '@/components/QueryView';
@@ -190,5 +192,51 @@ export function ReviewsForm({ projectId, onRequest }: FormProps) {
         );
       }}
     </QueryView>
+  );
+}
+
+export function GraphsForm({ projectId, onRequest }: FormProps) {
+  const list = useBackendApi(() => resultsApi.list(projectId, { module: 'graph_intelligence', kind: 'graph_build', limit: 300 }), [projectId]);
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  useEffect(() => onRequest(a && b && a !== b ? { kind: 'graphs', baseline_result_id: a, current_result_id: b } : null), [a, b, onRequest]);
+  return (
+    <QueryView state={list} resource="graphs" compact isEmpty={(d) => d.length < 2} empty={<p className="text-xs text-fg-subtle">Build at least two graphs in Graph Studio to compare them.</p>}>
+      {(items) => {
+        const options = [{ value: '', label: 'Choose a graph…' }, ...items.map((r) => ({ value: r.id, label: `${r.title} · ${new Date(r.created_at).toLocaleString()}` }))];
+        return (
+          <div className="flex flex-wrap gap-3">
+            <div className="w-80"><Select label="Baseline graph" value={a} onChange={setA} options={options} /></div>
+            <div className="w-80"><Select label="Current graph" value={b} onChange={setB} options={options} /></div>
+          </div>
+        );
+      }}
+    </QueryView>
+  );
+}
+
+export function ModelsForm({ projectId, onRequest }: FormProps) {
+  const opt = useBackendApi(() => optimizationApi.listModels(projectId), [projectId]);
+  const sim = useBackendApi(() => simulationApi.listModels(projectId), [projectId]);
+  const sched = useBackendApi(() => endpoints.listScheduleModels(projectId), [projectId]);
+  const options = [
+    { value: '', label: 'Choose a model…' },
+    ...(opt.data ?? []).map((m) => ({ value: `optimization|${m.id}`, label: `Optimization · ${m.name} (v${m.version})` })),
+    ...(sched.data ?? []).map((m) => ({ value: `scheduling|${m.id}`, label: `Scheduling · ${m.name}` })),
+    ...(sim.data ?? []).map((m) => ({ value: `simulation|${m.id}`, label: `Simulation · ${m.name}` })),
+  ];
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const ref = (v: string) => {
+    const [family, model_id] = v.split('|');
+    return { family: family as ModelFamily, model_id: model_id ?? '' };
+  };
+  useEffect(() => onRequest(a && b && a !== b ? { kind: 'models', baseline: ref(a), current: ref(b) } : null), [a, b, onRequest]);
+  if (options.length < 3) return <p className="text-xs text-fg-subtle">Save at least two models in Optimization Lab, Scheduling Lab or Simulation Lab to compare them.</p>;
+  return (
+    <div className="flex flex-wrap gap-3">
+      <div className="w-80"><Select label="Baseline model" value={a} onChange={setA} options={options} /></div>
+      <div className="w-80"><Select label="Current model" value={b} onChange={setB} options={options} /></div>
+    </div>
   );
 }

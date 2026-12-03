@@ -118,3 +118,31 @@ def test_rejects_non_workbook(tmp_path):
     p.write_text("a\n1\n")
     with pytest.raises(ValidationFailed):
         compare_workbook_cells(p, p)
+
+
+def test_inserted_and_moved_rows_are_aligned_by_content():
+    from app.engines.comparison.cells import align_rows
+
+    def cells(rows):
+        return {(r, c): (v, "n" if isinstance(v, (int, float)) else "s")
+                for r, vals in rows.items() for c, v in enumerate(vals, start=1)}
+    left = {1: ["Name", "Hours"], 2: ["Ann", 5], 3: ["Bo", 7], 4: ["Cy", 9], 5: ["Di", 4]}
+    # A row inserted after the header; Di moved to the top; Bo and Cy only shifted.
+    right = {1: ["Di", 4], 2: ["Name", "Hours"], 3: ["New", 1], 4: ["Ann", 5], 5: ["Bo", 7], 6: ["Cy", 9]}
+    al = align_rows(cells(left), {}, cells(right), {})
+    assert al.computed and al.inserted_rows == [3] and al.deleted_rows == []
+    assert [(m.left_row, m.right_row) for m in al.moved_rows] == [(5, 1)]
+    assert al.shifted_rows == 4 and al.cells_explained_by_shift == 8
+
+
+def test_repeated_rows_are_never_called_moved():
+    from app.engines.comparison.cells import align_rows
+
+    def cells(rows):
+        return {(r, c): (v, "s") for r, vals in rows.items() for c, v in enumerate(vals, start=1)}
+    # (x, y) leaves the top and appears twice further down: which copy is "the" moved row is unknown.
+    left = {1: ["x", "y"], 2: ["a", "b"], 3: ["c", "d"]}
+    right = {1: ["a", "b"], 2: ["c", "d"], 3: ["x", "y"], 4: ["x", "y"]}
+    al = align_rows(cells(left), {}, cells(right), {})
+    assert not al.moved_rows and al.ambiguous_rows == 1
+    assert al.deleted_rows == [1] and sorted(al.inserted_rows) == [3, 4]

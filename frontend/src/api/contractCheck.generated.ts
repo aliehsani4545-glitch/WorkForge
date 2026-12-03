@@ -309,6 +309,9 @@ export const req_WorkbooksComparisonRequest: Fits<comparisonTypes.WorkbooksCompa
 export const res_ScheduleSideRef: Fits<Out<S['ScheduleSideRef']>, comparisonTypes.ScheduleSideRef> = true;
 export const req_SchedulesComparisonRequest: Fits<comparisonTypes.SchedulesComparisonRequest, In<S['SchedulesComparisonRequest']>> = true;
 export const req_ReviewsComparisonRequest: Fits<comparisonTypes.ReviewsComparisonRequest, In<S['ReviewsComparisonRequest']>> = true;
+export const req_GraphsComparisonRequest: Fits<comparisonTypes.GraphsComparisonRequest, In<S['GraphsComparisonRequest']>> = true;
+export const res_ModelRef: Fits<Out<S['ModelRef']>, comparisonTypes.ModelRef> = true;
+export const req_ModelsComparisonRequest: Fits<comparisonTypes.ModelsComparisonRequest, In<S['ModelsComparisonRequest']>> = true;
 export const res_WorkflowParameter: Fits<Out<S['WorkflowParameter']>, modelStudioTypes.WorkflowParameter> = true;
 export const res_ParameterBinding: Fits<Out<S['ParameterBinding']>, modelStudioTypes.ParameterBinding> = true;
 export const res_StepOutputBinding: Fits<Out<S['StepOutputBinding']>, modelStudioTypes.StepOutputBinding> = true;

@@ -204,10 +204,15 @@ def test_view_on_a_large_edge_list_is_capped(client, tmp_path):
     assert elapsed < 10, elapsed
 
 
-def test_registry_lists_graph_as_partial(client):
+def test_registry_lists_graph_as_available_with_the_closed_gaps(client):
+    # Was "partial" until dynamic/structured references, staleness, process/entity graphs and the graphs comparison
+    # were added and tested (docs/MODULE_COMPLETION.md section 2).
     engines = {e["id"]: e for e in client.get("/api/v1/engines").json()}
     g = engines["graph_intelligence"]
-    assert g["status"] == "partial" and "pagerank" in g["capabilities"]
+    assert g["status"] == "available"
+    for cap in ("pagerank", "dynamic_reference_edges", "structured_reference_resolution", "source_staleness_check",
+                "event_log_process_graph", "entity_column_graph", "graph_comparison"):
+        assert cap in g["capabilities"]
 
 
 def test_graph_is_flagged_stale_when_its_source_file_changes(client, tmp_path):

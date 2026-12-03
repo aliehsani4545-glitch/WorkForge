@@ -183,7 +183,106 @@ def test_reviews_comparison_is_stored(client, tmp_path):
     assert r.status_code == 422
 
 
-def test_registry_lists_comparison_partial(client):
+def test_registry_lists_comparison_as_available_with_the_closed_gaps(client):
+    # Was "partial" until findings diff, graphs/models kinds, date ranges and row alignment were added and tested
+    # (docs/MODULE_COMPLETION.md section 3); schedule cost stays documented as unsupported.
     engines = {e["id"]: e for e in client.get("/api/v1/engines").json()}
-    assert engines["comparison"]["status"] == "partial"
-    assert "result_comparison" in engines["comparison"]["capabilities"]
+    c = engines["comparison"]
+    assert c["status"] == "available"
+    for cap in ("result_comparison", "findings_diff", "graphs_comparison", "models_comparison", "date_range_metrics",
+                "row_alignment"):
+        assert cap in c["capabilities"]
+
+
+def test_results_comparison_lists_new_and_removed_findings(client, services):
+    from app.models.results import EvidenceRef, Finding, FindingClass, Severity
+    pid = _project(client, "CmpF")["id"]
+
+    def rec(findings, title):
+        inputs = [InputRef(kind="file", ref="pfl_x", fingerprint="a" * 64)]
+        prov = Provenance(inputs=inputs, parameters={}, seed=None, engine="statistics", engine_version="1.0",
+                          deterministic=True, input_fingerprint=fingerprint_inputs(
+                              [i.model_dump(mode="json") for i in inputs], {}, None))
+        return services.results.record(pid, AnalysisResultCreate(
+            module="statistics", kind="descriptive", title=title, status="completed", provenance=prov,
+            findings=findings), {}).id
+
+    ev = [EvidenceRef(kind="cell", ref="S!A1")]
+    a = rec([Finding(id="RSK-1", finding_class=FindingClass.fact, severity=Severity.high, statement="old risk", evidence=ev),
+             Finding(id="RSK-2", finding_class=FindingClass.fact, statement="kept")], "A")
+    b = rec([Finding(id="RSK-2", finding_class=FindingClass.fact, statement="kept"),
+             Finding(id="RSK-3", finding_class=FindingClass.fact, severity=Severity.critical, statement="new risk")], "B")
+    got = _compare(client, pid, {"kind": "results", "result_ids": [a, b]})
+    fd = got["payload"]["findings_diff"][0]
+    assert fd["counts"]["new"] == 1 and fd["counts"]["removed"] == 1 and fd["counts"]["new_high"] == 1
+    assert fd["new"][0]["current"]["id"] == "RSK-3" and fd["removed"][0]["baseline"]["id"] == "RSK-1"
+    assert any(f["id"].startswith("FD-") and "1 new (1 high or critical)" in f["statement"]
+               for f in got["result"]["findings"])
+
+
+def test_graphs_comparison_shows_relationship_changes(client, tmp_path):
+    from .test_graph_api import _build
+    pid = _project(client, "CmpG")["id"]
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    a.write_text("from,to\nA,B\nB,C\n", encoding="utf-8")
+    b.write_text("from,to\nA,B\nB,D\n", encoding="utf-8")
+    spec = {"source": "table", "table_id": "data", "source_column": "from", "target_column": "to"}
+    ga = _build(client, pid, {**spec, "file_id": _attach_path(client, pid, a)["id"]})
+    gb = _build(client, pid, {**spec, "file_id": _attach_path(client, pid, b)["id"]})
+    got = _compare(client, pid, {"kind": "graphs", "baseline_result_id": ga, "current_result_id": gb})
+    g = got["payload"]["graph"]
+    assert got["result"]["kind"] == "graph_comparison" and g["comparable"]
+    assert g["counts"] == {"nodes_added": 1, "nodes_removed": 1, "edges_added": 1, "edges_removed": 1,
+                           "edges_changed": 0}
+    rows = {r["key"]: r for r in got["payload"]["metrics"]["rows"]}
+    assert "graph.node_count" in rows
+    # An event-log graph means something else: refused with the reason.
+    log = tmp_path / "log.csv"
+    log.write_text("case,activity,time\nc,A,1\nc,B,2\n", encoding="utf-8")
+    gl = _build(client, pid, {"source": "event_log", "file_id": _attach_path(client, pid, log)["id"],
+                              "table_id": "data", "case_column": "case", "activity_column": "activity",
+                              "timestamp_column": "time"})
+    other = _compare(client, pid, {"kind": "graphs", "baseline_result_id": ga, "current_result_id": gl})
+    assert not other["payload"]["graph"]["comparable"] and other["result"]["status"] == "partial"
+    assert any(f["id"] == "GR-not-comparable" for f in other["result"]["findings"])
+    r = client.post(f"{P}/{pid}/comparisons", json={"kind": "graphs", "baseline_result_id": ga,
+                                                    "current_result_id": ga})
+    assert r.status_code == 422
+
+
+def test_models_comparison_of_saved_optimization_models(client):
+    pid = _project(client, "CmpM")["id"]
+    exs = client.get("/api/v1/optimization/examples").json()
+    model = next(e for e in exs if e["id"] == "tradeoff")["model"]
+    changed = {**model, "constraints": [{**model["constraints"][0], "rhs": 12}]}
+    ids = []
+    for m in (model, changed):
+        r = client.post(f"{P}/{pid}/optimization/models", json={"name": f"M{len(ids)}", "model": m})
+        assert r.status_code == 201, r.text
+        ids.append(r.json()["id"])
+    got = _compare(client, pid, {"kind": "models", "baseline": {"family": "optimization", "model_id": ids[0]},
+                                 "current": {"family": "optimization", "model_id": ids[1]}})
+    md = got["payload"]["model"]
+    assert md["comparable"] and [c["path"] for c in md["changes"]] == ["model.constraints[cap].rhs"]
+    assert got["result"]["provenance"]["inputs"][0]["kind"] == "model"
+    sched = client.post(f"{P}/{pid}/scheduling/models", json={"name": "S", "problem": _small_problem()})
+    assert sched.status_code == 201, sched.text
+    other = _compare(client, pid, {"kind": "models", "baseline": {"family": "optimization", "model_id": ids[0]},
+                                   "current": {"family": "scheduling", "model_id": sched.json()["id"]}})
+    assert not other["payload"]["model"]["comparable"] and other["result"]["status"] == "partial"
+    missing = client.post(f"{P}/{pid}/comparisons", json={"kind": "models", "baseline": {
+        "family": "optimization", "model_id": ids[0]}, "current": {"family": "optimization", "model_id": "opm_nope"}})
+    assert missing.status_code == 404
+
+
+def test_dataset_comparison_reports_date_range_changes(client, tmp_path):
+    pid = _project(client, "CmpD")["id"]
+    base, cur = tmp_path / "b.csv", tmp_path / "c.csv"
+    base.write_text("Id,Start\n1,2026-01-01\n2,2026-01-31\n", encoding="utf-8")
+    cur.write_text("Id,Start\n1,2026-01-01\n2,2026-03-02\n", encoding="utf-8")
+    fb, fc = _attach_path(client, pid, base), _attach_path(client, pid, cur)
+    got = _compare(client, pid, {"kind": "datasets", "baseline": {"file_id": fb["id"], "table_id": "data"},
+                                 "current": {"file_id": fc["id"], "table_id": "data"}})
+    rows = {r["key"]: r for r in got["payload"]["metrics"]["rows"]}
+    assert rows["Start.span_days"]["values"] == [30.0, 60.0]
+    assert rows["Start.latest"]["values"] == ["2026-01-31T00:00:00", "2026-03-02T00:00:00"]

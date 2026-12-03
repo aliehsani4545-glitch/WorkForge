@@ -19,6 +19,8 @@ results index filtered to that module. Source files are only read.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sqlite3
 from pathlib import Path
@@ -27,16 +29,21 @@ from typing import Any
 from app.core.errors import NotFoundError, ValidationFailed
 from app.engines.comparison import (ENGINE_VERSION, Side, compare_sides, compare_workbook_cells, dataset_sides,
                                     result_side, schedule_side, workbook_sides)
+from app.engines.comparison.structure import date_metrics, findings_diff, graph_diff, model_diff
 from app.engines.data_intelligence import compare_datasets
 from app.engines.data_intelligence.drift import TEMPORAL
 from app.engines.data_intelligence.quality import ENGINE_VERSION as DI_ENGINE_VERSION
 from app.engines.datasets import load_table
+from app.engines.statistics.common import col_key
+from app.models.files import InferredType
+from app.models.graph import GraphData
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.workbook_xray.diff import diff_workbook_formulas
 from app.jobs.context import JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import Job
-from app.models.comparison import (ComparisonReport, DatasetsComparisonRequest, MetricComparison,
+from app.models.comparison import (ComparisonReport, DatasetsComparisonRequest, GraphsComparisonRequest,
+                                   MetricComparison, ModelRef, ModelsComparisonRequest,
                                    ResultsComparisonRequest, ReviewsComparisonRequest, ScheduleSideInfo,
                                    SchedulesComparisonRequest, WorkbookComparisonDetail, WorkbooksComparisonRequest)
 from app.models.results import (AnalysisResultCreate, AnalysisResultSummary, AnalysisResultWithPayload, EvidenceRef,
@@ -57,7 +64,9 @@ _SEVERITY = {"critical": Severity.critical, "high": Severity.high, "medium": Sev
              "info": Severity.info}
 
 AnyRequest = (ResultsComparisonRequest | DatasetsComparisonRequest | WorkbooksComparisonRequest
-              | SchedulesComparisonRequest | ReviewsComparisonRequest)
+              | SchedulesComparisonRequest | ReviewsComparisonRequest | GraphsComparisonRequest
+              | ModelsComparisonRequest)
+DATED = {InferredType.date, InferredType.datetime}
 
 
 def _fid(prefix: str, raw: str) -> str:
@@ -82,7 +91,7 @@ def _summary_metrics(c: MetricComparison) -> list[Metric]:
 class ComparisonService:
     def __init__(self, databases: ProjectDatabases, projects: ProjectService, grants: GrantService, audit: AuditService,
                  jobs: JobRunner, results: ResultsService, scheduling: ScheduleService,
-                 review_loop: ReviewLoopService) -> None:
+                 review_loop: ReviewLoopService, *, optimization: Any = None, simulation: Any = None) -> None:
         self._dbs = databases
         self._projects = projects
         self._grants = grants
@@ -91,6 +100,24 @@ class ComparisonService:
         self._results = results
         self._scheduling = scheduling
         self._review_loop = review_loop
+        self._optimization = optimization
+        self._simulation = simulation
+
+    def _model(self, project_id: str, ref: ModelRef) -> tuple[dict[str, Any], str, str]:
+        """(model as JSON, label, fingerprint) of a saved model; raises NotFoundError."""
+        if ref.family == "optimization":
+            if self._optimization is None:
+                raise NotFoundError("Optimization models are not available here")
+            m = self._optimization.get_model(project_id, ref.model_id)
+        elif ref.family == "simulation":
+            if self._simulation is None:
+                raise NotFoundError("Simulation models are not available here")
+            m = self._simulation.get_model(project_id, ref.model_id)
+        else:
+            m = self._scheduling.get_model(project_id, ref.model_id)
+        data = m.model_dump(mode="json")
+        text = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return data, f"{m.name} (version {m.version})"[:300], hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     # ------------------------------------------------------------- queries
     def history(self, project_id: str, limit: int = 200) -> list[AnalysisResultSummary]:
@@ -144,6 +171,19 @@ class ComparisonService:
                 if s.scenario_id is not None and not any(sc.scenario_id == s.scenario_id for sc in run.scenarios):
                     raise NotFoundError(f"Scenario '{s.scenario_id}' is not in run {s.run_id}",
                                         code="scenario_not_found")
+        elif isinstance(request, GraphsComparisonRequest):
+            if request.baseline_result_id == request.current_result_id:
+                raise ValidationFailed("Choose two different graphs", code="duplicate_input")
+            for rid in (request.baseline_result_id, request.current_result_id):
+                r = self._results.get_result(project_id, rid)
+                if r.module != "graph_intelligence" or r.kind != "graph_build":
+                    raise ValidationFailed(f"{rid} is not a Graph Studio graph build", code="not_a_graph",
+                                           details={"module": r.module, "kind": r.kind})
+        elif isinstance(request, ModelsComparisonRequest):
+            if request.baseline == request.current:
+                raise ValidationFailed("Choose two different models", code="duplicate_input")
+            self._model(project_id, request.baseline)
+            self._model(project_id, request.current)
         else:
             if request.import_a == request.import_b:
                 raise ValidationFailed("Choose two different reviews to compare", code="same_import")
@@ -166,6 +206,10 @@ class ComparisonService:
             kind, report, inputs, status = self._workbooks_kind(ctx, request, files)
         elif isinstance(request, SchedulesComparisonRequest):
             kind, report, inputs, status = self._schedules_kind(project_id, request)
+        elif isinstance(request, GraphsComparisonRequest):
+            kind, report, inputs, status = self._graphs_kind(project_id, request)
+        elif isinstance(request, ModelsComparisonRequest):
+            kind, report, inputs, status = self._models_kind(project_id, request)
         else:
             kind, report, inputs, status = self._reviews_kind(project_id, request)
         ctx.check_cancelled()
@@ -200,10 +244,84 @@ class ComparisonService:
         summary = (f"{len(results)} results compared with the baseline {results[0].id}: {k['metrics']} metric(s), "
                    f"{k['better']} better, {k['worse']} worse, {k['same']} the same, {k['changed']} changed, "
                    f"{k['not_comparable']} not comparable, {k['not_computable']} not computable.")
+        fdiffs = [findings_diff(results[0].findings, r.findings, i) for i, r in enumerate(results) if i > 0]
+        for d in fdiffs:
+            k2 = d.counts
+            side = results[d.side_index]
+            ev = [EvidenceRef(kind="result", ref=side.id, detail=side.title[:2000])]
+            if k2["new"] or k2["removed"] or k2["severity_changed"]:
+                findings.append(Finding(
+                    id=_fid("FD", side.id), finding_class=FindingClass.fact,
+                    severity=Severity.medium if k2["new_high"] else Severity.info, evidence=ev,
+                    statement=(f"Findings of {side.id} against the baseline: {k2['new']} new ({k2['new_high']} high or "
+                               f"critical), {k2['removed']} no longer reported ({k2['removed_high']} high or critical), "
+                               f"{k2['severity_changed']} with a changed severity, {k2['persisting']} unchanged. "
+                               "Pairing by finding id, else by class and evidence; never by wording.")[:4000]))
+        summary += (" Findings: " + "; ".join(f"side {d.side_index}: {d.counts['new']} new, {d.counts['removed']} "
+                                               f"removed" for d in fdiffs) + ".") if fdiffs else ""
         status = ResultStatus.partial if comparison.rows_truncated else ResultStatus.completed
         report = ComparisonReport(kind="results", title=title, summary=summary, request=request.model_dump(mode="json"),
-                                  metrics=comparison, findings=findings, notes=[])
+                                  metrics=comparison, findings=findings, notes=[], findings_diff=fdiffs)
         return "result", report, inputs, status
+
+    def _graphs_kind(self, project_id: str, request: GraphsComparisonRequest):  # type: ignore[no-untyped-def]
+        stored = [self._results.get(project_id, rid) for rid in (request.baseline_result_id, request.current_result_id)]
+        results = [s.result for s in stored]
+        graphs = [GraphData.model_validate(s.payload["graph"]) for s in stored]
+        diff = graph_diff(graphs[0], graphs[1])
+        comparison, findings = compare_sides([result_side(r) for r in results])
+        fd = findings_diff(results[0].findings, results[1].findings, 1)
+        ev = [EvidenceRef(kind="result", ref=r.id, detail=r.title[:2000]) for r in results]
+        if not diff.comparable:
+            findings.append(Finding(id="GR-not-comparable", finding_class=FindingClass.limitation,
+                                    severity=Severity.medium, evidence=ev, statement=str(diff.reason)[:4000]))
+            summary = f"The graphs are not comparable: {diff.reason}"
+        else:
+            k = diff.counts
+            findings.append(Finding(id="GR-changes", finding_class=FindingClass.fact, evidence=ev, statement=(
+                f"Relationship changes: {k['edges_added']} edge(s) added, {k['edges_removed']} removed, "
+                f"{k['edges_changed']} changed (kind, weight or count); {k['nodes_added']} node(s) added, "
+                f"{k['nodes_removed']} removed. Nodes are matched by id.")))
+            if diff.reason:
+                findings.append(Finding(id="GR-weights", finding_class=FindingClass.limitation, evidence=ev,
+                                        statement=diff.reason[:4000]))
+            if not diff.complete:
+                findings.append(Finding(id="GR-incomplete", finding_class=FindingClass.limitation, evidence=ev,
+                                        statement="At least one graph is an incomplete build (see its limitations); "
+                                                  "changes in the left-out parts are not shown."))
+            summary = (f"{k['edges_added']} edge(s) added, {k['edges_removed']} removed, {k['edges_changed']} changed; "
+                       f"{k['nodes_added']} node(s) added, {k['nodes_removed']} removed.")
+        inputs = [InputRef(kind="result", ref=r.id, fingerprint=r.provenance.input_fingerprint, label=r.title[:300])
+                  for r in results]
+        report = ComparisonReport(kind="graphs", title=f"Graph comparison: {results[0].title} vs {results[1].title}"[:300],
+                                  summary=summary, request=request.model_dump(mode="json"), metrics=comparison,
+                                  findings=findings, notes=[], findings_diff=[fd], graph=diff)
+        status = ResultStatus.completed if diff.comparable and diff.complete else ResultStatus.partial
+        return "graph", report, inputs, status
+
+    def _models_kind(self, project_id: str, request: ModelsComparisonRequest):  # type: ignore[no-untyped-def]
+        (a, la, fa), (b, lb, fb) = self._model(project_id, request.baseline), self._model(project_id, request.current)
+        diff = model_diff(request.baseline.family, a, request.current.family, b)
+        ev = [EvidenceRef(kind="model", ref=request.baseline.model_id, detail=la),
+              EvidenceRef(kind="model", ref=request.current.model_id, detail=lb)]
+        findings: list[Finding] = []
+        if not diff.comparable:
+            findings.append(Finding(id="MD-not-comparable", finding_class=FindingClass.limitation,
+                                    severity=Severity.medium, evidence=ev, statement=str(diff.reason)[:4000]))
+            summary = str(diff.reason)
+        else:
+            parts = ", ".join(f"{k}: {v}" for k, v in sorted(diff.sections.items())) or "none"
+            findings.append(Finding(id="MD-changes", finding_class=FindingClass.fact, evidence=ev, statement=(
+                f"{diff.change_count} difference(s) between the models ({parts}). Items in lists are matched by "
+                "their id or name; the model names, descriptions and version numbers are not compared.")[:4000]))
+            summary = f"{diff.change_count} difference(s): {parts}."
+        inputs = [InputRef(kind="model", ref=request.baseline.model_id, fingerprint=fa, label=la),
+                  InputRef(kind="model", ref=request.current.model_id, fingerprint=fb, label=lb)]
+        report = ComparisonReport(kind="models", title=f"Model comparison: {la} vs {lb}"[:300], summary=summary,
+                                  request=request.model_dump(mode="json"), metrics=None, findings=findings,
+                                  notes=["Structural comparison of the saved models; nothing was solved or run."],
+                                  model=diff)
+        return "model", report, inputs, ResultStatus.completed if diff.comparable else ResultStatus.partial
 
     def _datasets_kind(self, ctx: JobContext, request: DatasetsComparisonRequest, files: dict[str, Any]):  # type: ignore[no-untyped-def]
         (bg, bname), (cg, cname) = files[request.baseline.file_id], files[request.current.file_id]
@@ -220,6 +338,11 @@ class ComparisonService:
         c = {"file_id": request.current.file_id, "table_id": request.current.table_id, "file_name": cname, "sha256": csha}
         temporal = {name for t in (baseline, current) for name, typ in t.column_types.items() if typ in TEMPORAL}
         sides = dataset_sides(dc, DI_ENGINE_VERSION, b, c, temporal)
+        dated = sorted(n for n in set(baseline.df.columns) & set(current.df.columns)
+                       if baseline.column_types.get(n) in DATED and current.column_types.get(n) in DATED)
+        for side, table in zip(sides, (baseline, current)):
+            for n in dated:
+                side.metrics.extend(date_metrics(n, col_key(n), table.df.get_column(n).to_list()))
         comparison, findings = compare_sides(sides)
         ev = [EvidenceRef(kind="table", ref=f"{x['file_id']}:{x['table_id']}"[:500], detail=x["file_name"][:2000])
               for x in (b, c)]
@@ -272,6 +395,18 @@ class ComparisonService:
                                 statement=f"Workbook X-Ray formula diff: {fdiff.formulas_added} formula(s) added, "
                                           f"{fdiff.formulas_removed} removed, {fdiff.formulas_changed} changed; sheets "
                                           f"added {fdiff.sheets_added or 'none'}, removed {fdiff.sheets_removed or 'none'}."))
+        for s in cells.sheets:
+            al = s.row_alignment
+            if al is None or not al.computed or not (al.inserted_rows or al.deleted_rows or al.moved_rows):
+                continue
+            findings.append(Finding(
+                id=_fid("WB-rows", s.sheet), finding_class=FindingClass.calculation, evidence=ev,
+                statement=(f"Sheet '{s.sheet}': by row content, {len(al.inserted_rows)} row(s) were inserted "
+                           f"({', '.join(map(str, al.inserted_rows[:20]))}), {len(al.deleted_rows)} deleted "
+                           f"({', '.join(map(str, al.deleted_rows[:20]))}) and {len(al.moved_rows)} moved; "
+                           f"{al.shifted_rows} row(s) only changed position, which explains {al.cells_explained_by_shift} "
+                           f"of the cell changes listed by address. {al.ambiguous_rows} repeated row(s) could not be "
+                           "placed and are not called moved.")[:4000]))
         if unknown:
             findings.append(Finding(id="WB-unknown-values", finding_class=FindingClass.limitation, severity=Severity.medium,
                                     evidence=ev,

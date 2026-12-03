@@ -5099,6 +5099,21 @@ export interface components {
              */
             seed: number;
         };
+        /** GraphsComparisonRequest */
+        GraphsComparisonRequest: {
+            /**
+             * Baseline Result Id
+             * @description A Graph Studio graph build
+             */
+            baseline_result_id: string;
+            /** Current Result Id */
+            current_result_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "graphs";
+        };
         /** GridAxis */
         GridAxis: {
             /**
@@ -5802,6 +5817,16 @@ export interface components {
             /** Row Count */
             row_count: number;
         };
+        /** ModelRef */
+        ModelRef: {
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "optimization" | "scheduling" | "simulation";
+            /** Model Id */
+            model_id: string;
+        };
         /** ModelSummary */
         ModelSummary: {
             /** All Different */
@@ -5827,6 +5852,16 @@ export interface components {
             soft_constraints: number;
             /** Variables */
             variables: number;
+        };
+        /** ModelsComparisonRequest */
+        ModelsComparisonRequest: {
+            baseline: components["schemas"]["ModelRef"];
+            current: components["schemas"]["ModelRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "models";
         };
         /** NamedRangeCheck */
         NamedRangeCheck: {
@@ -12048,7 +12083,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResultsComparisonRequest"] | components["schemas"]["DatasetsComparisonRequest"] | components["schemas"]["WorkbooksComparisonRequest"] | components["schemas"]["SchedulesComparisonRequest"] | components["schemas"]["ReviewsComparisonRequest"];
+                "application/json": components["schemas"]["ResultsComparisonRequest"] | components["schemas"]["DatasetsComparisonRequest"] | components["schemas"]["WorkbooksComparisonRequest"] | components["schemas"]["SchedulesComparisonRequest"] | components["schemas"]["ReviewsComparisonRequest"] | components["schemas"]["GraphsComparisonRequest"] | components["schemas"]["ModelsComparisonRequest"];
             };
         };
         responses: {

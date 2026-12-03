@@ -103,6 +103,25 @@ test('graph studio: event log -> process graph with directly-follows counts', as
     await expect(canvas.locator(`[data-node-id="${id}"]`)).toBeVisible({ timeout: 30_000 });
   }
   await expect(page.getByTestId('graph-edge')).toHaveCount(4);
+
+  // Entity columns of the same table: activity linked to case (undirected).
+  await nav.getByText('Graph Studio', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Entity columns' }).click();
+  const group = page.getByRole('group', { name: 'Entity columns' });
+  await group.getByLabel('case', { exact: true }).check({ timeout: 30_000 });
+  await group.getByLabel('activity', { exact: true }).check();
+  await page.getByRole('button', { name: 'Build graph' }).click();
+  await expect(page.getByTestId('graph-canvas').locator('[data-node-id="case:c1"]')).toBeVisible({ timeout: 60_000 });
+
+  // A process graph and an entity graph mean different things: Comparison Studio says so instead of diffing.
+  await nav.getByText('Comparison Studio', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Graphs' }).click();
+  const baseline = page.getByLabel('Baseline graph', { exact: true });
+  await expect(baseline.locator('option')).toHaveCount(3, { timeout: 30_000 });
+  await baseline.selectOption({ index: 1 });
+  await page.getByLabel('Current graph', { exact: true }).selectOption({ index: 2 });
+  await page.getByRole('button', { name: 'Run comparison' }).click();
+  await expect(page.getByTestId('graph-diff')).toContainText('not computed', { timeout: 60_000 });
   await app.close();
   expect(sha(csv)).toBe(before);
 });

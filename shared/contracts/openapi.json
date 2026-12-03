@@ -8204,6 +8204,34 @@
         "title": "GraphViewRequest",
         "type": "object"
       },
+      "GraphsComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline_result_id": {
+            "description": "A Graph Studio graph build",
+            "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+            "title": "Baseline Result Id",
+            "type": "string"
+          },
+          "current_result_id": {
+            "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+            "title": "Current Result Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "graphs",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "baseline_result_id",
+          "current_result_id"
+        ],
+        "title": "GraphsComparisonRequest",
+        "type": "object"
+      },
       "GridAxis": {
         "additionalProperties": false,
         "properties": {
@@ -10374,6 +10402,32 @@
         "title": "MissingPattern",
         "type": "object"
       },
+      "ModelRef": {
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "enum": [
+              "optimization",
+              "scheduling",
+              "simulation"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "model_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family",
+          "model_id"
+        ],
+        "title": "ModelRef",
+        "type": "object"
+      },
       "ModelSummary": {
         "additionalProperties": false,
         "properties": {
@@ -10437,6 +10491,29 @@
           "problem_class"
         ],
         "title": "ModelSummary",
+        "type": "object"
+      },
+      "ModelsComparisonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/ModelRef"
+          },
+          "current": {
+            "$ref": "#/components/schemas/ModelRef"
+          },
+          "kind": {
+            "const": "models",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "baseline",
+          "current"
+        ],
+        "title": "ModelsComparisonRequest",
         "type": "object"
       },
       "NamedRangeCheck": {
@@ -25039,6 +25116,8 @@
                 "discriminator": {
                   "mapping": {
                     "datasets": "#/components/schemas/DatasetsComparisonRequest",
+                    "graphs": "#/components/schemas/GraphsComparisonRequest",
+                    "models": "#/components/schemas/ModelsComparisonRequest",
                     "results": "#/components/schemas/ResultsComparisonRequest",
                     "reviews": "#/components/schemas/ReviewsComparisonRequest",
                     "schedules": "#/components/schemas/SchedulesComparisonRequest",
@@ -25061,6 +25140,12 @@
                   },
                   {
                     "$ref": "#/components/schemas/ReviewsComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GraphsComparisonRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ModelsComparisonRequest"
                   }
                 ],
                 "title": "Body"

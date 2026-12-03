@@ -11,7 +11,7 @@ import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyed
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
 
 import { ComparisonResultView } from './ComparisonResultView';
-import { DatasetsForm, ResultsForm, ReviewsForm, SchedulesForm, WorkbooksForm } from './ComparisonForms';
+import { DatasetsForm, GraphsForm, ModelsForm, ResultsForm, ReviewsForm, SchedulesForm, WorkbooksForm } from './ComparisonForms';
 import { KIND_LABELS } from './comparisonModel';
 
 const TITLES: JobTitles = {
@@ -21,13 +21,15 @@ const TITLES: JobTitles = {
   cancelFailed: 'Cancel request failed',
 };
 const RUN_KEY = 'compare';
-const KINDS: ComparisonKind[] = ['results', 'datasets', 'workbooks', 'schedules', 'reviews'];
+const KINDS: ComparisonKind[] = ['results', 'datasets', 'workbooks', 'schedules', 'graphs', 'models', 'reviews'];
 const KIND_HELP: Record<ComparisonKind, string> = {
   results: 'Stored analysis results, metric by metric (same key, unit and compatible basis only).',
   datasets: 'Two tables: schema differences, per-column summaries and distribution tests (Data Intelligence).',
   workbooks: 'Two workbooks: formula diff (Workbook X-Ray) and cached values per cell, read-only.',
   schedules: 'Scheduling runs or scenarios: coverage, violations, fairness and objective side by side.',
   reviews: 'Two imported external reviews: finding pairs decided by independent verification.',
+  graphs: 'Two Graph Studio graphs: relationships added, removed or changed (only when the edges mean the same thing).',
+  models: 'Two saved models: changed assumptions, constraints and objectives (models of different kinds are not compared).',
 };
 
 function HistoryPanel({ projectId, nonce, selected, onSelect }: { projectId: string; nonce: number; selected: string | null; onSelect: (id: string) => void }) {
@@ -112,6 +114,8 @@ export function ComparisonProjectView({ project }: { project: Project }) {
               {kind === 'workbooks' && <WorkbooksForm key="workbooks" {...formProps} />}
               {kind === 'schedules' && <SchedulesForm key="schedules" {...formProps} />}
               {kind === 'reviews' && <ReviewsForm key="reviews" {...formProps} />}
+              {kind === 'graphs' && <GraphsForm key="graphs" {...formProps} />}
+              {kind === 'models' && <ModelsForm key="models" {...formProps} />}
               <div className="flex flex-wrap items-center gap-3">
                 {active ? (
                   <AnalyzeProgress name={KIND_LABELS[kind]} state={s!} onCancel={() => void jobs.cancel(RUN_KEY)} testId="comparison-progress" />

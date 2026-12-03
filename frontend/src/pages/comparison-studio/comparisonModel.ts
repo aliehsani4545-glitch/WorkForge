@@ -8,6 +8,8 @@ export const KIND_LABELS: Record<ComparisonKind, string> = {
   workbooks: 'Workbooks',
   schedules: 'Schedules',
   reviews: 'Reviews',
+  graphs: 'Graphs',
+  models: 'Models',
 };
 
 export const VERDICT_LABELS: Record<Verdict, string> = {

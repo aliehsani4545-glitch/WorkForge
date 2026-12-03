@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { ComparisonReport, MetricComparison, WorkbookComparisonDetail } from '@/api/comparisonTypes';
+import type { ComparisonReport, FindingsDiff, GraphDiff, MetricComparison, ModelDiff, WorkbookComparisonDetail } from '@/api/comparisonTypes';
 import type { AnalysisResult, Finding } from '@/api/resultsTypes';
 import type { DatasetComparison, ReviewComparison } from '@/api/types';
 import { Badge, Checkbox, Panel } from '@/components/ui';
@@ -214,6 +214,16 @@ function WorkbookDetail({ w }: { w: WorkbookComparisonDetail }) {
           ))}
         </tbody>
       </table>
+      {c.sheets.filter((s) => s.row_alignment?.computed && (s.row_alignment.inserted_rows.length || s.row_alignment.deleted_rows.length || s.row_alignment.moved_rows.length)).map((s) => {
+        const al = s.row_alignment!;
+        return (
+          <p key={`al-${s.sheet}`} data-testid="row-alignment">
+            {s.sheet}: rows inserted {al.inserted_rows.join(', ') || 'none'} · deleted {al.deleted_rows.join(', ') || 'none'} · moved{' '}
+            {al.moved_rows.map((m) => `${m.left_row}→${m.right_row}`).join(', ') || 'none'} · {al.shifted_rows} row(s) only shifted ({al.cells_explained_by_shift} cell changes explained)
+            {al.ambiguous_rows ? ` · ${al.ambiguous_rows} repeated row(s) not placed` : ''}
+          </p>
+        );
+      })}
       <div className="max-h-96 overflow-auto">
         <table className="w-full" aria-label="Cell changes">
           <thead className="sticky top-0 bg-surface">
@@ -287,6 +297,68 @@ function ReviewsDetail({ r }: { r: ReviewComparison }) {
   );
 }
 
+function FindingsDiffView({ diffs }: { diffs: FindingsDiff[] }) {
+  return (
+    <div className="flex flex-col gap-3 text-xs" data-testid="findings-diff">
+      {diffs.map((d) => (
+        <div key={d.side_index} className="flex flex-col gap-1">
+          <p className="font-medium text-fg">
+            Side {d.side_index}: {d.counts.new} new ({d.counts.new_high} high or critical), {d.counts.removed} no longer reported, {d.counts.severity_changed} severity changed, {d.counts.persisting} unchanged
+          </p>
+          <ul className="list-disc pl-5">
+            {d.new.map((c) => <li key={`n-${c.current!.id}`} className="text-warning">new · {c.current!.severity} · {c.current!.id}: {c.current!.statement}</li>)}
+            {d.removed.map((c) => <li key={`r-${c.baseline!.id}`} className="text-fg-muted">removed · {c.baseline!.severity} · {c.baseline!.id}: {c.baseline!.statement}</li>)}
+            {d.severity_changed.map((c) => <li key={`s-${c.current!.id}`}>{c.change.replace('_', ' ')} · {c.baseline!.severity} → {c.current!.severity} · {c.current!.id} (paired by {c.basis.replace(/_/g, ' ')})</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GraphDiffView({ g }: { g: GraphDiff }) {
+  if (!g.comparable) return <p className="text-xs text-warning" data-testid="graph-diff">{g.reason}</p>;
+  return (
+    <div className="flex flex-col gap-2 text-xs" data-testid="graph-diff">
+      <p>{g.counts.edges_added} edge(s) added, {g.counts.edges_removed} removed, {g.counts.edges_changed} changed · {g.counts.nodes_added} node(s) added, {g.counts.nodes_removed} removed</p>
+      {g.reason && <p className="text-warning">{g.reason}</p>}
+      <table className="w-full" aria-label="Relationship changes">
+        <thead><tr className="border-b border-line">{['Change', 'From', 'To', 'Kind', 'Weight', 'Count'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+        <tbody>
+          {g.edges.slice(0, 500).map((e) => (
+            <tr key={`${e.source}->${e.target}`} className="border-b border-line/50">
+              <td className={td}>{e.change}</td><td className={`${td} font-mono`}>{e.source}</td><td className={`${td} font-mono`}>{e.target}</td>
+              <td className={td}>{e.change === 'changed' && e.kind_before !== e.kind_after ? `${e.kind_before} → ${e.kind_after}` : (e.kind_after ?? e.kind_before)}</td>
+              <td className={td}>{e.change === 'changed' ? `${e.weight_before ?? '—'} → ${e.weight_after ?? '—'}` : (e.weight_after ?? e.weight_before ?? '—')}</td>
+              <td className={td}>{e.change === 'changed' ? `${e.count_before} → ${e.count_after}` : (e.count_after ?? e.count_before)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ModelDiffView({ d }: { d: ModelDiff }) {
+  if (!d.comparable) return <p className="text-xs text-warning" data-testid="model-diff">{d.reason}</p>;
+  return (
+    <div className="flex flex-col gap-2 text-xs" data-testid="model-diff">
+      <p>{d.change_count} difference(s){Object.keys(d.sections).length ? `: ${Object.entries(d.sections).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}</p>
+      <table className="w-full" aria-label="Model changes">
+        <thead><tr className="border-b border-line">{['Part', 'Change', 'Before', 'After'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+        <tbody>
+          {d.changes.slice(0, 500).map((c) => (
+            <tr key={c.path} className="border-b border-line/50">
+              <td className={`${td} font-mono`}>{c.path}</td><td className={td}>{c.change}</td>
+              <td className={`${td} font-mono`}>{c.before ?? ''}</td><td className={`${td} font-mono`}>{c.after ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function FindingsByClass({ findings }: { findings: Finding[] }) {
   const groups = FINDING_CLASS_ORDER.map((cls) => ({ cls, items: findings.filter((f) => f.finding_class === cls) })).filter((g) => g.items.length > 0);
   return (
@@ -344,6 +416,21 @@ export function ComparisonResultView({ result, report }: { result: AnalysisResul
       {report.workbook && (
         <Panel title="Cells and formulas">
           <WorkbookDetail w={report.workbook} />
+        </Panel>
+      )}
+      {report.graph && (
+        <Panel title="Relationship changes" subtitle="Nodes matched by id; edges by their two ends">
+          <GraphDiffView g={report.graph} />
+        </Panel>
+      )}
+      {report.model && (
+        <Panel title="Model differences" subtitle="List items matched by id or name; names, descriptions and versions are not compared">
+          <ModelDiffView d={report.model} />
+        </Panel>
+      )}
+      {report.findings_diff && report.findings_diff.some((d) => d.counts.new || d.counts.removed || d.counts.severity_changed) && (
+        <Panel title="New and removed findings" subtitle="Paired by finding id, else by class and evidence; never by wording">
+          <FindingsDiffView diffs={report.findings_diff} />
         </Panel>
       )}
       {report.reviews && (

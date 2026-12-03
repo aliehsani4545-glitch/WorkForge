@@ -9,6 +9,7 @@ import { NavigationProvider } from '@/app/navigation';
 import { PROJECT } from '@/test/fileFixtures';
 import { fail, installMockBridge, ok } from '@/test/mockBridge';
 
+import { ComparisonResultView } from './ComparisonResultView';
 import { ComparisonStudioPage } from './ComparisonStudioPage';
 import { fmtRel, fmtValue } from './comparisonModel';
 
@@ -177,5 +178,44 @@ describe('ComparisonStudioPage', () => {
     });
     renderPage();
     expect(await screen.findByText('No active projects')).toBeTruthy();
+  });
+});
+
+describe('ComparisonResultView structural differences', () => {
+  it('lists new and removed findings with how they were paired', () => {
+    const report: ComparisonReport = { ...REPORT, findings_diff: [{ side_index: 1, counts: { new: 1, removed: 1, severity_changed: 1, persisting: 0, new_high: 1, removed_high: 0 },
+      new: [{ change: 'new', basis: 'unmatched', current: { id: 'RSK-3', finding_class: 'fact', severity: 'critical', statement: 'new risk' } }],
+      removed: [{ change: 'removed', basis: 'unmatched', baseline: { id: 'RSK-1', finding_class: 'fact', severity: 'high', statement: 'old risk' } }],
+      severity_changed: [{ change: 'severity_raised', basis: 'same_class_and_evidence', baseline: { id: 'R-a', finding_class: 'fact', severity: 'low', statement: 's' }, current: { id: 'R-b', finding_class: 'fact', severity: 'high', statement: 's' } }],
+      persisting: [] }] };
+    render(<ComparisonResultView result={ENVELOPE} report={report} />);
+    const view = screen.getByTestId('findings-diff');
+    expect(view.textContent).toContain('1 new (1 high or critical)');
+    expect(view.textContent).toContain('new · critical · RSK-3: new risk');
+    expect(view.textContent).toContain('removed · high · RSK-1');
+    expect(view.textContent).toContain('paired by same class and evidence');
+  });
+
+  it('shows relationship changes, and the reason when graphs are not comparable', () => {
+    const graph = { comparable: true, reason: null, nodes_added: ['E'], nodes_removed: ['D'], complete: true,
+      counts: { edges_added: 1, edges_removed: 1, edges_changed: 1, nodes_added: 1, nodes_removed: 1 },
+      edges: [{ source: 'C', target: 'E', change: 'added' as const, kind_after: 'uses', weight_after: 2, count_after: 1 },
+        { source: 'B', target: 'C', change: 'changed' as const, kind_before: 'uses', kind_after: 'uses', weight_before: 1, weight_after: 3, count_before: 1, count_after: 2 }] };
+    const { unmount } = render(<ComparisonResultView result={ENVELOPE} report={{ ...REPORT, kind: 'graphs', metrics: null, graph }} />);
+    const view = screen.getByTestId('graph-diff');
+    expect(view.textContent).toContain('1 edge(s) added, 1 removed, 1 changed');
+    expect(within(view).getByText('1 → 3')).toBeTruthy();
+    unmount();
+    render(<ComparisonResultView result={ENVELOPE} report={{ ...REPORT, kind: 'graphs', metrics: null, graph: { ...graph, comparable: false, reason: 'the edges mean different things', edges: [] } }} />);
+    expect(screen.getByTestId('graph-diff').textContent).toBe('the edges mean different things');
+  });
+
+  it('shows model differences by path', () => {
+    const model = { comparable: true, reason: null, change_count: 1, sections: { model: 1 },
+      changes: [{ path: 'model.constraints[cap].rhs', change: 'changed' as const, before: '10', after: '12' }] };
+    render(<ComparisonResultView result={ENVELOPE} report={{ ...REPORT, kind: 'models', metrics: null, model }} />);
+    const view = screen.getByTestId('model-diff');
+    expect(within(view).getByText('model.constraints[cap].rhs')).toBeTruthy();
+    expect(view.textContent).toContain('1 difference(s): model 1');
   });
 });

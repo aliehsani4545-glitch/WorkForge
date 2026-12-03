@@ -4,7 +4,7 @@ import type { DatasetComparison, Diagnostic, ReviewComparison, TableRef, Workboo
 
 export type MetricValue = number | string | boolean | null;
 export type Verdict = 'better' | 'worse' | 'same' | 'changed' | 'not_comparable' | 'not_computable';
-export type ComparisonKind = 'results' | 'datasets' | 'workbooks' | 'schedules' | 'reviews';
+export type ComparisonKind = 'results' | 'datasets' | 'workbooks' | 'schedules' | 'reviews' | 'graphs' | 'models';
 
 export interface ResultsComparisonRequest {
   kind: 'results';
@@ -36,7 +36,24 @@ export interface ReviewsComparisonRequest {
   import_a: string;
   import_b: string;
 }
+export interface GraphsComparisonRequest {
+  kind: 'graphs';
+  baseline_result_id: string;
+  current_result_id: string;
+}
+export type ModelFamily = 'optimization' | 'scheduling' | 'simulation';
+export interface ModelRef {
+  family: ModelFamily;
+  model_id: string;
+}
+export interface ModelsComparisonRequest {
+  kind: 'models';
+  baseline: ModelRef;
+  current: ModelRef;
+}
 export type ComparisonRequest =
+  | GraphsComparisonRequest
+  | ModelsComparisonRequest
   | ResultsComparisonRequest
   | DatasetsComparisonRequest
   | WorkbooksComparisonRequest
@@ -150,6 +167,18 @@ export interface SheetCellSummary {
   unknown: number;
   left_truncated: boolean;
   right_truncated: boolean;
+  row_alignment?: RowAlignment | null;
+}
+
+export interface RowAlignment {
+  computed: boolean;
+  reason: string | null;
+  inserted_rows: number[];
+  deleted_rows: number[];
+  moved_rows: { left_row: number; right_row: number }[];
+  shifted_rows: number;
+  cells_explained_by_shift: number;
+  ambiguous_rows: number;
 }
 
 export interface WorkbookSideStats {
@@ -205,6 +234,36 @@ export interface ComparisonReport {
   workbook: WorkbookComparisonDetail | null;
   schedules: ScheduleSideInfo[] | null;
   reviews: ReviewComparison | null;
+  findings_diff?: FindingsDiff[] | null;
+  graph?: GraphDiff | null;
+  model?: ModelDiff | null;
   findings: Finding[];
   notes: string[];
 }
+
+export interface FindingBrief { id: string; finding_class: string; severity: string; statement: string }
+export interface FindingChange {
+  change: 'new' | 'removed' | 'persisting' | 'severity_raised' | 'severity_lowered';
+  basis: 'same_id' | 'same_class_and_evidence' | 'unmatched';
+  baseline?: FindingBrief | null;
+  current?: FindingBrief | null;
+}
+export interface FindingsDiff {
+  side_index: number;
+  new: FindingChange[];
+  removed: FindingChange[];
+  severity_changed: FindingChange[];
+  persisting: FindingChange[];
+  counts: Record<string, number>;
+}
+export interface GraphEdgeChange {
+  source: string; target: string; change: 'added' | 'removed' | 'changed';
+  kind_before?: string | null; kind_after?: string | null; weight_before?: number | null; weight_after?: number | null;
+  count_before?: number | null; count_after?: number | null;
+}
+export interface GraphDiff {
+  comparable: boolean; reason?: string | null; nodes_added: string[]; nodes_removed: string[]; edges: GraphEdgeChange[];
+  counts: Record<string, number>; complete: boolean;
+}
+export interface ModelChange { path: string; change: 'added' | 'removed' | 'changed'; before?: string | null; after?: string | null }
+export interface ModelDiff { comparable: boolean; reason?: string | null; changes: ModelChange[]; change_count: number; sections: Record<string, number> }

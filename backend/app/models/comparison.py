@@ -29,7 +29,7 @@ from app.models.xray import WorkbookFormulaDiff
 
 MetricValue = float | int | str | bool | None
 Verdict = Literal["better", "worse", "same", "changed", "not_comparable", "not_computable"]
-ComparisonKind = Literal["results", "datasets", "workbooks", "schedules", "reviews"]
+ComparisonKind = Literal["results", "datasets", "workbooks", "schedules", "reviews", "graphs", "models"]
 
 ResultId = Annotated[str, Field(pattern=RESULT_ID_PATTERN)]
 ShortId = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")]
@@ -75,9 +75,29 @@ class ReviewsComparisonRequest(ApiModel):
     import_b: str = Field(min_length=1, max_length=64)
 
 
+class GraphsComparisonRequest(ApiModel):
+    kind: Literal["graphs"]
+    baseline_result_id: ResultId = Field(description="A Graph Studio graph build")
+    current_result_id: ResultId
+
+
+ModelFamily = Literal["optimization", "scheduling", "simulation"]
+
+
+class ModelRef(ApiModel):
+    family: ModelFamily
+    model_id: str = Field(min_length=1, max_length=64)
+
+
+class ModelsComparisonRequest(ApiModel):
+    kind: Literal["models"]
+    baseline: ModelRef
+    current: ModelRef
+
+
 ComparisonRequest = Annotated[
     ResultsComparisonRequest | DatasetsComparisonRequest | WorkbooksComparisonRequest | SchedulesComparisonRequest
-    | ReviewsComparisonRequest,
+    | ReviewsComparisonRequest | GraphsComparisonRequest | ModelsComparisonRequest,
     Field(discriminator="kind"),
 ]
 
@@ -185,6 +205,26 @@ class CellChange(ApiModel):
     numeric_diff: float | None = Field(None, description="right - left when both cached values are numbers")
 
 
+class MovedRow(ApiModel):
+    left_row: int
+    right_row: int
+
+
+class RowAlignment(ApiModel):
+    """Rows of one sheet aligned by content (cached values per column), so that inserted or deleted rows are
+    seen as such instead of as changes to every row below them. Cell changes above are still by address."""
+    computed: bool
+    reason: str | None = Field(None, description="Why the alignment was not computed")
+    inserted_rows: list[int] = Field(default_factory=list, description="Right-side row numbers (at most 500)")
+    deleted_rows: list[int] = Field(default_factory=list, description="Left-side row numbers (at most 500)")
+    moved_rows: list[MovedRow] = Field(default_factory=list, description=(
+        "Only rows whose content occurs exactly once on each side and has at least two filled cells"))
+    shifted_rows: int = Field(0, description="Rows with identical content found at another row number")
+    cells_explained_by_shift: int = Field(0, description="Non-empty cells of shifted rows (their address changed, "
+                                                         "their content did not)")
+    ambiguous_rows: int = Field(0, description="Rows whose content repeats, so a move cannot be claimed")
+
+
 class SheetCellSummary(ApiModel):
     sheet: str
     in_left: bool
@@ -198,6 +238,7 @@ class SheetCellSummary(ApiModel):
     unknown: int
     left_truncated: bool
     right_truncated: bool
+    row_alignment: RowAlignment | None = None
 
 
 class WorkbookSideStats(ApiModel):
@@ -244,6 +285,62 @@ class ScheduleSideInfo(ApiModel):
     scenario_changes: list[dict[str, Any]]
 
 
+# ---------------------------------------------------------------- structural differences
+class FindingChange(ApiModel):
+    change: Literal["new", "removed", "persisting", "severity_raised", "severity_lowered"]
+    basis: Literal["same_id", "same_class_and_evidence", "unmatched"] = Field(
+        description="How the two findings were paired (never by text similarity)")
+    baseline: dict[str, Any] | None = None
+    current: dict[str, Any] | None = None
+
+
+class FindingsDiff(ApiModel):
+    """Findings (risks, facts, limitations) of one side against the baseline."""
+    side_index: int
+    new: list[FindingChange]
+    removed: list[FindingChange]
+    severity_changed: list[FindingChange]
+    persisting: list[FindingChange]
+    counts: dict[str, int]
+
+
+class GraphEdgeChange(ApiModel):
+    source: str
+    target: str
+    change: Literal["added", "removed", "changed"]
+    kind_before: str | None = None
+    kind_after: str | None = None
+    weight_before: float | None = None
+    weight_after: float | None = None
+    count_before: int | None = None
+    count_after: int | None = None
+
+
+class GraphDiff(ApiModel):
+    comparable: bool
+    reason: str | None = None
+    nodes_added: list[str] = Field(default_factory=list)
+    nodes_removed: list[str] = Field(default_factory=list)
+    edges: list[GraphEdgeChange] = Field(default_factory=list, description="At most 2000 listed")
+    counts: dict[str, int] = Field(default_factory=dict)
+    complete: bool = Field(True, description="Both graphs were complete builds")
+
+
+class ModelChange(ApiModel):
+    path: str = Field(description="e.g. constraints[cap].rhs, variables[x].upper")
+    change: Literal["added", "removed", "changed"]
+    before: str | None = Field(None, description="JSON, truncated")
+    after: str | None = None
+
+
+class ModelDiff(ApiModel):
+    comparable: bool
+    reason: str | None = None
+    changes: list[ModelChange] = Field(default_factory=list, description="At most 2000 listed")
+    change_count: int = 0
+    sections: dict[str, int] = Field(default_factory=dict, description="Changes per top-level part of the model")
+
+
 # ---------------------------------------------------------------- the stored payload
 class ComparisonReport(ApiModel):
     kind: ComparisonKind
@@ -256,5 +353,9 @@ class ComparisonReport(ApiModel):
     schedules: list[ScheduleSideInfo] | None = None
     reviews: ReviewComparison | None = Field(None, description="Review Protocol finding pairing (reviewer text is "
                                                                "unverified plain text)")
+    findings_diff: list[FindingsDiff] | None = Field(None, description="Results and graphs: findings of each side "
+                                                                      "against the baseline (new / removed risks)")
+    graph: GraphDiff | None = None
+    model: ModelDiff | None = None
     findings: list[Finding]
     notes: list[str]

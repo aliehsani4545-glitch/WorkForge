@@ -101,6 +101,8 @@ def build_services(settings: Settings) -> Services:
     review_loop = ReviewLoopService(layout, project_dbs, projects, grants, audit, jobs, reviews,
                                     app_version=settings.version)
     rules = RuleService(project_dbs, projects, grants, audit, jobs)
+    simulation = SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results)
+    optimization = OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling)
     # model_studio calls the other engines in process; it reads them from this container (late-bound).
     container: Services = Services(
         layout=layout, catalog=catalog, project_dbs=project_dbs, audit=audit,
@@ -121,12 +123,13 @@ def build_services(settings: Settings) -> Services:
         results=results,
         graph=GraphService(project_dbs, projects, grants, jobs, xray, structure, scheduling, results),
         statistics=StatisticsService(project_dbs, projects, grants, audit, jobs, quality, results),
-        simulation=SimulationService(project_dbs, projects, grants, audit, jobs, scheduling, results),
-        optimization=OptimizationService(project_dbs, projects, grants, audit, jobs, results, rules, scheduling),
+        simulation=simulation,
+        optimization=optimization,
         risk_register=RiskRegisterService(project_dbs, projects, review_loop),
         cases=CaseService(project_dbs, projects, audit),
         reports=ReportService(project_dbs, projects, audit, results),
-        comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop),
+        comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop,
+                                     optimization=optimization, simulation=simulation),
         model_studio=ModelStudioService(project_dbs, projects, audit, jobs, results, lambda: container),
     )
     return container
