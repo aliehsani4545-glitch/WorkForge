@@ -21,6 +21,8 @@ visible in the code.
 
 from __future__ import annotations
 
+import os
+import secrets
 import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import closing, contextmanager
@@ -97,13 +99,22 @@ def snapshot_before_migration(conn: sqlite3.Connection, version: int) -> Path | 
     target = pre_migration_path(Path(file), version)
     if target.exists():
         return target
-    tmp = target.with_name(target.name + ".tmp")
+    # A unique temporary name per writer: two connections opening the same old database at once each write their
+    # own copy, and the first rename wins. os.rename never replaces an existing file on Windows (FileExistsError);
+    # on POSIX the existence check below keeps the first copy.
+    tmp = target.with_name(f"{target.name}.{os.getpid()}-{secrets.token_hex(4)}.tmp")
     dest = sqlite3.connect(str(tmp))
     try:
         with closing(dest):
             conn.backup(dest)
             dest.execute("PRAGMA journal_mode = DELETE")  # self-contained file, no -wal sidecar
-        tmp.replace(target)
+        if target.exists():
+            tmp.unlink()
+        else:
+            try:
+                os.rename(tmp, target)
+            except FileExistsError:  # another connection finished first: its copy is the same version
+                tmp.unlink()
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise

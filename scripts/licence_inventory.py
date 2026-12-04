@@ -109,6 +109,12 @@ def render_markdown(components: list[dict]) -> str:
         "each package's own folder in the portable build (`*.dist-info/` for Python, `LICENSE` for npm packages, "
         "`LICENSES.chromium.html` for Electron).",
         "",
+        "Not itemised below: native libraries vendored inside these components, for example OpenBLAS and "
+        "libgfortran in the numpy and scipy wheels, OpenSSL, libffi, SQLite, zlib and others in CPython, and "
+        "Chromium's third-party components in Electron. Their notices ship with the component that vendors them "
+        "(the wheel's licence file, CPython's LICENSE.txt, Electron's LICENSES.chromium.html); review those files "
+        "before distribution.",
+        "",
         f"Components: {len(components)}.",
         "",
         "| Ecosystem | Component | Version | Declared licence |",

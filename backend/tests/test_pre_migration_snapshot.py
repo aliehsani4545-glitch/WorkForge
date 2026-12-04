@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import zipfile
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def test_upgrade_snapshots_the_old_database_once_and_never_overwrites_it(tmp_pat
     with connect(db) as conn:
         assert migrate(conn, STEPS[:2]) == 2
     snap = pre_migration_path(db, 1)
-    assert snap.is_file() and not snap.with_name(snap.name + ".tmp").exists()
+    assert snap.is_file() and not list(tmp_path.glob("*.tmp"))
     s = sqlite3.connect(str(snap))
     try:
         assert user_version(s) == 1
@@ -69,3 +70,36 @@ def test_backups_leave_pre_migration_snapshots_out(client, services, settings) -
     with zipfile.ZipFile(archive) as zf:
         names = zf.namelist()
     assert "project.sqlite" in names and snap.name not in names
+
+
+def test_concurrent_first_opens_after_an_upgrade_both_succeed_with_one_copy(tmp_path: Path) -> None:
+    db = tmp_path / "project.sqlite"
+    with connect(db) as conn:
+        migrate(conn, STEPS[:1])
+        conn.execute("INSERT INTO notes (text) VALUES ('x')")
+    for round_ in range(5):  # repeat: the race window is small
+        if round_:
+            for p in tmp_path.glob("*.bak"):
+                p.unlink()
+            with connect(db) as conn:  # back to an old version for the next round
+                conn.execute("PRAGMA user_version = 1")
+                conn.execute("DROP TABLE IF EXISTS extra")
+        barrier, errors, versions = threading.Barrier(4), [], []
+
+        def open_project() -> None:
+            try:
+                with connect(db) as conn:
+                    barrier.wait()
+                    versions.append(migrate(conn, [STEPS[0], [], STEPS[2]]))
+            except BaseException as exc:  # noqa: BLE001 - collected and asserted below
+                errors.append(exc)
+
+        threads = [threading.Thread(target=open_project) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert errors == [] and versions == [3, 3, 3, 3]
+        assert [p.name for p in tmp_path.glob("*.bak")] == [pre_migration_path(db, 1).name]
+        assert not list(tmp_path.glob("*.tmp"))
+        assert _rows(pre_migration_path(db, 1)) == [(1, "x")]

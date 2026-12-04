@@ -56,7 +56,7 @@ MAX_RESTORE_BYTES = 20 * 1024 ** 3   # uncompressed total
 MAX_COMPRESSION_RATIO = 1000          # guards against zip bombs
 _SKIP_SUFFIXES = ("-wal", "-shm", "-journal")
 # Pre-upgrade snapshots (app.storage.db.snapshot_before_migration) stay next to the database, outside backups.
-_PRE_MIGRATION = re.compile(r"\.pre-migration-v\d+\.bak(\.tmp)?$")
+_PRE_MIGRATION = re.compile(r"\.pre-migration-v\d+\.bak(\.[\w-]+\.tmp)?$")
 
 
 def sha256_file(path: Path) -> str:
