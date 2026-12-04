@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Final functional completion (2026-12-04)
+- Optimization Lab, Graph Studio, Comparison Studio and Review Protocol moved from `partial` to `available`;
+  each closed gap is listed with its test in docs/MODULE_COMPLETION.md.
+  - Optimization: HiGHS all-different and first-feasible, capacity planning, trade-off curve, exact aggregate
+    rule mapping (`fbea748`).
+  - Graph: resolved dynamic references, structured references, staleness, process and entity graphs (`9eedbb3`).
+  - Comparison: findings diff, graphs and models kinds, date ranges, row alignment (`28ef0bd`).
+  - Review Protocol: results and pinned case versions in packages, pseudonymised result text, the
+    `result_metric_check` and `optimization_scenario` methods, and proposals saved only as new models (`2de9de1`).
+- Schedule import: separate absence registers (person, from, to, kind), mapped and confirmed explicitly. Every
+  skipped row is reported (`4ad3e60`).
+- Cross-domain synthetic scenarios checked against independent calculations. The real-workbook regression script
+  runs on a temporary copy and writes counts-only evidence (`ab63f9e`).
+- Upgrades keep a copy of each database before migrating it (`*.pre-migration-v<N>.bak`, never overwritten, left
+  out of backups).
+- Release preparation: licence inventory (`npm run licences`, docs/THIRD_PARTY_LICENCES.md), reproducible-build
+  check (`npm run check:reproducible`), Inno Setup definition (written, not built), and
+  docs/INSTALL_AND_UPGRADE.md (`d471b86`). Code signing and the second-machine test are still not done.
+
 ### WorkForge 2.0 completion (2026-12-01 to 2026-12-03, `09025f3`..HEAD)
 - Shared results index for all analytical modules (`09025f3`): one envelope with provenance, metrics with unit
   and basis (`None` = not computable), findings classed as fact/calculation/assumption/inference/

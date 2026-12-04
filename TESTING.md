@@ -11,6 +11,22 @@
 | API types | `npm run check:api-types` | Generated TypeScript types match `openapi.json` |
 | Portable build | `npm run package:portable` then `npm run smoke:portable` | Bundled backend starts; `WorkForge.exe` reaches ready and creates a project |
 | Offline | `scripts/offline/run-offline-check.ps1 -WaitForOfflineMinutes 10` | All suites with networking actually off (needs the user to disable networking) |
+| Real-workbook regression | `backend/.venv/Scripts/python.exe scripts/real_workbook_regression.py <workbook> --out report.json` | The workbook engines run on a **temporary copy**. The report holds counts and timings only, and the original's SHA-256 must be unchanged. Never commit the workbook |
+| Reproducible build | `npm run check:reproducible` | Two builds on this machine give byte-identical packages (every file, `BUILD-INFO.json` excluded) |
+| Licence inventory | `npm run licences` | Every shipped component has a declared licence (exit 1 if any is unknown) |
+
+## Breadth: what the tests do and do not establish
+
+- **Cross-domain synthetic scenarios** (`backend/tests/test_cross_domain_scenarios.py`): hospital patient flow,
+  a manufacturing production plan, retail year over year and project task dependencies. Each answer is checked
+  against a value the test computes independently (brute force, direct counting, plain BFS), never against
+  WorkForge's own output.
+- **Generated fixtures** in the engine tests cover each workbook feature on its own: dynamic references, names,
+  structured references, multiple regions, absence registers and macros (never run).
+- **One real workbook** (the user's schedule `.xlsm`) is run as a regression fixture on a temporary copy
+  (`docs/evidence/real_workbook_regression_2026-12-04.json`).
+- **Not established:** compatibility with workbooks in general. One real workbook and synthetic data passing does
+  not show that other real workbooks work; each new kind of workbook needs its own regression run.
 
 ## Final campaign (2026-12-03, HEAD `d76d964`, OR-Tools 9.14.6206)
 

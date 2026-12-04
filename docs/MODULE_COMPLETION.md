@@ -9,7 +9,7 @@ Status of each item:
 - **done**: it was implemented in this work. The test is cited.
 - **unsupported**: it is deliberately not done. The reason is given.
 
-Section status: *in progress (2026-12-03)*. Each section is filled in when its module is committed.
+Section status: *complete (2026-12-04)*. Sections 1–4 cover the four modules; section 5 covers the workbook intelligence and testing-breadth items of the completion request.
 
 ## 1. Optimization Lab
 
@@ -111,3 +111,27 @@ scheduling models hold no cost data (stated in the UI help and here). Registry s
   cannot be pseudonymised without breaking the model's references.
 - `result_metric_check` compares stored values; it does not re-run the analysis.
 - Saved optimization models have no version history; a proposal is saved as a new model, not as a new version.
+
+## 5. Workbook intelligence and testing breadth
+
+These are not a registry module. They are the workbook items of the completion request, with the same statuses.
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Named ranges (defined names) | exists: validity, use and static targets. A name whose target is not a static reference makes the graph `complete: false`, never a guessed edge | `test_named_ranges_validity_and_usage`, `test_non_static_defined_name_marks_graph_incomplete`, `test_named_references` |
+| INDIRECT / OFFSET | exists, **literal arguments only**: resolved edges are kept apart from formula edges and labelled as resolved. An argument computed from other cells is reported as unresolved and the graph stays incomplete. Formulas are never evaluated, and macros are never run to obtain values | `test_dynamic_references_resolved_only_from_literals`, `test_dynamic_edges_are_not_mixed_into_formula_edges`, `test_dynamic_references_resolved_from_literals_are_separate_edges` |
+| Structured references (`Table[Column]`) | exists: resolved from the stored table definitions | `test_structured_reference_resolution`, `test_structured_references_resolve_from_the_stored_table_definitions` |
+| Multiple regions per sheet | exists: separate regions per sheet, and a worksheet is never reported as an Excel table | `test_worksheet_is_not_reported_as_an_excel_table_and_regions_are_separated` |
+| Separate absence registers | done (`4ad3e60`): a sheet of (person, from, to[, kind]) rows is mapped and confirmed explicitly, then unioned with the grid's absences. Unknown or ambiguous people, invalid or uncached dates, reversed ranges and rows outside the period are counted and reported, never guessed | `test_separate_absence_register_is_imported_and_every_skip_is_reported`, `test_absence_register_needs_confirmation_and_known_columns`, `ScheduleImport.test.tsx` |
+| Macro dependencies | **unsupported**. VBA is detected and inventoried (`vbaProject.bin` present, its size), never parsed or run. Which cells a macro reads or writes cannot be known without parsing (and ideally running) the code, and WorkForge does neither. Macro workbooks are flagged in X-Ray, structure, the graph (incomplete) and schedule impact | `test_xlsm_macros_are_inventoried_never_run_and_file_untouched`, `test_macro_detection_never_executes`, `test_macro_workbooks_are_flagged_not_analysed` |
+| Cross-domain synthetic scenarios | done: hospital patient flow (event log, rework cycles), a manufacturing production plan (MIP compared with brute force; an infeasible order is reported with its conflict, never as a zero plan), retail year over year (comparison means compared with direct calculation; a renamed column is not silently matched), and project task impact (compared with a plain BFS). Each answer is checked against a value computed independently in the test | `backend/tests/test_cross_domain_scenarios.py` (4 tests) |
+| Real workbook as a regression fixture | done: `scripts/real_workbook_regression.py` copies the workbook to a temporary folder and runs inspection, X-Ray, structure, the sheet graph and the schedule-import proposal on the copy. It records counts and timings only (no cell values or names) and checks that the original's SHA-256 is unchanged. Result for the user's `.xlsm` (24 sheets, 136,957 formulas, VBA present): every step OK, original unchanged, 225 regions, 63 sheet edges, 0 literal dynamic references resolved (the graph is reported incomplete), and the best schedule candidate is 22 people × 250 days | `docs/evidence/real_workbook_regression_2026-12-04.json` |
+
+**Remaining limitations:**
+- INDIRECT/OFFSET whose arguments come from other cells stay unresolved. The real workbook has such references,
+  which is why its graph is `complete: false`.
+- Macro dependencies are not analysed (above).
+- **One workbook passing is not universal compatibility.** The regression run covers one real workbook and the
+  synthetic fixtures. Pivot tables and caches, external links and OLE objects are counted (preservation report),
+  but their contents are not analysed, and other real layouts (for example merged multi-row headers) have not been
+  tested on real files.

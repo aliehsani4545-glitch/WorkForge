@@ -16,10 +16,10 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | 7 | Statistics Lab + Graph Studio | ✅ engine, API, UI, e2e |
 | 8 | Simulation Lab | ✅ engine, API, UI, e2e |
 | 9 | Optimization Lab (LP/MIP/CP) | ✅ engine, API, UI, e2e; HiGHS fallback when OR-Tools cannot load |
-| 10 | Scheduling Lab + Comparison Studio | ✅ (Comparison engine reports `partial`: no moved-row detection, no cost data) |
+| 10 | Scheduling Lab + Comparison Studio | ✅ engine, API, UI, e2e (Comparison `available` since 2026-12-04: findings, graphs, models, date ranges, row alignment) |
 | 11 | Report Studio + Model Studio | ✅ engine, API, UI, e2e |
 | 11+ | Risk register, analytical case model (Parts 11 and 15) | ✅ API, UI, e2e |
-| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · per-user install script ✅ · MSI/MSIX ⏳ · signing ⏳ (needs the publisher's identity) · second Windows 11 machine ⏳ |
+| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · per-user install script ✅ · pre-migration DB copies ✅ · licence inventory ✅ · reproducible-build check ✅ · Inno Setup definition written, not built ⏳ · signing ⏳ (needs the publisher's identity) · second Windows 11 machine ⏳ |
 
 See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for the verified state as of 2026-11-29.
 
@@ -63,7 +63,10 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 | P11-03 | Project risk register; P15-01 analytical case model | lead | ✅ |
 | P12-01 | Portable unsigned Windows build + smoke test (docs/PACKAGING.md) | lead | ✅ |
 | P12-02 | Per-user install script (verified SHA256SUMS, Start Menu, exact uninstall) | lead | ✅ |
-| P12-03 | Code signing of every binary; MSI/MSIX | publisher | ⏳ needs the publisher's signing identity (docs/RELEASE_PREREQUISITES.md) |
+| P16-01 | Optimization, Graph, Comparison and Review Protocol from `partial` to `available` (docs/MODULE_COMPLETION.md) | lead | ✅ |
+| P16-02 | Absence registers, cross-domain scenarios, real-workbook regression script | lead | ✅ |
+| P16-03 | Upgrade data preservation (pre-migration copies), licence inventory, reproducible-build check, installer definition (docs/INSTALL_AND_UPGRADE.md) | lead | ✅ (installer not built) |
+| P12-03 | Code signing of every binary; build the installer | publisher | ⏳ needs the publisher's signing identity (docs/RELEASE_PREREQUISITES.md) |
 | P12-04 | Test on a second, clean Windows 11 machine with Smart App Control on | publisher | ⏳ |
 | P13-02 | OR-Tools diagnostic; HiGHS fallback for Optimization | lead | ✅ |
 | P14-01 | Security review: production CSP without dev origins; backend starts without OR-Tools | lead | ✅ |
@@ -72,8 +75,10 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
 - ⚠️ Windows Smart App Control decides on unsigned native binaries by reputation. On 2026-12-03 it began
   blocking OR-Tools 9.12. 9.14.6206 loads now, but it is unsigned too, so this can recur. Optimization then
   falls back to HiGHS (SciPy); Scheduling has no fallback (docs/ORTOOLS_DIAGNOSTIC.md).
-- ⚠️ Builds are unsigned: 335 of 387 binaries, including `WorkForge.exe`. Only a per-user PowerShell install
-  exists, with no MSI. Signing needs the publisher's identity.
+- ⚠️ Builds are unsigned: 335 of 387 binaries, including `WorkForge.exe`. The tested install path is a per-user
+  PowerShell script; the Inno Setup definition is not built. Signing needs the publisher's identity.
+- ⚠️ Workbook compatibility is established for one real workbook and synthetic fixtures only.
+  INDIRECT/OFFSET with computed arguments and macro dependencies are not resolved (docs/MODULE_COMPLETION.md §5).
 - ⚠️ Not verified on an independent Windows machine (no remote, CI, Sandbox or Hyper-V available).
 - Excel formula values are never recalculated; formulas without cached values are "unknown", never 0.
 - OR-Tools 9.12 `add_abs_equality` mis-negates constant offsets; the scheduling engine works around it (ADR-008).
