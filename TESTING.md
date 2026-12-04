@@ -44,7 +44,7 @@ Every row is a complete run of the suite after the last code change.
 | Portable build + smoke | OK (13,754 files, 1,055 MB). The bundled backend starts; the window opens; a project is created. |
 | Reproducible build | identical: 13,756 files, two builds, `BUILD-INFO.json` excluded |
 | Real workbook regression | every step OK, original SHA-256 unchanged (`docs/evidence/real_workbook_regression_2026-12-04_final.json`) |
-| Offline rerun | **pending** (needs networking switched off by the user) |
+| Offline rerun | **passed** on `0dd44a8` (16:57–17:12, Wi-Fi disconnected, DNS/TCP probes failed): backend 1263 passed / 1 skipped, frontend 246, desktop 54, e2e 22/22. **0 non-loopback TCP connections, 0 UDP endpoints**; 0 Code Integrity blocks ([evidence](docs/evidence/OFFLINE_EVIDENCE_2026-12-04.md)) |
 | Independent Windows environment | **not verified** |
 
 Previous campaign (2026-12-03, `d76d964` online and `3a69696` offline): backend 1169 passed and 1 skipped,

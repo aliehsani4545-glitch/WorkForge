@@ -18,6 +18,8 @@ Date: 2026-12-04. Branch `milestone-excel-fairness`, fast-forwarded into local `
   byte-identical.
 - **Not ready for public distribution.** Code signing, a built and signed installer, and a second-machine test
   are still missing. See *Remaining release prerequisites*.
+- **Offline:** the same suites passed again with networking actually off, with 0 connections outside the
+  machine ([OFFLINE_EVIDENCE_2026-12-04.md](evidence/OFFLINE_EVIDENCE_2026-12-04.md)).
 
 ## Final test campaign (2026-12-04, code commit `5fa8ac0`)
 
@@ -39,7 +41,7 @@ change documentation only.
 | Reproducible build | `npm run check:reproducible` | **identical**: 13,756 files compared across two builds, `BUILD-INFO.json` excluded. The first attempt, made while two source files were being edited, reported exactly those two files, which shows the check catches differences. |
 | Licence inventory | `npm run licences` | 61 components, 0 unknown licences ([THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md)) |
 | Real XLSM regression | `real_workbook_regression.py` on a temp copy | every step OK; the **original's SHA-256 is unchanged** (`1ec4c162…8911139`). 24 sheets, 136,957 formulas, 225 regions, 63 sheet edges; best schedule candidate 22 people × 250 days. Timings: structure took 920 s in the full run but 37 s when rerun alone straight after; no commit touched that engine, so the slow run is attributed to the machine (evidence file notes both) |
-| Offline run | `run-offline-check.ps1` | **pending**: needs networking switched off by the user. The last offline run (`3a69696`, 2026-12-03) predates this work |
+| Offline run | `run-offline-check.ps1` | **passed** on `0dd44a8` (16:57–17:12, Wi-Fi disconnected, DNS/TCP probes failed): backend 1263 passed / 1 skipped, frontend 246, desktop 54, e2e 22/22. **0 non-loopback TCP connections, 0 UDP endpoints**; 0 Code Integrity blocks ([evidence](evidence/OFFLINE_EVIDENCE_2026-12-04.md)) |
 | Independent Windows machine | — | **not verified**: no second machine, CI runner, Sandbox or Hyper-V |
 
 ### Skipped tests
@@ -117,7 +119,7 @@ No frontend, desktop or e2e test is skipped (no `.skip`, `todo` or `fixme` in th
 | P9 | Optimization Lab (LP/MIP/CP, HiGHS fallback) | ✅ verified (`available`) |
 | P10 | Scheduling Lab (import incl. absence registers, solve, validation, impact, export); Comparison Studio | ✅ verified (Comparison `available`) |
 | P11 | Report Studio, Model Studio, risk register, analytical cases | ✅ verified |
-| P12 | Packaging and release | 🔄 Portable build, smoke test, per-user install, licence inventory and reproducible-build check: ✅. Installer: written, not built. Code signing: ⏳. Second-machine test: ⏳. Offline rerun: ⏳ (needs the user). |
+| P12 | Packaging and release | 🔄 Portable build, smoke test, per-user install, licence inventory and reproducible-build check: ✅. Installer: written, not built. Offline rerun: ✅. Code signing: ⏳. Second-machine test: ⏳. |
 
 ## Every remaining limitation
 
@@ -171,7 +173,7 @@ entities are never fetched, and the document importers refuse DTDs.
 
 **Verification scope:**
 - One development machine.
-- The offline rerun after this work is pending.
+- Offline operation was checked by disconnecting Wi-Fi and sampling connections; no firewall enforced it.
 - No accessibility or user test.
 - Excel export fidelity was checked by re-reading the file, not by opening it in Excel.
 - The licence inventory lists declared licences. Libraries vendored inside wheels, CPython and Electron are named
@@ -186,8 +188,7 @@ entities are never fetched, and the document importers refuse DTDs.
    machine and the same signing identity. Then test install, upgrade over an older version, and uninstall.
 3. **Test on a second, clean Windows 11 machine** with Smart App Control on, online and offline, using the
    signed build (steps in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md) §3).
-4. **Offline rerun on this machine** for the current commit. It needs the user to switch networking off.
-5. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
+4. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
 
 ## Repository state
 

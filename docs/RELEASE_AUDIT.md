@@ -5,8 +5,8 @@ Date: 2026-12-04. Branch `milestone-excel-fairness`, fast-forwarded into local `
 - **Last full verification:** code commit `5fa8ac0`. Every suite was run in full on it: backend, frontend,
   desktop, typecheck, API types, build, all e2e, native imports, package, smoke, reproducible build and the
   real-workbook regression. Later commits change documentation only.
-- **Last offline run:** `3a69696` (2026-12-03). An offline rerun of the current commit is pending, because the
-  user has to switch networking off.
+- **Last offline run:** `0dd44a8` (2026-12-04, 16:57–17:12). Every suite passed with networking off and 0
+  non-loopback connections ([evidence](evidence/OFFLINE_EVIDENCE_2026-12-04.md)).
 
 ## Verdict
 
@@ -18,8 +18,7 @@ verified. Phase 12 (packaging) is done except for the parts that need the publis
 **It is not yet ready for public distribution.** These prerequisites remain:
 - code signing;
 - building and signing the installer (the definition is written);
-- a test on a second Windows 11 machine;
-- an offline rerun of the current commit.
+- a test on a second Windows 11 machine.
 
 They are described in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md).
 
@@ -65,7 +64,7 @@ They are described in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md).
 - Macros and VBA are never executed. Original workbooks are never overwritten.
 - Recommendations are never executed automatically.
 
-**Final numbers (`5fa8ac0`, online; offline rerun pending):**
+**Final numbers (`5fa8ac0` online; `0dd44a8` offline, same results, 0 non-loopback connections):**
 
 | Suite | Result |
 |---|---|
@@ -111,9 +110,7 @@ Details and acceptance criteria are in [RELEASE_PREREQUISITES.md](RELEASE_PREREQ
    not installed here). It needs the same signing identity. Then test install, upgrade and uninstall.
 3. **A test on a second, clean Windows 11 machine with Smart App Control on**, online and offline, with the
    signed build.
-4. **Offline rerun of the current commit** on this machine (`run-offline-check.ps1`; the user switches networking
-   off).
-5. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
+4. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
 
 ## Documentation and repository state
 
