@@ -395,7 +395,9 @@ def test_registry_statuses(client):
                                        "duplicate_records", "missing_values", "outlier_presence", "rule_check",
                                        "cell_value_check"}
     rp = engines["review_protocol"]
-    assert rp["status"] == "partial"  # see test_review_exports_api.test_registry_marks_review_protocol_partial
+    # Available since results, pinned cases and optimization proposals were added (docs/MODULE_COMPLETION.md §4);
+    # see test_review_exports_api.test_registry_marks_review_protocol_available.
+    assert rp["status"] == "available"
     assert {"review_import", "verification_response_export", "user_decisions",
             "review_history"} <= set(rp["capabilities"])
 

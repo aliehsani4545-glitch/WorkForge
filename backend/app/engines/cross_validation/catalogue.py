@@ -167,8 +167,8 @@ CATALOGUE: list[MethodDescriptor] = [
             "Nothing is recomputed. A metric stored as not computable, or a unit/basis that differs from the "
             "stored one, gives NOT_VERIFIABLE (values in different units are never compared). When an input file "
             "of the result changed since it was computed, the outcome says the value describes the earlier data."),
-        applicable_categories=["result_metric", "calculation_error", "logical_inconsistency", "risk",
-                               "improvement"],
+        # A stored-metric check verifies a value; it is not suggested for general risks or improvements.
+        applicable_categories=["result_metric", "calculation_error", "logical_inconsistency"],
         parameters_schema=_schema({
             "result_id": {"type": "string", "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
                           "description": "results[].result_id from the package"},
