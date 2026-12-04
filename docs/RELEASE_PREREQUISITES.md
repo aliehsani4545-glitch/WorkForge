@@ -35,7 +35,8 @@ acceptance was withdrawn for OR-Tools 9.12 on 2026-12-03 (docs/ORTOOLS_DIAGNOSTI
    - CPython: PSF
 
    Signing third-party binaries means vouching for them. Use the pinned `backend/requirements.lock` hashes, or
-   build them from source, and ship the licence notices.
+   build them from source, and ship the licence notices. The full declared-licence inventory is
+   docs/THIRD_PARTY_LICENCES.md (`npm run licences`).
 
 **Done when:** `signtool verify` passes on 387/387 files, and a clean Windows 11 machine with Smart App Control
 on starts the app and runs Scheduling and Optimization solves with no Code Integrity event.
@@ -47,8 +48,9 @@ per user into `%LOCALAPPDATA%\Programs\WorkForge`, create a Start Menu shortcut,
 manifest records, keeping user data. Tested on this machine. They are unsigned and need
 `-ExecutionPolicy Bypass`.
 
-**What is missing:** a signed MSI or MSIX. This needs a toolchain that is not installed here (WiX,
-electron-builder or MSIX Packaging Tool). Signed tools are required on a Smart App Control machine.
+**What is missing:** a built, signed installer. An Inno Setup definition is written
+(`scripts/installer/WorkForge.iss`) but not built: Inno Setup is not installed here, and signed tools are
+required on a Smart App Control machine. Upgrade and data-preservation rules: docs/INSTALL_AND_UPGRADE.md.
 
 The installer must:
 - install per user, without admin rights;

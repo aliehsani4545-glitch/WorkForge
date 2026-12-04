@@ -18,7 +18,9 @@
     "check:api-types": "node scripts/check_api_types.mjs",
     "package:portable": "node scripts/package-portable.mjs",
     "smoke:portable": "node scripts/smoke-portable.mjs",
-    "test:desktop": "vitest run --config desktop/vitest.config.ts"
+    "test:desktop": "vitest run --config desktop/vitest.config.ts",
+    "check:reproducible": "node scripts/check-reproducible.mjs",
+    "licences": "backend\\.venv\\Scripts\\python.exe scripts/licence_inventory.py"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

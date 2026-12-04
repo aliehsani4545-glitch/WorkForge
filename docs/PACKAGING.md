@@ -39,10 +39,15 @@ The installer checks every file listed in `SHA256SUMS.txt` before it copies anyt
 
 ## Not done, and why
 
-- **No MSI/NSIS installer.** No installer toolchain (electron-builder, electron-forge, WiX) is installed, and on this machine Smart App Control blocks newly downloaded unsigned tools. The PowerShell scripts above are the install path, and they are unsigned too.
+- **No built installer.** An Inno Setup definition is written ([scripts/installer/WorkForge.iss](../scripts/installer/WorkForge.iss): per user, fixed AppId for upgrades, never touches the data folder) but it has **not been built or tested**: Inno Setup is not installed, and on this machine Smart App Control blocks newly downloaded unsigned tools. The PowerShell scripts above are the tested install path, and they are unsigned too. Install, uninstall, upgrade and downgrade behaviour: [INSTALL_AND_UPGRADE.md](INSTALL_AND_UPGRADE.md).
 - **No code signing.** There is no certificate and no `signtool` here. Measured on the package: 387 PE files, of which 52 are signed (CPython by the PSF, the VC++ runtime and D3D compiler by Microsoft) and 335 are unsigned. The unsigned files include `WorkForge.exe`, Electron's DLLs, and every binary in the scipy, scikit-learn, pandas, pyarrow, statsmodels, OR-Tools and numpy wheels. Smart App Control checks every image as it loads, so signing only the main executable is not enough. That is how OR-Tools 9.12 was blocked ([ORTOOLS_DIAGNOSTIC.md](ORTOOLS_DIAGNOSTIC.md)). Signing needs the publisher's own identity, through Microsoft Artifact Signing or an OV certificate on a hardware token. A self-signed certificate is not trusted. Requirements and costs are in section 4 of that document.
 - **No frozen backend executable** (PyInstaller or Nuitka are not installed). The bundled interpreter plus source gives the same behaviour, at the cost of size.
 - **Windows x64 only.** The script refuses other platforms.
+
+## Licences and reproducibility
+
+- `npm run licences` (`scripts/licence_inventory.py`) regenerates [THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md) from the installed Python distributions (minus the ones the package leaves out) and the npm production tree plus Electron. A component whose licence cannot be read exits with status 1. The licences are as declared by each package; this is an inventory, not legal advice. Notable: `certifi` is MPL-2.0 (file-level copyleft: ship its source files unchanged, which the package does).
+- `npm run check:reproducible` (`scripts/check-reproducible.mjs`) builds the package twice and compares the SHA-256 of every file, excluding `BUILD-INFO.json` (it records the build time). It shows that the same machine and toolchain give the same bytes, not that another machine does.
 
 ## Releasing with signing (for the publisher)
 

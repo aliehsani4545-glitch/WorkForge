@@ -74,6 +74,42 @@ def user_version(conn: sqlite3.Connection) -> int:
     return int(conn.execute("PRAGMA user_version").fetchone()[0])
 
 
+PRE_MIGRATION_SUFFIX = ".pre-migration"
+
+
+def pre_migration_path(db: Path, version: int) -> Path:
+    return db.with_name(f"{db.name}{PRE_MIGRATION_SUFFIX}-v{version}.bak")
+
+
+def snapshot_before_migration(conn: sqlite3.Connection, version: int) -> Path | None:
+    """Keep a consistent copy of an existing database before an upgrade changes its schema.
+
+    Written once per schema version (``<name>.pre-migration-v<N>.bak`` next to the database) with the SQLite
+    online backup API, so committed pages still in the WAL are included. The copy is written to a temporary name
+    and renamed, so a crash never leaves a half-written snapshot under the final name. An existing snapshot is
+    never overwritten. In-memory databases have no file and are skipped. If the snapshot cannot be written the
+    migration does not run: an upgrade never changes a database it could not first preserve.
+    """
+    row = conn.execute("PRAGMA database_list").fetchone()
+    file = row[2] if row is not None else ""
+    if not file:
+        return None
+    target = pre_migration_path(Path(file), version)
+    if target.exists():
+        return target
+    tmp = target.with_name(target.name + ".tmp")
+    dest = sqlite3.connect(str(tmp))
+    try:
+        with closing(dest):
+            conn.backup(dest)
+            dest.execute("PRAGMA journal_mode = DELETE")  # self-contained file, no -wal sidecar
+        tmp.replace(target)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return target
+
+
 def migrate(conn: sqlite3.Connection, steps: Sequence[MigrationStep]) -> int:
     """Apply any pending migration steps in order and return the resulting version.
 
@@ -90,6 +126,8 @@ def migrate(conn: sqlite3.Connection, steps: Sequence[MigrationStep]) -> int:
         raise RuntimeError(f"database schema version {found} is newer than supported ({target})")
     if found == target:  # fast path: no write lock is taken when the schema is current
         return found
+    if found > 0:
+        snapshot_before_migration(conn, found)
     while True:
         with transaction(conn):
             current = user_version(conn)

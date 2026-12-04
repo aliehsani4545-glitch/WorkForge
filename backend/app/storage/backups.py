@@ -55,6 +55,8 @@ MAX_RESTORE_MEMBERS = 200_000
 MAX_RESTORE_BYTES = 20 * 1024 ** 3   # uncompressed total
 MAX_COMPRESSION_RATIO = 1000          # guards against zip bombs
 _SKIP_SUFFIXES = ("-wal", "-shm", "-journal")
+# Pre-upgrade snapshots (app.storage.db.snapshot_before_migration) stay next to the database, outside backups.
+_PRE_MIGRATION = re.compile(r"\.pre-migration-v\d+\.bak(\.tmp)?$")
 
 
 def sha256_file(path: Path) -> str:
@@ -146,7 +148,7 @@ class BackupService:
                 zf.write(current, rel_dir.as_posix() + "/")
             for name in sorted(filenames):
                 src = current / name
-                if src.is_symlink() or name.endswith(_SKIP_SUFFIXES):
+                if src.is_symlink() or name.endswith(_SKIP_SUFFIXES) or _PRE_MIGRATION.search(name):
                     continue
                 arcname = (rel_dir / name).as_posix()
                 if name.endswith(".sqlite"):
