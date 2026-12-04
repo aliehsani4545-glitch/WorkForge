@@ -14,7 +14,7 @@ Two steps:
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -113,6 +113,18 @@ class PersonDecision(ApiModel):
     qualifications: list[Tag] = Field(default_factory=list)
 
 
+class AbsenceRegister(ApiModel):
+    """A separate absence register in the same workbook: one row per absence (person, from, to[, kind])."""
+    sheet: str = Field(min_length=1, max_length=255)
+    header_row: int = Field(1, ge=1, le=1000, description="1-based row holding the column headings")
+    person_column: str = Field(min_length=1, max_length=255, description="Heading of the person column")
+    from_column: str = Field(min_length=1, max_length=255)
+    to_column: str | None = Field(None, max_length=255, description="None: each row is a single day")
+    kind_column: str | None = Field(None, max_length=255)
+    kinds: list[str] | None = Field(None, max_length=50, description="Use only rows with these kinds (None: all)")
+    confirmed: bool = Field(False, description="The user confirmed this mapping; required")
+
+
 class ScheduleImportRequest(ApiModel):
     sha256: str = Field(description="Hash from the proposal; the import is refused if the file changed")
     candidate_id: str
@@ -127,6 +139,8 @@ class ScheduleImportRequest(ApiModel):
     shift_times_confirmed: bool = False
     derive_demand: bool = Field(False, description="Derive minimum/maximum staffing per shift and weekday from the "
                                                    "imported schedule (labelled as derived)")
+    absence_register: AbsenceRegister | None = Field(None, description="Also import absences recorded in a separate "
+                                                                       "register sheet")
 
 
 class GridGeometry(ApiModel):
@@ -168,6 +182,8 @@ class ScheduleImportReport(ApiModel):
     demand_rows: int
     warnings: list[str]
     original_unchanged: bool
+    absence_register: dict[str, Any] | None = Field(None, description="What the absence register contributed and "
+                                                                      "what was skipped, with reasons")
 
 
 class ScheduleImportResult(ApiModel):

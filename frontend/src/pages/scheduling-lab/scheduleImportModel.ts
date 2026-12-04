@@ -28,7 +28,22 @@ export interface ImportDraft {
   shifts: ShiftType[];
   shiftTimesConfirmed: boolean;
   deriveDemand: boolean;
+  register: RegisterDraft;
 }
+
+export interface RegisterDraft {
+  enabled: boolean;
+  sheet: string;
+  headerRow: string;
+  person: string;
+  from: string;
+  to: string;
+  kind: string;
+  kinds: string;
+  confirmed: boolean;
+}
+
+export const EMPTY_REGISTER: RegisterDraft = { enabled: false, sheet: '', headerRow: '1', person: '', from: '', to: '', kind: '', kinds: '', confirmed: false };
 
 const IDENT = /^[A-Za-z0-9_.-]{1,64}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -79,6 +94,7 @@ export function initialDraft(c: GridCandidate, fileName: string): ImportDraft {
     shifts,
     shiftTimesConfirmed: false,
     deriveDemand: false,
+    register: EMPTY_REGISTER,
   };
 }
 
@@ -108,6 +124,13 @@ export function unresolved(c: GridCandidate, d: ImportDraft): string[] {
   if (c.axis.kind === 'day_numbers' && (!d.startDate || !d.startDateConfirmed)) out.push('Give and confirm the start date');
   if (!Object.values(d.include).some(Boolean)) out.push('Include at least one person');
   if (!d.modelName.trim()) out.push('Name the model');
+  const r = d.register;
+  if (r.enabled) {
+    const row = Number(r.headerRow);
+    if (!r.sheet.trim() || !r.person.trim() || !r.from.trim()) out.push('Give the absence register sheet, person column and from column');
+    if (!Number.isInteger(row) || row < 1 || row > 1000) out.push('The absence register heading row must be a whole number from 1 to 1000');
+    if (!r.confirmed) out.push('Confirm the absence register mapping');
+  }
   return out;
 }
 
@@ -128,5 +151,15 @@ export function toRequest(c: GridCandidate, sha256: string, d: ImportDraft): Sch
     shifts: d.shifts,
     shift_times_confirmed: d.shiftTimesConfirmed,
     derive_demand: d.deriveDemand,
+    absence_register: d.register.enabled ? {
+      sheet: d.register.sheet.trim(),
+      header_row: Number(d.register.headerRow),
+      person_column: d.register.person.trim(),
+      from_column: d.register.from.trim(),
+      to_column: d.register.to.trim() || null,
+      kind_column: d.register.kind.trim() || null,
+      kinds: d.register.kinds.trim() ? d.register.kinds.split(',').map((k) => k.trim()).filter(Boolean) : null,
+      confirmed: d.register.confirmed,
+    } : null,
   };
 }

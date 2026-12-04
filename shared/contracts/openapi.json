@@ -36,6 +36,93 @@
         "title": "AbsenceChange",
         "type": "object"
       },
+      "AbsenceRegister": {
+        "additionalProperties": false,
+        "description": "A separate absence register in the same workbook: one row per absence (person, from, to[, kind]).",
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "description": "The user confirmed this mapping; required",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "from_column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "From Column",
+            "type": "string"
+          },
+          "header_row": {
+            "default": 1,
+            "description": "1-based row holding the column headings",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Header Row",
+            "type": "integer"
+          },
+          "kind_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Column"
+          },
+          "kinds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Use only rows with these kinds (None: all)",
+            "title": "Kinds"
+          },
+          "person_column": {
+            "description": "Heading of the person column",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Person Column",
+            "type": "string"
+          },
+          "sheet": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Sheet",
+            "type": "string"
+          },
+          "to_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: each row is a single day",
+            "title": "To Column"
+          }
+        },
+        "required": [
+          "sheet",
+          "person_column",
+          "from_column"
+        ],
+        "title": "AbsenceRegister",
+        "type": "object"
+      },
       "AddEmployeeChange": {
         "additionalProperties": false,
         "properties": {
@@ -17885,6 +17972,19 @@
             "title": "Absence Days",
             "type": "integer"
           },
+          "absence_register": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the absence register contributed and what was skipped, with reasons",
+            "title": "Absence Register"
+          },
           "assignments": {
             "title": "Assignments",
             "type": "integer"
@@ -17954,6 +18054,17 @@
       "ScheduleImportRequest": {
         "additionalProperties": false,
         "properties": {
+          "absence_register": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbsenceRegister"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also import absences recorded in a separate register sheet"
+          },
           "candidate_id": {
             "title": "Candidate Id",
             "type": "string"

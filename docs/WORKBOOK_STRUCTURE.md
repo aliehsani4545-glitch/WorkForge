@@ -107,7 +107,13 @@ The uploaded original workbook is not used by any test and is not in the reposit
 
 ## Limitations
 
-- Defined names, structured references (`Table1[Col]`), `INDIRECT`/`OFFSET` targets and external workbooks are not resolved. Formulas that use them are counted and listed as limitations, never guessed.
+- Defined names and `INDIRECT`/`OFFSET` targets are resolved only from literal inputs (see below). Structured
+  references (`Table1[Col]`) are resolved by Workbook X-Ray and Graph Studio from the declared tables; the
+  structure analysis itself lists them. External workbooks are not resolved. Everything unresolved is counted
+  and listed with its reason, never guessed.
+- **Macro dependencies are not analysed.** WorkForge records that `xl/vbaProject.bin` exists and its size. It never
+  loads, parses or runs VBA, so it cannot tell which cells or sheets a macro reads or writes. Sheets that no
+  formula reads are reported as possibly macro-used, never as unused.
 - Region detection is heuristic. Layout-heavy sheets produce many low-confidence regions that need review.
 - Values that are missing because of a missing cache are not recalculated. WorkForge explains why, and the user can recalculate a copy in Excel or LibreOffice.
 - Styles are used only as weak evidence (bold headings, fills). Chart contents are counted, not analysed.

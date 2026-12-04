@@ -21,6 +21,7 @@ from app.core.errors import ValidationFailed
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.schedule_import.grid import (UNKNOWN, Found, Sheet, as_date, find_axes, find_long_lists,
                                               grids_along, open_books, read_sheet, sheet_states, transpose)
+from app.engines.schedule_import.register import apply_register, read_register
 from app.engines.schedule_import.values import suggest
 from app.models.schedule_import import (MAX_DISTINCT_VALUES, GridAxis, GridCandidate, GridGeometry, ImportProvenance,
                                         PersonCandidate, ScheduleImportProposal, ScheduleImportReport,
@@ -343,6 +344,25 @@ def build_problem(path: Path, file_id: str, file_name: str, cand: GridCandidate,
 
     decisions = {d.value: d for d in req.values}
     pdec = {p.index: p for p in req.people}
+    register_days: dict[str, set[int]] = {}
+    register_report: dict[str, Any] | None = None
+    if req.absence_register is not None:
+        if not req.absence_register.confirmed:
+            raise ImportRefused("Confirm the absence register mapping", code="schedule_import_incomplete",
+                                problems=["absence register mapping not confirmed"])
+        names: dict[str, list[str]] = {}
+        n_inc = 0
+        for pc in cand.people:
+            dec = pdec[pc.index]
+            if not dec.include:
+                continue
+            n_inc += 1
+            eid = f"e{n_inc:03d}"
+            for label in {pc.label, dec.name or pc.label}:
+                if label:
+                    names.setdefault(" ".join(label.split()).casefold(), []).append(eid)
+        register_days, register_report = apply_register(read_register(path, req.absence_register), names, start,
+                                                        span)
     shifts_by_id = {s.id: s for s in req.shifts}
     employees: list[Employee] = []
     employee_index: dict[str, int] = {}
@@ -380,6 +400,12 @@ def build_problem(path: Path, file_id: str, file_name: str, cand: GridCandidate,
                     absent.append(day)
                 else:
                     counts[d.kind] += 1
+        if emp_id in register_days:
+            shift_days = {a.day for a in baseline if a.employee_id == emp_id}
+            clash = register_days[emp_id] & shift_days
+            if clash:
+                counts["register_clash"] += len(clash)
+            absent = sorted(set(absent) | register_days[emp_id])
         absent.sort()
         ranges: list[DayRange] = []
         for day in absent:
@@ -402,6 +428,16 @@ def build_problem(path: Path, file_id: str, file_name: str, cand: GridCandidate,
     if bridged:
         warnings_.append(f"{bridged} absence period(s) were joined across days that are not in the source "
                          "(for example weekends in a weekday-only schedule)")
+    if counts["register_clash"]:
+        warnings_.append(f"{counts['register_clash']} day(s) are absences in the register but shifts in the grid; "
+                         "both were kept, so the validator will report them for review")
+    if register_report is not None:
+        skipped = (sum(register_report["unmatched_people"].values()) + sum(register_report["ambiguous_people"].values())
+                   + register_report["missing_person"] + len(register_report["invalid_date_rows"])
+                   + len(register_report["unknown_date_rows"]) + len(register_report["from_after_to_rows"])
+                   + register_report["outside_period"])
+        warnings_.append(f"Absence register: {register_report['rows_used']} of {register_report['rows']} row(s) used, "
+                         f"{register_report['days_added']} absence day(s); {skipped} row(s) skipped (see the report)")
     if counts["duplicate"]:
         warnings_.append(f"{counts['duplicate']} rows repeat a person's day; the first row was used")
     days_not_in_source = span - len(source_days)
@@ -442,7 +478,7 @@ def build_problem(path: Path, file_id: str, file_name: str, cand: GridCandidate,
         assignments=len(baseline), absence_days=absence_days,
         off_cells=counts["off"] + counts["empty_off"], ignored_cells=counts["ignore"],
         unknown_cells=counts["unknown"] + counts["empty_unknown"], demand_rows=len(demand), warnings=warnings_,
-        original_unchanged=original_unchanged)
+        original_unchanged=original_unchanged, absence_register=register_report)
     provenance = ImportProvenance(file_id=file_id, file_name=file_name, sha256=sha_before, sheet=cand.sheet,
                                   range=cand.range, layout=cand.layout, empty_means=req.empty_means,
                                   geometry=GridGeometry(axis_kind=cand.axis.kind, axis_index=cand.axis.index,

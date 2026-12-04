@@ -167,6 +167,26 @@ function MappingEditor({ projectId, record, candidate, onCreated }: {
         <Checkbox label="Derive minimum/maximum staffing per shift and weekday from this schedule (labelled as derived)" checked={d.deriveDemand} onChange={(c) => set({ deriveDemand: c })} />
       </section>
 
+      <section aria-label="Absence register" className="flex flex-col gap-2">
+        <Checkbox label="Also import absences from a separate register sheet (one row per absence: person, from, to)" checked={d.register.enabled}
+          onChange={(c) => set({ register: { ...d.register, enabled: c, confirmed: false } })} />
+        {d.register.enabled && (
+          <div className="flex flex-col gap-2 pl-5">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-48"><Input label="Register sheet" value={d.register.sheet} onChange={(e) => set({ register: { ...d.register, sheet: e.target.value, confirmed: false } })} /></div>
+              <div className="w-28"><Input label="Heading row" value={d.register.headerRow} onChange={(e) => set({ register: { ...d.register, headerRow: e.target.value, confirmed: false } })} /></div>
+              <div className="w-40"><Input label="Person column" value={d.register.person} onChange={(e) => set({ register: { ...d.register, person: e.target.value, confirmed: false } })} /></div>
+              <div className="w-36"><Input label="From column" value={d.register.from} onChange={(e) => set({ register: { ...d.register, from: e.target.value, confirmed: false } })} /></div>
+              <div className="w-36"><Input label="To column (optional)" value={d.register.to} onChange={(e) => set({ register: { ...d.register, to: e.target.value, confirmed: false } })} /></div>
+              <div className="w-36"><Input label="Kind column (optional)" value={d.register.kind} onChange={(e) => set({ register: { ...d.register, kind: e.target.value, confirmed: false } })} /></div>
+              <div className="w-56"><Input label="Only these kinds (comma separated)" value={d.register.kinds} onChange={(e) => set({ register: { ...d.register, kinds: e.target.value, confirmed: false } })} /></div>
+            </div>
+            <p className="text-xs text-fg-muted">A row is used only when its person matches exactly one imported person and both dates are real dates. Unknown people, invalid or uncalculated dates and absences outside the period are skipped and reported, never guessed.</p>
+            <Checkbox label="Confirm the absence register mapping" checked={d.register.confirmed} onChange={(c) => set({ register: { ...d.register, confirmed: c } })} />
+          </div>
+        )}
+      </section>
+
       <section aria-label="People">
         <h3 className="mb-1 text-sm font-semibold text-fg">People ({Object.values(d.include).filter(Boolean).length} of {candidate.people.length} included)</h3>
         <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">

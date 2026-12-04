@@ -1946,6 +1946,45 @@ export interface components {
             /** To Day */
             to_day: number;
         };
+        /**
+         * AbsenceRegister
+         * @description A separate absence register in the same workbook: one row per absence (person, from, to[, kind]).
+         */
+        AbsenceRegister: {
+            /**
+             * Confirmed
+             * @description The user confirmed this mapping; required
+             * @default false
+             */
+            confirmed: boolean;
+            /** From Column */
+            from_column: string;
+            /**
+             * Header Row
+             * @description 1-based row holding the column headings
+             * @default 1
+             */
+            header_row: number;
+            /** Kind Column */
+            kind_column?: string | null;
+            /**
+             * Kinds
+             * @description Use only rows with these kinds (None: all)
+             */
+            kinds?: string[] | null;
+            /**
+             * Person Column
+             * @description Heading of the person column
+             */
+            person_column: string;
+            /** Sheet */
+            sheet: string;
+            /**
+             * To Column
+             * @description None: each row is a single day
+             */
+            to_column?: string | null;
+        };
         /** AddEmployeeChange */
         AddEmployeeChange: {
             employee: components["schemas"]["Employee"];
@@ -8749,6 +8788,13 @@ export interface components {
         ScheduleImportReport: {
             /** Absence Days */
             absence_days: number;
+            /**
+             * Absence Register
+             * @description What the absence register contributed and what was skipped, with reasons
+             */
+            absence_register?: {
+                [key: string]: unknown;
+            } | null;
             /** Assignments */
             assignments: number;
             /** Days */
@@ -8777,6 +8823,8 @@ export interface components {
         };
         /** ScheduleImportRequest */
         ScheduleImportRequest: {
+            /** @description Also import absences recorded in a separate register sheet */
+            absence_register?: components["schemas"]["AbsenceRegister"] | null;
             /** Candidate Id */
             candidate_id: string;
             /**

@@ -373,3 +373,77 @@ def test_a_formula_copy_ranks_below_its_source_grid(tmp_path):
     assert copy.formula_cells >= 0.5 * len(copy.people) * copy.axis.source_days
     assert "computed from another sheet" in " ".join(copy.uncertainties)
     assert copy.confidence < p.candidates[0].confidence
+
+
+# ------------------------------------------------------------------ separate absence register
+def _with_register(path: Path) -> Path:
+    days_rows_book(path)
+    wb = openpyxl.load_workbook(path)
+    ws = wb.create_sheet("Frånvaro")
+    ws["A1"] = "Frånvaroregister 2026"
+    ws.append([])
+    ws["A2"], ws["B2"], ws["C2"], ws["D2"] = "Namn", "Från", "Till", "Typ"
+    rows = [
+        ("Alva", dt.date(2026, 1, 20), dt.date(2026, 1, 22), "Semester"),     # days 15-17
+        ("  bror ", dt.date(2026, 2, 2), dt.date(2026, 2, 2), "Sjuk"),        # case/space-insensitive, day 28
+        ("Okänd", dt.date(2026, 1, 10), dt.date(2026, 1, 12), "Semester"),    # not an imported person
+        ("Cilla", "inte ett datum", dt.date(2026, 1, 12), "Semester"),        # invalid date
+        ("Dino", dt.date(2026, 1, 15), dt.date(2026, 1, 14), "Semester"),     # from after to
+        ("Alva", dt.date(2025, 12, 20), dt.date(2026, 1, 6), "Semester"),     # clipped: days 0-1
+        ("Bror", dt.date(2027, 5, 1), dt.date(2027, 5, 3), "Semester"),       # outside the period
+        ("Cilla", dt.date(2026, 1, 26), dt.date(2026, 1, 26), "Utbildning"),  # day 21
+    ]
+    for r in rows:
+        ws.append(list(r))
+    ws.append(["Dino", "=B3+1", dt.date(2026, 1, 9), "Semester"])            # formula without cached value
+    wb.save(path)
+    return path
+
+
+def _register(**over):
+    from app.models.schedule_import import AbsenceRegister
+    body = dict(sheet="Frånvaro", header_row=2, person_column="namn", from_column="Från", to_column="Till",
+                kind_column="Typ", confirmed=True)
+    body.update(over)
+    return AbsenceRegister(**body)
+
+
+def test_separate_absence_register_is_imported_and_every_skip_is_reported(tmp_path):
+    path = _with_register(tmp_path / "r.xlsx")
+    sha = sha256_file(path)
+    p = propose(path, "f", "r.xlsx")
+    c = _only(p, "days_rows")
+    base, base_report, _ = build_problem(path, "f", "r.xlsx", c, _request(p, c))
+    problem, report, _ = build_problem(path, "f", "r.xlsx", c, _request(p, c, absence_register=_register()))
+
+    def days_of(prob, eid):
+        e = next(x for x in prob.employees if x.id == eid)
+        return {d for r in e.absences for d in range(r.from_day, r.to_day + 1)}
+
+    assert days_of(problem, "e001") - days_of(base, "e001") <= {0, 1, 15, 16, 17}
+    assert {0, 1, 15, 16, 17} <= days_of(problem, "e001")
+    assert 28 in days_of(problem, "e002") and 21 in days_of(problem, "e003")
+    reg = report.absence_register
+    assert reg["rows"] == 9 and reg["rows_used"] == 4
+    assert reg["unmatched_people"] == {"Okänd": 1} and reg["outside_period"] == 1 and reg["clipped_to_period"] == 1
+    assert len(reg["invalid_date_rows"]) == 1 and len(reg["from_after_to_rows"]) == 1
+    assert len(reg["unknown_date_rows"]) == 1  # a formula date without a cached value is unknown, never guessed
+    assert report.absence_days >= base_report.absence_days + 4
+    assert any("Absence register: 4 of 9 row(s) used" in w for w in report.warnings)
+    assert sha256_file(path) == sha
+
+    only_leave = build_problem(path, "f", "r.xlsx", c, _request(p, c, absence_register=_register(kinds=["semester"])))[1]
+    assert only_leave.absence_register["kind_filtered"] == 2 and only_leave.absence_register["rows_used"] == 2
+
+
+def test_absence_register_needs_confirmation_and_known_columns(tmp_path):
+    path = _with_register(tmp_path / "r.xlsx")
+    p = propose(path, "f", "r.xlsx")
+    c = _only(p, "days_rows")
+    with pytest.raises(ImportRefused):
+        build_problem(path, "f", "r.xlsx", c, _request(p, c, absence_register=_register(confirmed=False)))
+    from app.core.errors import ValidationFailed
+    with pytest.raises(ValidationFailed, match="not in row 2"):
+        build_problem(path, "f", "r.xlsx", c, _request(p, c, absence_register=_register(person_column="Person")))
+    with pytest.raises(ValidationFailed, match="not in the workbook"):
+        build_problem(path, "f", "r.xlsx", c, _request(p, c, absence_register=_register(sheet="Saknas")))

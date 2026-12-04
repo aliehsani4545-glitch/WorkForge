@@ -159,6 +159,7 @@ export const res_ScheduleImportProposal: Fits<Out<S['ScheduleImportProposal']>, 
 export const res_ValueDecision: Fits<Out<S['ValueDecision']>, scheduleImportTypes.ValueDecision> = true;
 export const res_PersonDecision: Fits<Out<S['PersonDecision']>, scheduleImportTypes.PersonDecision> = true;
 export const req_ScheduleImportRequest: Fits<scheduleImportTypes.ScheduleImportRequest, In<S['ScheduleImportRequest']>> = true;
+export const res_AbsenceRegister: Fits<Out<S['AbsenceRegister']>, scheduleImportTypes.AbsenceRegister> = true;
 export const res_GridGeometry: Fits<Out<S['GridGeometry']>, scheduleImportTypes.GridGeometry> = true;
 export const res_ImportProvenance: Fits<Out<S['ImportProvenance']>, scheduleImportTypes.ImportProvenance> = true;
 export const res_ScheduleImportReport: Fits<Out<S['ScheduleImportReport']>, scheduleImportTypes.ScheduleImportReport> = true;

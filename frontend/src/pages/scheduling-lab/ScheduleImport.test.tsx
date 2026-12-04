@@ -76,6 +76,20 @@ describe('schedule import model', () => {
     expect(r.people).toEqual([{ index: 4, include: true, fte: 1, qualifications: [] }, { index: 5, include: false, fte: 1, qualifications: [] }]);
     expect(r.start_date).toBeNull();
     expect(unresolved(c, { ...d, shiftTimesConfirmed: true, emptyConfirmed: true })).toEqual([]);
+    expect(r.absence_register).toBeNull();
+  });
+  it('adds an absence register only when it is complete and confirmed', () => {
+    const c = candidate();
+    const d = initialDraft(c, 'Schema.xlsm');
+    d.values.XQ = { kind: 'ignore', shiftId: null, confirmed: true };
+    d.values.Semester.confirmed = true;
+    const ready = { ...d, shiftTimesConfirmed: true, emptyConfirmed: true };
+    const reg = { ...ready.register, enabled: true, sheet: 'Frånvaro', headerRow: '2', person: 'Namn', from: 'Från', to: '', kind: 'Typ', kinds: 'Semester, Sjuk' };
+    expect(unresolved(c, { ...ready, register: reg })).toEqual(['Confirm the absence register mapping']);
+    expect(unresolved(c, { ...ready, register: { ...reg, person: '', confirmed: true } })).toContain('Give the absence register sheet, person column and from column');
+    const r = toRequest(c, 'h', { ...ready, register: { ...reg, confirmed: true } });
+    expect(r.absence_register).toEqual({ sheet: 'Frånvaro', header_row: 2, person_column: 'Namn', from_column: 'Från', to_column: null,
+      kind_column: 'Typ', kinds: ['Semester', 'Sjuk'], confirmed: true });
   });
 });
 

@@ -79,10 +79,29 @@ A read-only scan of a temporary copy of a real 24-sheet .xlsm scheduling workboo
 - A full apply on the same copy took **1.0 s**. It used placeholder decisions (the two most frequent values as shifts, the third as absence, the rest as day off; empty = unknown) and derived demand. The result: 20 employees, a 348-day horizon (250 days in the source, 98 not), 2,928 baseline shifts, 732 absence days, at most 38 absence periods per person, and 10 derived demand rows.
 - The file hash was unchanged after both steps.
 
+## Separate absence registers (2026-12-04)
+
+An absence register is a sheet in the same workbook with one row per absence: person, from date, an optional to
+date and an optional kind. The user names the sheet, the heading row and the columns, can restrict the kinds,
+and must confirm the mapping. The apply step reads the register from the same verified file (cached values only;
+macros are never loaded):
+
+- A row is used only when its person matches **exactly one** imported person. The match uses the grid label or the
+  name override, ignoring case and extra spaces.
+- Both dates must be real dates (Excel dates or ISO text). A formula date without a saved result is *unknown* and
+  is skipped.
+- Each skip is counted in the report with sheet row numbers: unknown or ambiguous people, missing person, invalid
+  or unknown dates, `from` after `to`, other kinds, and absences entirely outside the imported period. An absence
+  that overlaps the period is clipped to it, and the clipping is counted.
+- Register days are joined with the grid's absence codes. A day that is an absence in the register but a shift in
+  the grid keeps both and is reported, so the validator flags it; neither is dropped.
+
+Tests: `test_separate_absence_register_is_imported_and_every_skip_is_reported`,
+`test_absence_register_needs_confirmation_and_known_columns`, `ScheduleImport.test.tsx` (request building).
+
 ## Not supported (yet)
 
 - **Grids of positions × days with people in the cells.** These are detected only to *exclude* such columns from the person list.
-- **Separate absence registers** (person, from, to, type). The real workbook has one (an autofiltered register sheet), so absences recorded only there are **not** imported; only absence codes in the schedule grid are.
 - **Several values in one cell** (for example `D/N`).
 - **Two rows per person.**
 - **Person labels merged across columns.** Only the first column of the merge carries the label.

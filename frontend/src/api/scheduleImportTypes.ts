@@ -99,6 +99,19 @@ export interface ScheduleImportRequest {
   shifts: ShiftType[];
   shift_times_confirmed: boolean;
   derive_demand: boolean;
+  absence_register?: AbsenceRegister | null;
+}
+
+/** A separate absence register in the same workbook: one row per absence. */
+export interface AbsenceRegister {
+  sheet: string;
+  header_row: number;
+  person_column: string;
+  from_column: string;
+  to_column: string | null;
+  kind_column: string | null;
+  kinds: string[] | null;
+  confirmed: boolean;
 }
 
 export interface GridGeometry {
@@ -138,6 +151,7 @@ export interface ScheduleImportReport {
   demand_rows: number;
   warnings: string[];
   original_unchanged: boolean;
+  absence_register?: Record<string, unknown> | null;
 }
 
 export interface AppliedImport {
