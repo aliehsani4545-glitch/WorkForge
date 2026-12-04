@@ -1,0 +1,64 @@
+{
+  "file_extension": ".xlsm",
+  "size_bytes": 3674794,
+  "sha256_before": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "steps": {
+    "file_inspection": {
+      "ok": true,
+      "seconds": 9.76
+    },
+    "workbook_xray": {
+      "ok": true,
+      "seconds": 77.44
+    },
+    "workbook_structure": {
+      "ok": true,
+      "seconds": 919.86
+    },
+    "graph_sheet_level": {
+      "ok": true,
+      "seconds": 8.45
+    },
+    "schedule_import_proposal": {
+      "ok": true,
+      "seconds": 6.8
+    }
+  },
+  "counts": {
+    "tables": 24,
+    "diagnostics": [
+      "formula_values_cached",
+      "formula_values_missing",
+      "hidden_sheets",
+      "macros_present",
+      "rows_above_header"
+    ],
+    "xray_formulas": 136957,
+    "xray_excel_tables": 0,
+    "sheets": 24,
+    "regions": 225,
+    "dependency_edges": 63,
+    "risks": 9,
+    "vba_project": true,
+    "dynamic_resolved": 0,
+    "limitations": 3,
+    "graph_nodes": 24,
+    "graph_edges": 63,
+    "graph_complete": false,
+    "schedule_candidates": 4,
+    "best_candidate": {
+      "layout": "days_rows",
+      "people": 22,
+      "source_days": 250,
+      "distinct_values": 7,
+      "unknown_cells": 0,
+      "confidence": 0.6
+    }
+  },
+  "copy_sha256_after": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "sha256_after": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "original_unchanged": true,
+  "all_steps_ok": true,
+  "code_commit": "5fa8ac0",
+  "timing_note": "workbook_structure took 919.86 s in this run; rerun alone on a fresh temp copy right after, it took 37.3 s (225 regions, original unchanged). No commit since the morning run changed the structure engine, so the slow run is attributed to the machine (load or sleep), not to the code."
+}

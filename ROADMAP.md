@@ -86,6 +86,11 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
   external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-Functionally complete (docs/RELEASE_AUDIT.md). Before public distribution: code signing, an MSI/MSIX if wanted,
-and a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md). Not pushed. Every suite passed on
-2026-12-03, online and with networking off (0 non-loopback connections).
+Functionally complete (docs/RELEASE_AUDIT.md); every engine is `available`. Every suite passed in full on
+`5fa8ac0` (2026-12-04). Before public distribution:
+- code signing;
+- building and signing the installer from `scripts/installer/WorkForge.iss`;
+- a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md);
+- an offline rerun of the current commit.
+
+Not pushed.

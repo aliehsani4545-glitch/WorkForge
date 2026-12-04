@@ -28,22 +28,28 @@
 - **Not established:** compatibility with workbooks in general. One real workbook and synthetic data passing does
   not show that other real workbooks work; each new kind of workbook needs its own regression run.
 
-## Final campaign (2026-12-03, HEAD `d76d964`, OR-Tools 9.14.6206)
+## Final campaign (2026-12-04, code commit `5fa8ac0`)
+
+Every row is a complete run of the suite after the last code change.
 
 | Suite | Result |
 |---|---|
-| Backend | **1169 passed, 1 skipped, 0 failed** (410 s). Skipped: `test_grants_settings_api.py` symlink case, which needs a symlink privilege this machine lacks. |
-| Frontend (vitest) | 236 passed (33 files) |
+| Backend | **1263 passed, 1 skipped, 0 failed** (877 s). Skipped: `test_grants_settings_api.py:94`, "symlinks not permitted on this machine". |
+| Frontend (vitest) | 246 passed (34 files). One run of 14 had one failure that did not recur in 13 further runs (2 under parallel load); the test name was not captured. |
 | Desktop | 54 passed |
-| Typecheck, `check:api-types` | clean, 299 contract checks |
+| Typecheck, `check:api-types` | clean; `openapi.json` re-exported, no change |
 | Production build | OK; production CSP is `connect-src 'self'` |
-| e2e (18 specs) | **18 passed** (4.2 min), including offline workflow, Scheduling Lab and Optimization Lab |
+| e2e (17 spec files) | **22 passed** (5.1 min), 0 skipped, 0 flaky |
 | Native imports | 19/19 |
-| Portable build + smoke | OK (13,746 files, 1,055 MB). The bundled backend starts. Bundled OR-Tools 9.14 and HiGHS both solve the knapsack example to 270. |
-| Code Integrity log | no block since 15:42:23 UTC, before OR-Tools 9.14 was installed (15:59:39) |
-| Real workbook | original SHA-256 unchanged (`1ec4c162…8911139`) |
-| Real offline run (`3a69696`, 2026-12-03 18:18 local) | networking off (Wi-Fi disconnected; DNS and TCP probes failed). Backend 1169 passed / 1 skipped, frontend 236, desktop 54, e2e 18/18. Monitor: **0 non-loopback TCP connections, 0 UDP endpoints**. Code Integrity: **no block events during the run**, so OR-Tools 9.14 loaded offline too. |
-| Independent Windows environment | **not verified** (no remote, CI, Sandbox or Hyper-V; docs/ORTOOLS_DIAGNOSTIC.md section 6) |
+| Portable build + smoke | OK (13,754 files, 1,055 MB). The bundled backend starts; the window opens; a project is created. |
+| Reproducible build | identical: 13,756 files, two builds, `BUILD-INFO.json` excluded |
+| Real workbook regression | every step OK, original SHA-256 unchanged (`docs/evidence/real_workbook_regression_2026-12-04_final.json`) |
+| Offline rerun | **pending** (needs networking switched off by the user) |
+| Independent Windows environment | **not verified** |
+
+Previous campaign (2026-12-03, `d76d964` online and `3a69696` offline): backend 1169 passed and 1 skipped,
+frontend 236, desktop 54, e2e 18/18. The real offline run then showed **0 non-loopback TCP connections and
+0 UDP endpoints**, and no Code Integrity blocks.
 
 Earlier campaign (HEAD `7dbce7e`, OR-Tools 9.12 blocked by Smart App Control): backend 1090 / 1 skipped /
 63 failed, e2e 15 / 3 failed. Every failure was a refused solve. Each one is listed in

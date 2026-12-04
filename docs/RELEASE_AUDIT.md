@@ -1,24 +1,25 @@
 # Release-readiness audit
 
-Date: 2026-12-03. Branch `milestone-excel-fairness`, identical to local `main`, never pushed.
+Date: 2026-12-04. Branch `milestone-excel-fairness`, fast-forwarded into local `main`, never pushed.
 
-- **Last full verification:** commit `3a69696`. Every suite was run on it, online and with networking off.
-- **Later commits:** documentation only, plus one change to the text shown in the module registry (the
-  Optimization description now names the HiGHS fallback). That text change was re-tested with
-  `test_system.py`, `test_optimization_api.py` and `test_ortools_optional.py` (16 passed).
-- **Out of scope:** no new features were added during the audit, no security setting was changed, and
-  nothing was pushed.
+- **Last full verification:** code commit `5fa8ac0`. Every suite was run in full on it: backend, frontend,
+  desktop, typecheck, API types, build, all e2e, native imports, package, smoke, reproducible build and the
+  real-workbook regression. Later commits change documentation only.
+- **Last offline run:** `3a69696` (2026-12-03). An offline rerun of the current commit is pending, because the
+  user has to switch networking off.
 
 ## Verdict
 
 **WorkForge is functionally complete.** All 16 sections are real, integrated modules with engine, API, UI and
-tests. Every roadmap phase P0–P11 is done and verified. Phase 12 (packaging) is done except for the parts that
-need the publisher.
+tests, and every engine in the registry is `available`. The four modules that were `partial` were closed
+requirement by requirement ([MODULE_COMPLETION.md](MODULE_COMPLETION.md)). Phases P0–P11 are done and
+verified. Phase 12 (packaging) is done except for the parts that need the publisher.
 
-**It is not yet ready for public distribution.** Three prerequisites remain:
+**It is not yet ready for public distribution.** These prerequisites remain:
 - code signing;
-- a signed installer (recommended);
-- a test on a second Windows 11 machine.
+- building and signing the installer (the definition is written);
+- a test on a second Windows 11 machine;
+- an offline rerun of the current commit.
 
 They are described in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md).
 
@@ -41,18 +42,21 @@ They are described in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md).
 | P12 (part) | Portable package; per-user install script; production CSP; offline operation | `package:portable` + `smoke:portable`; install, start and uninstall tested; CSP `connect-src 'self'`; two offline runs with 0 non-loopback connections ([evidence](evidence/OFFLINE_EVIDENCE_2026-12-03.md)) |
 
 **Placeholder check.**
-- All 16 sections have a page backed by real API calls, and every one is exercised by an e2e spec. Dashboard
-  and Settings are covered by `settings-dashboard.e2e.ts`.
+- All 16 sections have a page backed by real API calls, and every one is exercised by an e2e spec. No e2e spec
+  mocks routes or the IPC bridge.
 - A scan of pages and backend code found no "coming soon", `NotImplementedError` stubs, mock data or TODO
   placeholders.
-- The registry lists only implemented capabilities. Four engines honestly declare `partial`
-  (MODULE_GUIDE: "partial until every capability is implemented and tested"):
-  - Optimization: no all-different constraints and no first-feasible stop under HiGHS; some template
-    aggregates are not mapped and are reported as such.
-  - Graph Intelligence: X-Ray staleness is not checked; table references are unresolved.
-  - Comparison: no moved-row/column detection; no schedule cost; dates compared by counts.
-  - Review Protocol: the registry records no further reason. Every capability it lists is implemented and
-    tested, and exchange is file-based by design (no AI API).
+- **Every engine in the registry is `available`; none is `partial` or `planned`.** The former `partial`
+  engines and the gaps closed for each:
+  - Optimization (`fbea748`): HiGHS all-different and first-feasible; aggregates mapped exactly or refused.
+  - Graph (`9eedbb3`): staleness; structured and resolved dynamic references; process and entity graphs.
+  - Comparison (`28ef0bd`): findings, graphs and models; date ranges; row alignment. Schedule cost is
+    documented as unsupported (no cost data).
+  - Review Protocol (`2de9de1`): results and pinned cases in packages; pseudonymised result text; two new
+    verification methods; proposals saved as new models.
+
+  Evidence for each is in MODULE_COMPLETION §1–4; each module's remaining limitations are listed there and in the
+  completion report.
 
 **Non-negotiable constraints, checked.**
 - No AI, LLM, API keys or cloud services. No such dependency is in `requirements.lock` or `package.json`.
@@ -61,16 +65,22 @@ They are described in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md).
 - Macros and VBA are never executed. Original workbooks are never overwritten.
 - Recommendations are never executed automatically.
 
-**Final numbers (`3a69696`):**
+**Final numbers (`5fa8ac0`, online; offline rerun pending):**
 
-| Suite | Online | Offline |
-|---|---|---|
-| Backend | 1169 passed, 1 skipped (symlink privilege) | same |
-| Frontend | 236 | 236 |
-| Desktop | 54 | 54 |
-| e2e (18 specs) | 18 / 18 | 18 / 18 |
-| Typecheck, API types, production build | clean | — |
-| Native imports | 19/19 | — |
+| Suite | Result |
+|---|---|
+| Backend | 1263 passed, 1 skipped (`test_grants_settings_api.py:94`: symlink privilege) |
+| Frontend | 246 passed. One unidentified intermittent failure in 14 runs (completion report, *Intermittent tests*) |
+| Desktop | 54 |
+| e2e (17 spec files) | 22 / 22 |
+| Typecheck, API types, production build | clean |
+| Native imports | 19/19 |
+| Portable package + smoke | OK |
+| Reproducible build | identical (13,756 files) |
+| Real workbook (temp copy) | all steps OK; original unchanged |
+
+The previous offline run (`3a69696`): backend 1169 passed and 1 skipped, frontend 236, desktop 54, e2e 18/18,
+**0 non-loopback connections**.
 
 ## B. Implemented, but not independently verified
 
@@ -81,7 +91,8 @@ second machine, a person, or the external application concerned.
 |---|---|
 | Whole application on another Windows 11 machine | Never run anywhere but the development laptop. No remote, CI, Windows Sandbox or Hyper-V is available. |
 | Smart App Control behaviour of OR-Tools 9.14 elsewhere | It loads here, online and offline, on Windows' current reputation verdict. The files are unsigned. |
-| Per-user installer | Tested on this machine only. Unsigned. |
+| Per-user installer | The PowerShell script was tested on this machine only. Unsigned. The Inno Setup definition is not built. |
+| Reproducible build on another machine | Identical twice on this machine only. |
 | HiGHS fallback in a real block | Tested with a simulated OR-Tools load failure, not under an actual Code Integrity block. |
 | Report outputs in their target applications | DOCX checked for structure only, not opened in Word. PDF limited to WinAnsi characters. |
 | Excel export in Excel | Checked by re-reading the file and comparing counts and contents. Chart, shape and style fidelity are not compared (docs/EXCEL_FEATURE_PRESERVATION.md). |
@@ -96,11 +107,13 @@ Details and acceptance criteria are in [RELEASE_PREREQUISITES.md](RELEASE_PREREQ
 1. **Code signing of every binary.** 335 of 387 binaries are unsigned. This needs the publisher's identity:
    Microsoft Artifact Signing, or an OV certificate on a hardware token. `signtool verify` must pass on all
    files.
-2. **A signed MSI/MSIX installer** (recommended). It needs an installer toolchain and the same signing
-   identity.
+2. **Build and sign the installer** from `scripts/installer/WorkForge.iss` (written, not built: Inno Setup is
+   not installed here). It needs the same signing identity. Then test install, upgrade and uninstall.
 3. **A test on a second, clean Windows 11 machine with Smart App Control on**, online and offline, with the
    signed build.
-4. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
+4. **Offline rerun of the current commit** on this machine (`run-offline-check.ps1`; the user switches networking
+   off).
+5. **Publishing:** add a git remote and push when you decide to. Nothing has been pushed.
 
 ## Documentation and repository state
 

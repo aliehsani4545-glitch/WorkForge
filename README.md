@@ -9,10 +9,10 @@ reviewers (Claude, other LLMs, humans) take part through file-based review
 packages using the **WorkForge Review Protocol (WRP)**. No API integration is
 involved.
 
-> Status: all 16 sections are implemented (some engines report themselves as
-> "partial" with their exact capabilities). See [ROADMAP.md](ROADMAP.md) for what is
+> Status: all 16 sections are implemented, and every engine reports itself as
+> "available" (evidence per requirement in docs/MODULE_COMPLETION.md). See [ROADMAP.md](ROADMAP.md) for what is
 > done and what is not, and [docs/WORKFORGE_FINAL_COMPLETION_REPORT.md](docs/WORKFORGE_FINAL_COMPLETION_REPORT.md)
-> for the measured state. Builds are unsigned (see docs/ORTOOLS_DIAGNOSTIC.md); a per-user install script is included, no MSI.
+> for the measured state. Builds are unsigned (see docs/ORTOOLS_DIAGNOSTIC.md); a per-user install script is included; the Inno Setup installer definition is written but not built.
 
 ## Sections
 Dashboard, Projects (risk register, analytical cases, backups and restore), File Explorer (tabular files
