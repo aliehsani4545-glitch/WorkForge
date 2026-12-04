@@ -28,6 +28,7 @@ the service resets it per finding with :meth:`begin_finding`.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -39,12 +40,16 @@ from openpyxl.utils import coordinate_to_tuple
 
 from app.core.errors import NotFoundError, ValidationFailed, WorkForgeError
 from app.engines.cross_validation.providers import (Ambiguous, FileRef, FileResolution, NotFound,
-                                                   ScheduleModelRef)
+                                                   OptimizationModelRef, ResultRef, ScheduleModelRef)
 from app.engines.datasets import LoadedTable, list_tables, load_table
 from app.engines.file_intelligence.hashing import sha256_file
+from app.engines.optimization.model import fingerprint_model
+from app.models.optimization import SavedOptimizationModel
+from app.models.results import RESULT_ID_PATTERN, AnalysisResult
 from app.models.rules import ReferenceRule, Rule
 from app.models.xray import WorkbookXRay, XRayRecord
 from app.storage.audit import ProjectDatabases
+from app.storage.fingerprints import current_file_hashes
 from app.storage.grants import GrantService
 from app.storage.project_files import is_project_file_id
 from app.storage.schedule_store import ScheduleModel, fingerprint
@@ -244,3 +249,33 @@ class ProjectVerificationContext:
         m = ScheduleModel.model_validate_json(row["record"])
         return ScheduleModelRef(model_id=m.id, name=m.name, version=m.version, problem=m.problem,
                                 fingerprint=fingerprint(m.problem))
+
+    def get_result(self, result_id: str) -> ResultRef | None:
+        if not isinstance(result_id, str) or not re.fullmatch(RESULT_ID_PATTERN, result_id):
+            return None
+        with self._dbs.connect(self._project_id) as conn:
+            row = conn.execute("SELECT envelope FROM analysis_results WHERE id = ?", (result_id,)).fetchone()
+            hashes = current_file_hashes(conn)
+        if row is None:
+            return None
+        r = AnalysisResult.model_validate_json(row["envelope"])
+        changed, missing = [], []
+        for i in r.provenance.inputs:
+            if i.kind != "file" or not i.fingerprint:
+                continue
+            if i.ref not in hashes:
+                missing.append(i.ref)
+            elif hashes[i.ref] is not None and hashes[i.ref] != i.fingerprint:
+                changed.append(i.ref)
+        return ResultRef(result=r, changed_inputs=changed, missing_inputs=missing)
+
+    def get_optimization_model(self, model_id: str) -> OptimizationModelRef | None:
+        if not isinstance(model_id, str):
+            return None
+        with self._dbs.connect(self._project_id) as conn:
+            row = conn.execute("SELECT record FROM optimization_models WHERE id = ?", (model_id,)).fetchone()
+        if row is None:
+            return None
+        m = SavedOptimizationModel.model_validate_json(row["record"])
+        return OptimizationModelRef(model_id=m.id, name=m.name, version=m.version, model=m.model,
+                                    fingerprint=fingerprint_model(m.model))

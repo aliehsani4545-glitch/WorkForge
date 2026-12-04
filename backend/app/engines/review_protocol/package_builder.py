@@ -65,6 +65,8 @@ from typing import Any
 
 from app.core.errors import ValidationFailed, WorkForgeError
 from app.engines.review_protocol import schemas
+from app.engines.review_protocol.result_sections import (ResultEvidence, add_result_findings,
+                                                         optimization_section, results_section, scrubber)
 from app.engines.review_protocol.reviewer_instructions import build_reviewer_instructions
 from app.engines.review_protocol.scheduling_findings import (LIMITATION as SCHEDULING_LIMITATION,
                                                              METHODOLOGY as SCHEDULING_METHODOLOGY,
@@ -133,6 +135,12 @@ class PackageContext:
     anonymize_columns: list[str] = field(default_factory=list)
     anonymize_key: bytes | None = None
     schedules: list[ScheduleEvidence] = field(default_factory=list)
+    results: list[ResultEvidence] = field(default_factory=list)
+    case: dict[str, Any] | None = None  # the pinned case version, already in the package's ``case`` shape
+    optimization_models: list[dict[str, Any]] = field(default_factory=list)
+    anonymize_values: dict[str, list[Any]] = field(default_factory=dict)  # column -> distinct raw values
+    name_pairs: list[tuple[str, str]] = field(default_factory=list)  # employee name -> employee id
+    anonymize_values_truncated: bool = False
 
 
 # ---------------------------------------------------------------- helpers
@@ -636,6 +644,22 @@ def _limitations(ctx: PackageContext, anonymized: bool, inventory_truncated: boo
         out.append(SCHEDULING_LIMITATION)
     if anonymized:
         out.append(ANONYMIZATION_LIMITS)
+    if ctx.results:
+        out.append("Stored results are listed as computed; WorkForge did not run them again for this package. "
+                   "Outside the row-level modes their text metric values and finding statements are withheld.")
+        stale = [ev.result.id for ev in ctx.results if ev.stale]
+        if stale:
+            out.append(f"{len(stale)} result(s) have input files that changed or were removed since they were "
+                       f"computed ({', '.join(stale[:10])}); they describe the earlier data.")
+        if anonymized and ctx.anonymize_values_truncated:
+            out.append("Some anonymised columns had more distinct values than WorkForge collects for scrubbing "
+                       "result text; values beyond that limit may remain in result titles, metric labels or "
+                       "finding statements.")
+    if ctx.case is not None:
+        moved = [r for r in ctx.case.get("refs", []) if r.get("status") != "present"]
+        if moved:
+            out.append(f"{len(moved)} reference(s) of case version {ctx.case.get('version')} changed or are "
+                       "missing since they were pinned; see case.refs.")
     return out
 
 
@@ -666,6 +690,20 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
         _dq_findings(findings, sid, file_names.get(sid, ""), report, mode, anon_cols)
     _rule_findings(findings, ctx.rule_results, mode, anon_cols, key)
     schedule_findings(findings, ctx.schedules, make_finding_id)
+    first_result_finding = len(findings.items)
+    result_finding_ids = add_result_findings(findings, ctx.results, mode in RAW_VALUE_MODES, mode.value,
+                                             make_finding_id)
+    # Result and case text can carry entity values: names -> employee ids; anonymised values -> their pseudonyms.
+    scrubs = [x for x in (scrubber(ctx.name_pairs),
+                          scrubber((str(v), _pseudonym(v, key)) for c in sorted(anon_cols)
+                                   for v in ctx.anonymize_values.get(c, []) if v is not None)) if x is not None]
+
+    def scrub_all(value: Any) -> Any:
+        for sc in scrubs:
+            value = scrub_tree(value, sc)
+        return value
+
+    findings.items[first_result_finding:] = [scrub_all(x) for x in findings.items[first_result_finding:]]
     if len(findings.items) > MAX_FINDINGS:
         raise PackageBuildError("Too many findings for one package", details={"count": len(findings.items)})
 
@@ -687,14 +725,20 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
         "workforge_version": ctx.workforge_version,
         "export_profile": {
             "mode": mode.value,
-            "included": [_clip(s, 500) for s in ctx.included],
-            "excluded": [_clip(s, 500) for s in ctx.excluded],
+            "included": [_clip(scrub_all(s), 500) for s in ctx.included],
+            "excluded": [_clip(scrub_all(s), 500) for s in ctx.excluded],
             "anonymization": ({"applied": True, "method": ANONYMIZATION_METHOD, "limitations": ANONYMIZATION_LIMITS}
                               if anonymized else {"applied": False}),
             "privacy_notice": privacy_notice(mode, anonymized),
         },
         "sources": _sources(ctx),
     })
+    if ctx.case is not None:
+        package["case"] = scrub_all(ctx.case)
+    if ctx.results:
+        package["results"] = scrub_all(results_section(ctx.results, mode in RAW_VALUE_MODES, result_finding_ids))
+    if ctx.optimization_models and mode not in (ExportMode.anonymized, ExportMode.findings_only):
+        package["optimization"] = optimization_section(ctx.optimization_models)
     if mode != ExportMode.findings_only:
         package["workbook_structure"] = _workbook_structure(ctx)
         package["data_schemas"] = _data_schemas(ctx)
@@ -716,7 +760,8 @@ def build_review_package(ctx: PackageContext) -> dict[str, Any]:
         "reviewer_instructions": _clip(build_reviewer_instructions(
             ctx.round, ctx.methods, RESPONSE_SCHEMA_FILE, RESPONSE_EXAMPLE_FILE,
             review_id=ctx.review_id, project_id=ctx.project_id, version=schemas.LATEST_VERSION,
-            scheduling=bool(ctx.schedules)), 50000),
+            scheduling=bool(ctx.schedules), results=bool(ctx.results or ctx.case),
+            optimization="optimization" in package), 50000),
     })
     if ctx.schedules:  # employee names of included models never leave WorkForge, wherever they occur
         package = scrub_tree(package, package_scrubber(ctx.schedules))

@@ -15018,6 +15018,32 @@
             "title": "Anonymize Columns",
             "type": "array"
           },
+          "case_id": {
+            "anyOf": [
+              {
+                "pattern": "^cas_[0-9a-f]{16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Analytical case the package is built for; its version is pinned",
+            "title": "Case Id"
+          },
+          "case_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Case version to pin (default: the latest)",
+            "title": "Case Version"
+          },
           "format": {
             "$ref": "#/components/schemas/ExportFormat",
             "default": "zip"
@@ -15048,6 +15074,15 @@
           "mode": {
             "$ref": "#/components/schemas/ExportMode"
           },
+          "optimization_model_ids": {
+            "description": "Saved optimization models to include, so a reviewer can propose an optimization_scenario. Not allowed in anonymized and findings_only modes (models can hold names in set members)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Optimization Model Ids",
+            "type": "array"
+          },
           "project_file_ids": {
             "description": "Sources to describe",
             "items": {
@@ -15062,6 +15097,15 @@
             },
             "maxItems": 100,
             "title": "Questions",
+            "type": "array"
+          },
+          "result_ids": {
+            "description": "Stored analysis results to include (provenance, metrics and findings); results pinned in the selected case are added automatically",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Result Ids",
             "type": "array"
           },
           "schedule_model_ids": {
@@ -28300,6 +28344,58 @@
           }
         },
         "summary": "Record a user decision on a finding (never changes rules, files or models)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/optimization-scenario": {
+      "post": {
+        "description": "An explicit user action: the proposal is applied to a copy; the original model is unchanged.",
+        "operationId": "add_optimization_scenario_api_v1_projects__project_id__reviews_findings__finding_key__optimization_scenario_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_key",
+            "required": true,
+            "schema": {
+              "title": "Finding Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOptimizationModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Save a reviewer's optimization_scenario proposal as a new optimization model",
         "tags": [
           "reviews"
         ]

@@ -1061,6 +1061,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/optimization-scenario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a reviewer's optimization_scenario proposal as a new optimization model
+         * @description An explicit user action: the proposal is applied to a copy; the original model is unchanged.
+         */
+        post: operations["add_optimization_scenario_api_v1_projects__project_id__reviews_findings__finding_key__optimization_scenario_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/reviews/findings/{finding_key}/schedule-scenario": {
         parameters: {
             query?: never;
@@ -7623,6 +7643,16 @@ export interface components {
         ReviewExportRequest: {
             /** Anonymize Columns */
             anonymize_columns?: string[];
+            /**
+             * Case Id
+             * @description Analytical case the package is built for; its version is pinned
+             */
+            case_id?: string | null;
+            /**
+             * Case Version
+             * @description Case version to pin (default: the latest)
+             */
+            case_version?: number | null;
             /** @default zip */
             format: components["schemas"]["ExportFormat"];
             /**
@@ -7642,12 +7672,22 @@ export interface components {
             max_rows_per_table: number;
             mode: components["schemas"]["ExportMode"];
             /**
+             * Optimization Model Ids
+             * @description Saved optimization models to include, so a reviewer can propose an optimization_scenario. Not allowed in anonymized and findings_only modes (models can hold names in set members)
+             */
+            optimization_model_ids?: string[];
+            /**
              * Project File Ids
              * @description Sources to describe
              */
             project_file_ids?: string[];
             /** Questions */
             questions?: string[];
+            /**
+             * Result Ids
+             * @description Stored analysis results to include (provenance, metrics and findings); results pinned in the selected case are added automatically
+             */
+            result_ids?: string[];
             /**
              * Schedule Model Ids
              * @description Scheduling models to include: findings of the latest run and change-impact analysis of each model's current version, and the model itself without employee names
@@ -13921,6 +13961,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserDecision"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_optimization_scenario_api_v1_projects__project_id__reviews_findings__finding_key__optimization_scenario_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                finding_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOptimizationModel"];
                 };
             };
             /** @description Error envelope */

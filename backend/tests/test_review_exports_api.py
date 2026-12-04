@@ -457,7 +457,14 @@ def test_phase6_tables_are_append_only(client, services):
             assert all(fk["table"] != "project_files" for fk in conn.execute(f"PRAGMA foreign_key_list({t})"))
 
 
-def test_registry_marks_review_protocol_partial(client):
+def test_registry_marks_review_protocol_available(client):
+    # Was "partial" until results and pinned case versions in packages (with result-text pseudonymisation), the
+    # result_metric_check and optimization_scenario methods and saving optimization proposals as new models were
+    # added and tested (docs/MODULE_COMPLETION.md section 4).
     engines = {e["id"]: e for e in client.get("/api/v1/engines").json()}
     rp = engines["review_protocol"]
-    assert rp["status"] == "partial" and "review_package_export" in rp["capabilities"]
+    assert rp["status"] == "available"
+    for cap in ("review_package_export", "results_in_packages", "pinned_case_versions",
+                "result_text_pseudonymisation", "optimization_proposal_to_new_model"):
+        assert cap in rp["capabilities"]
+    assert {"result_metric_check", "optimization_scenario"} <= set(engines["cross_validation"]["capabilities"])

@@ -5,6 +5,7 @@
 import type { ApiResult, HttpMethod } from '@shared/contracts/bridge';
 
 import { api } from './bridge';
+import type { SavedOptimizationModel } from './optimizationTypes';
 import { apiPath, seg } from './paths';
 import type {
   PrecheckReport,
@@ -176,6 +177,8 @@ export const endpoints = {
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/verify`), body),
   verifyAllFindings: (projectId: string, importId: string, onlyPending = true) =>
     call<Job>('POST', apiPath(`/projects/${seg(projectId)}/reviews/imports/${seg(importId)}/verify-all`), { only_pending: onlyPending }),
+  addOptimizationScenarioFromFinding: (projectId: string, key: string) =>
+    call<SavedOptimizationModel>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/optimization-scenario`)),
   addScheduleScenarioFromFinding: (projectId: string, key: string, expectedVersion?: number) =>
     call<ScheduleModel>('POST', apiPath(`/projects/${seg(projectId)}/reviews/findings/${seg(key)}/schedule-scenario`),
       expectedVersion === undefined ? {} : { expected_version: expectedVersion }),

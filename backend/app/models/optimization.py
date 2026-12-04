@@ -511,6 +511,30 @@ class OptimizationResultPayload(ApiModel):
 
 
 # ---------------------------------------------------------------- saved models
+class OptimizationChange(ApiModel):
+    """One edit of a saved model, used by reviewer scenarios (optimization_scenario).
+
+    ``set_rhs`` / ``remove_constraint``: a constraint by name. ``set_lower_bound`` / ``set_upper_bound``: a variable
+    definition by name (all its members). ``set_objective_coef``: the coefficient of one (expanded) variable in one
+    objective (added if absent)."""
+    kind: Literal["set_rhs", "remove_constraint", "set_lower_bound", "set_upper_bound", "set_objective_coef"]
+    constraint: Ref | None = None
+    variable: Name | None = None
+    objective: Name | None = None
+    var: Ref | None = None
+    value: Number | None = Field(None, description="New value; null on a bound means unbounded")
+
+    @model_validator(mode="after")
+    def _fields(self) -> OptimizationChange:
+        need = {"set_rhs": ("constraint", "value"), "remove_constraint": ("constraint",),
+                "set_lower_bound": ("variable",), "set_upper_bound": ("variable",),
+                "set_objective_coef": ("objective", "var", "value")}[self.kind]
+        missing = [f for f in need if getattr(self, f) is None]
+        if missing:
+            raise ValueError(f"{self.kind} needs {', '.join(missing)}")
+        return self
+
+
 class OptimizationModelBody(ApiModel):
     name: str = Field(min_length=1, max_length=200)
     model: OptimizationModel

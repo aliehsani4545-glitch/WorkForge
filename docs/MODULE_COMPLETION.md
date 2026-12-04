@@ -93,10 +93,21 @@ scheduling models hold no cost data (stated in the UI help and here). Registry s
 |---|---|---|---|
 | Multiple analysis rounds, history | rounds, imports, verification responses | exists | `test_review_*`, `review-center.e2e.ts` |
 | Structured findings, evidence references | WRP schema | exists | `test_wrp_schemas` |
-| Pseudonymization | anonymized extracts | exists for files; must extend to results | |
-| Versioned case packages | packages hold files and schedule models only | gap → results-index entries and a pinned case version in packages | |
-| Recommendation verification | 9 catalogue methods (data, workbook, schedule) | gap → `result_metric_check`, `optimization_scenario` | |
-| Scenario generation | reviewer schedule scenarios → model (explicit action) | gap → the same for optimization models | |
+| Pseudonymization | anonymized extracts | done: result titles, metric keys/labels, finding statements and evidence, case labels and the package's included/excluded lists are scrubbed. Employee names of every scheduling model become ids (all modes), and values of the anonymised columns become the same `ANON-...` pseudonyms as the extracts. The values are collected from the full tables (up to 100,000 rows and 50,000 distinct values per column, otherwise a limitation is stated). Outside the row-level modes, text metric values and finding statements are withheld | `test_anonymized_values_never_leak_through_result_text` (JSON, Markdown and every zip member) |
+| Versioned case packages | packages hold files and schedule models only | done: `result_ids` adds stored results (provenance, inputs with current status, `stale`, metrics; findings as `WF-RESULT-...`). `case_id`/`case_version` pins a case version (content hash, each reference with its pinned fingerprint, current status and whether it is in the package), and the case's results are added. An included file that changed since it was pinned refuses the export (`case_reference_changed`). All new schema sections are optional additions to WRP 1.0, so older packages still validate | `test_results_are_listed_with_provenance_and_withheld_outside_row_modes`, `test_case_version_is_pinned_and_changed_files_are_refused` |
+| Recommendation verification | 9 catalogue methods (data, workbook, schedule) | done: 11 methods. `result_metric_check` compares a stored metric: not computable means NOT_VERIFIABLE (never 0), and a unit or basis mismatch means NOT_VERIFIABLE. It says when inputs changed. `optimization_scenario` solves the current model and the proposal deterministically. CONTRADICTED is used only on proven infeasibility, or when the scenario is proven optimal and not better; time-limited without decision means NOT_VERIFIABLE | `test_result_and_optimization_methods.py` (9 tests), `test_reviewer_proposals_are_verified_and_saved_only_by_explicit_action`, `review-center.e2e.ts` (optimization test) |
+| Scenario generation | reviewer schedule scenarios → model (explicit action) | done: "Save as new model" in the Review Center applies an optimization proposal to a copy. Saved optimization models keep no version history, so the original is never edited in place. The copy's `source` names the finding; a second save is refused; an audit entry is written. A `models` comparison shows the difference | `test_reviewer_proposals_are_verified_and_saved_only_by_explicit_action`, `OptimizationProposal.test.tsx`, `review-center.e2e.ts` |
 | Historical review comparisons | `reviews` comparison kind, review compare | exists | `test_reviews_comparison_is_stored` |
 | Audit trails | activity log | exists | `_activity` assertions in the API tests |
 | Claude external, no AI API | file-based | exists | dependency check (RELEASE_AUDIT) |
+
+**Review Protocol verdict: complete.** Every row is exists or done; registry status `available`
+(`test_registry_marks_review_protocol_available`).
+
+**Remaining limitations:**
+- Pseudonymisation is exact-text replacement. A value written differently in result text (other case, abbreviation,
+  inside a longer word) is not replaced, and values shorter than 2 characters are not scrubbed.
+- Optimization models are refused in anonymized and findings_only packages. Their set members can hold names that
+  cannot be pseudonymised without breaking the model's references.
+- `result_metric_check` compares stored values; it does not re-run the analysis.
+- Saved optimization models have no version history; a proposal is saved as a new model, not as a new version.

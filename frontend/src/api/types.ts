@@ -1040,6 +1040,13 @@ export interface ReviewExportRequest {
   questions: string[];
   /** Scheduling models whose current results are included (employee names withheld). */
   schedule_model_ids?: string[];
+  /** Stored results to include (provenance, metrics, findings); the case's pinned results are added. */
+  result_ids?: string[];
+  /** Analytical case the package is built for; its version is pinned. */
+  case_id?: string | null;
+  case_version?: number | null;
+  /** Saved optimization models to include (not allowed in anonymized and findings_only modes). */
+  optimization_model_ids?: string[];
   /** Must be true for the export job; preview accepts false. */
   user_confirmed_contents: boolean;
 }

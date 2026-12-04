@@ -4,7 +4,10 @@ import { useState } from 'react';
 import type { ApiResult } from '@shared/contracts/bridge';
 
 import { useBackendApi, useBackendStatus } from '@/api/backendStatus';
+import { caseApi } from '@/api/caseApi';
 import { endpoints } from '@/api/endpoints';
+import { optimizationApi } from '@/api/optimizationApi';
+import { resultsApi } from '@/api/resultsApi';
 import {
   REVIEW_EXPORT_BOUNDS,
   type ExportFormat,
@@ -32,9 +35,15 @@ interface FormState {
   questions: string[];
   format: ExportFormat;
   scheduleModelIds: string[];
+  resultIds: string[];
+  caseId: string;
+  optimizationModelIds: string[];
 }
 
-const INITIAL: FormState = { fileIds: [], mode: 'metadata_only', sheets: [], tables: [], maxRows: '200', anonymize: '', questions: [], format: 'zip', scheduleModelIds: [] };
+/** Modes in which optimization models cannot be included (set members can hold names; not pseudonymised). */
+const NO_MODEL_MODES: readonly ExportMode[] = ['anonymized', 'findings_only'];
+
+const INITIAL: FormState = { fileIds: [], mode: 'metadata_only', sheets: [], tables: [], maxRows: '200', anonymize: '', questions: [], format: 'zip', scheduleModelIds: [], resultIds: [], caseId: '', optimizationModelIds: [] };
 
 function toggle(list: string[], value: string, on: boolean): string[] {
   return on ? (list.includes(value) ? list : [...list, value]) : list.filter((v) => v !== value);
@@ -51,6 +60,9 @@ function buildRequest(f: FormState): ReviewExportRequest {
     anonymize_columns: f.mode === 'anonymized' ? splitList(f.anonymize) : [],
     questions: f.questions.map((q) => q.trim()).filter(Boolean),
     ...(f.scheduleModelIds.length > 0 ? { schedule_model_ids: f.scheduleModelIds } : {}),
+    ...(f.resultIds.length > 0 ? { result_ids: f.resultIds } : {}),
+    ...(f.caseId ? { case_id: f.caseId } : {}),
+    ...(f.optimizationModelIds.length > 0 && !NO_MODEL_MODES.includes(f.mode) ? { optimization_model_ids: f.optimizationModelIds } : {}),
     user_confirmed_contents: false,
   };
 }
@@ -173,6 +185,10 @@ export function ExportForm({ files }: { files: readonly ProjectFile[] }) {
   const [previewError, setPreviewError] = useState<ApiError | null>(null);
 
   const models = useBackendApi(() => endpoints.listScheduleModels(ctx.project.id), [ctx.project.id]);
+  const results = useBackendApi(() => resultsApi.list(ctx.project.id, { limit: 50 }), [ctx.project.id]);
+  const cases = useBackendApi(() => caseApi.list(ctx.project.id), [ctx.project.id]);
+  const optModels = useBackendApi(() => optimizationApi.listModels(ctx.project.id), [ctx.project.id]);
+  const noModels = NO_MODEL_MODES.includes(form.mode);
   const jobState = ctx.exportJobs.get(EXPORT_KEY);
   const running = isKeyedJobActive(jobState);
 
@@ -238,6 +254,35 @@ export function ExportForm({ files }: { files: readonly ProjectFile[] }) {
             {(models.data ?? []).map((m) => (
               <Checkbox key={m.id} label={`${m.name} (${m.employees} staff, v${m.version})`} checked={form.scheduleModelIds.includes(m.id)}
                 onChange={(on) => edit({ scheduleModelIds: toggle(form.scheduleModelIds, m.id, on) })} />
+            ))}
+          </fieldset>
+        )}
+
+        {(cases.data ?? []).length > 0 && (
+          <div className="max-w-md">
+            <Select label="Case (pins its current version; its results are included)" value={form.caseId}
+              onChange={(caseId) => edit({ caseId })}
+              options={[{ value: '', label: 'No case' }, ...(cases.data ?? []).map((c) => ({ value: c.id, label: `${c.name} (v${c.latest_version})` }))]} />
+          </div>
+        )}
+
+        {(results.data ?? []).length > 0 && (
+          <fieldset className="flex flex-col gap-1" data-testid="export-results">
+            <legend className="mb-1 text-xs font-medium text-fg-muted">Stored results to include (provenance, metrics and findings; outside the row-level modes text values and finding statements are withheld)</legend>
+            {(results.data ?? []).map((r) => (
+              <Checkbox key={r.id} label={`${r.title} (${r.module} · ${r.kind})`} checked={form.resultIds.includes(r.id)}
+                onChange={(on) => edit({ resultIds: toggle(form.resultIds, r.id, on) })} />
+            ))}
+          </fieldset>
+        )}
+
+        {(optModels.data ?? []).length > 0 && (
+          <fieldset className="flex flex-col gap-1" data-testid="export-optimization-models">
+            <legend className="mb-1 text-xs font-medium text-fg-muted">Optimization models to include in full, so the reviewer can propose a scenario{noModels ? ' (not available in this mode: models can hold names)' : ''}</legend>
+            {(optModels.data ?? []).map((m) => (
+              <Checkbox key={m.id} label={`${m.name} (v${m.version})`} disabled={noModels}
+                checked={!noModels && form.optimizationModelIds.includes(m.id)}
+                onChange={(on) => edit({ optimizationModelIds: toggle(form.optimizationModelIds, m.id, on) })} />
             ))}
           </fieldset>
         )}

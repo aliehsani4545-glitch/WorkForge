@@ -97,6 +97,34 @@ def render_package_markdown(package: dict[str, Any]) -> str:
         [s["source_id"], s["file_name"], s["size_bytes"], s["sha256"],
          ", ".join(sh["name"] for sh in s.get("sheets", []))] for s in p["sources"]]), ""]
 
+    if "case" in p:
+        c = p["case"]
+        lines += ["## Case", "", f"Case {cell(c.get('name', ''))} ({c['case_id']}), version {c['version']}, content "
+                  f"hash {c['content_hash']}", "",
+                  table(["Kind", "Reference", "Label", "Pinned fingerprint", "Status now", "In this package"],
+                        [[r["kind"], r["ref"], r.get("label", ""), r.get("pinned_fingerprint"), r["status"],
+                          "yes" if r.get("included") else "no"] for r in c["refs"]]), ""]
+    if "results" in p:
+        lines += ["## Stored results", ""]
+        for r in p["results"]:
+            lines += [f"### {cell(r['title'])} ({r['result_id']})", "",
+                      f"{r['module']} / {r['kind']}, {r.get('engine', '')} {r.get('engine_version', '')}, created "
+                      f"{r['created_at']}" + (" — **stale: an input file changed since**" if r.get("stale") else ""),
+                      ""]
+            if r["metrics"]:
+                lines += [table(["Key", "Label", "Value", "Unit", "Basis"],
+                                [[m["key"], m["label"], m["value"], m.get("unit"), m["basis"]]
+                                 for m in r["metrics"]]), ""]
+            if r.get("metrics_withheld"):
+                lines += [f"{r['metrics_withheld']} text metric value(s) withheld in this mode.", ""]
+    if "optimization" in p:
+        lines += ["## Optimization models", "",
+                  table(["Model", "Name", "Version", "Fingerprint", "Variables", "Constraints", "Objectives"],
+                        [[m["model_id"], m.get("name", ""), m["version"], m["model_fingerprint"],
+                          len(m["model"].get("variables", [])), len(m["model"].get("constraints", [])),
+                          len(m["model"].get("objectives", []))] for m in p["optimization"]["models"]]),
+                  "", "Full models are in `review_package.json` (field `optimization`).", ""]
+
     lines += ["## Findings", ""]
     for cls in _CLASS_ORDER:
         group = [f for f in p["findings"] if f["finding_class"] == cls]

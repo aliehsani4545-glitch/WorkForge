@@ -13,7 +13,7 @@ from typing import Any
 
 from ..outcome import MethodResult
 from ..providers import FileRef, VerificationContext
-from . import formula, intervals, rule_cell, schedule, table_checks, workload
+from . import formula, intervals, optimization, results, rule_cell, schedule, table_checks, workload
 
 MethodFn = Callable[[dict[str, Any], VerificationContext, FileRef | None], MethodResult]
 
@@ -27,4 +27,6 @@ IMPLEMENTATIONS: dict[str, MethodFn] = {
     "rule_check": rule_cell.rule_check,
     "cell_value_check": rule_cell.cell_value_check,
     "schedule_scenario": schedule.run,
+    "result_metric_check": results.run,
+    "optimization_scenario": optimization.run,
 }

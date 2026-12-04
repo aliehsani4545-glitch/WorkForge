@@ -93,7 +93,9 @@ def build_services(settings: Settings) -> Services:
     grants = GrantService(catalog, app_settings)
     jobs = JobManager()
     xray = XRayService(project_dbs, projects, grants, audit, jobs)
-    reviews = ReviewService(layout, project_dbs, projects, grants, audit, jobs, app_version=settings.version)
+    cases = CaseService(project_dbs, projects, audit)
+    reviews = ReviewService(layout, project_dbs, projects, grants, audit, jobs, app_version=settings.version,
+                            cases=cases)
     scheduling = ScheduleService(project_dbs, projects, audit, jobs)
     structure = StructureService(project_dbs, projects, grants, audit, jobs, xray)
     quality = QualityService(project_dbs, projects, grants, audit, jobs)
@@ -126,7 +128,7 @@ def build_services(settings: Settings) -> Services:
         simulation=simulation,
         optimization=optimization,
         risk_register=RiskRegisterService(project_dbs, projects, review_loop),
-        cases=CaseService(project_dbs, projects, audit),
+        cases=cases,
         reports=ReportService(project_dbs, projects, audit, results),
         comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop,
                                      optimization=optimization, simulation=simulation),

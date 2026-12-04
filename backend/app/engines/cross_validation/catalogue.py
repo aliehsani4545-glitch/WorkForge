@@ -158,6 +158,54 @@ CATALOGUE: list[MethodDescriptor] = [
             "time_limit_seconds": {"type": "number", "minimum": 1, "maximum": 60, "default": 10,
                                    "description": "Per solve; the method solves twice"},
         }, ["model_id", "changes"])),
+    MethodDescriptor(
+        method_id="result_metric_check", version=VERSION, status="available",
+        title="Stored result metric check",
+        description=(
+            "Compares one metric of a stored analysis result (results[] in the package) with an expected value: "
+            "eq (within the larger of absolute_tolerance and relative_tolerance x |expected|), le, ge, lt or gt. "
+            "Nothing is recomputed. A metric stored as not computable, or a unit/basis that differs from the "
+            "stored one, gives NOT_VERIFIABLE (values in different units are never compared). When an input file "
+            "of the result changed since it was computed, the outcome says the value describes the earlier data."),
+        applicable_categories=["result_metric", "calculation_error", "logical_inconsistency", "risk",
+                               "improvement"],
+        parameters_schema=_schema({
+            "result_id": {"type": "string", "pattern": "^RES-[0-9]{8}-[0-9a-f]{12}$",
+                          "description": "results[].result_id from the package"},
+            "metric_key": {"type": "string", "minLength": 1, "maxLength": 120},
+            "expected": {"type": ["number", "string", "boolean"], "maxLength": 500},
+            "comparison": {"enum": ["eq", "le", "ge", "lt", "gt"], "default": "eq"},
+            "absolute_tolerance": {"type": "number", "minimum": 0, "default": 0},
+            "relative_tolerance": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "unit": {"type": "string", "maxLength": 40, "description": "Unit of the expected value, if stated"},
+            "basis": {"type": "string", "maxLength": 40, "description": "measured / calculated / ... if stated"},
+        }, ["result_id", "metric_key", "expected"])),
+    MethodDescriptor(
+        method_id="optimization_scenario", version=VERSION, status="available",
+        title="Optimization scenario",
+        description=(
+            "Applies proposed changes (optimization.scenario_change_kinds in the package) to a copy of the current "
+            "version of a saved optimization model, solves the current model and the scenario with the same "
+            "deterministic settings (one worker, seed 0) and reads the independent constraint check of each "
+            "solution. claim 'feasible': CONFIRMED when the scenario has a verified solution, CONTRADICTED only "
+            "when the solver proves it infeasible. claim 'better': CONFIRMED when the scenario's objective beats "
+            "the current model's proven optimum; CONTRADICTED when it does not and the scenario is proven optimal; "
+            "otherwise PARTIALLY_CONFIRMED. Unknown names, a changed model (model_fingerprint), an unbounded "
+            "scenario or no decision within the time limit give NOT_VERIFIABLE. The saved model is never changed; "
+            "a user may save the proposal as a new model from the Review Center."),
+        applicable_categories=["optimization_scenario", "optimization_recommendation", "improvement"],
+        parameters_schema=_schema({
+            "model_id": {"type": "string", "pattern": "^opm_[0-9a-f]{16}$",
+                         "description": "optimization.models[].model_id from the package"},
+            "model_fingerprint": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$",
+                                  "description": "optimization.models[].model_fingerprint; the proposal is not run "
+                                                 "if the model changed since"},
+            "changes": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object"},
+                        "description": "e.g. {\"kind\": \"set_rhs\", \"constraint\": \"cap_A\", \"value\": 12}"},
+            "claim": {"enum": ["feasible", "better"], "default": "feasible"},
+            "time_limit_seconds": {"type": "number", "minimum": 1, "maximum": 60, "default": 10,
+                                   "description": "Per solve; the method solves twice"},
+        }, ["model_id", "changes"])),
 ]
 
 CATALOGUE_BY_ID: dict[str, MethodDescriptor] = {m.method_id: m for m in CATALOGUE}

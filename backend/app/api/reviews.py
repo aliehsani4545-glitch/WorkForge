@@ -23,6 +23,7 @@ from pydantic import Field
 from app.core.services import Services, get_services
 from app.engines.review_protocol.compare import ReviewComparison
 from app.models.common import ApiModel, Job
+from app.models.optimization import SavedOptimizationModel
 from app.models.reviews import (
     Finding,
     MethodDescriptor,
@@ -198,6 +199,15 @@ def add_schedule_scenario(project_id: str, finding_key: str, svc: Svc,
     """An explicit user action: the model's baseline is unchanged; the scenario is solved in the Scheduling Lab."""
     finding = svc.review_loop.get_finding(project_id, finding_key).finding
     return svc.scheduling.add_review_scenario(project_id, finding, (body or ReviewScenarioRequest()).expected_version)
+
+
+@router.post("/projects/{project_id}/reviews/findings/{finding_key}/optimization-scenario",
+             response_model=SavedOptimizationModel, status_code=201,
+             summary="Save a reviewer's optimization_scenario proposal as a new optimization model")
+def add_optimization_scenario(project_id: str, finding_key: str, svc: Svc) -> SavedOptimizationModel:
+    """An explicit user action: the proposal is applied to a copy; the original model is unchanged."""
+    finding = svc.review_loop.get_finding(project_id, finding_key).finding
+    return svc.optimization.add_review_scenario(project_id, finding)
 
 
 # ---------------------------------------------------------------- history / internal findings

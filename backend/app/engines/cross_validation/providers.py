@@ -14,6 +14,8 @@ from typing import Any, Protocol, runtime_checkable
 import polars as pl
 
 from app.engines.datasets import LoadedTable
+from app.models.optimization import OptimizationModel
+from app.models.results import AnalysisResult
 from app.models.rules import Rule
 from app.models.scheduling import SchedulingProblem
 from app.models.xray import WorkbookXRay
@@ -38,6 +40,26 @@ class ScheduleModelRef:
     version: int
     problem: SchedulingProblem
     fingerprint: str  # SHA-256 of the canonical problem JSON, as in review packages
+
+
+@dataclass(frozen=True)
+class ResultRef:
+    """A stored analysis result and whether its input files are unchanged (read-only)."""
+
+    result: AnalysisResult
+    changed_inputs: list[str] = field(default_factory=list)  # file ids whose SHA-256 differs now
+    missing_inputs: list[str] = field(default_factory=list)  # file ids no longer in the project
+
+
+@dataclass(frozen=True)
+class OptimizationModelRef:
+    """The current version of a saved optimization model (read-only)."""
+
+    model_id: str
+    name: str
+    version: int
+    model: OptimizationModel
+    fingerprint: str  # SHA-256 of the canonical model JSON, as in review packages
 
 
 @dataclass(frozen=True)
@@ -99,4 +121,12 @@ class VerificationContext(Protocol):
 
     def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
         """Current version of a scheduling model, or ``None`` if the project has no such model."""
+        ...
+
+    def get_result(self, result_id: str) -> ResultRef | None:
+        """A stored analysis result, or ``None`` if the project has no such result."""
+        ...
+
+    def get_optimization_model(self, model_id: str) -> OptimizationModelRef | None:
+        """Current version of a saved optimization model, or ``None``."""
         ...

@@ -96,6 +96,32 @@ SCHEDULING_TEXT = "\n".join([
 ])
 
 
+RESULTS_TEXT = "\n".join([
+    "## Stored results and the case",
+    "",
+    "The package's `results` section lists stored WorkForge analyses with their provenance and metrics; their "
+    "findings appear in `findings` with `WF-RESULT-...` ids. A result marked `stale` was computed from input files "
+    "that have changed since. To dispute or confirm a metric, write a finding with `suggested_verification` "
+    "`{\"method\": \"result_metric_check\", \"parameters\": {\"result_id\": ..., \"metric_key\": ..., "
+    "\"expected\": ..., \"comparison\": \"eq\"}}` and state the unit when you give one; values in different "
+    "units are not compared. When a `case` section is present, it names the case version this package was built "
+    "for and whether each pinned item is unchanged.",
+])
+
+OPTIMIZATION_TEXT = "\n".join([
+    "## Optimization models",
+    "",
+    "The package's `optimization` section contains saved optimization models (variables, constraints, objectives). "
+    "To propose a change, write a finding with `finding_type` \"recommendation\", category "
+    "\"optimization_recommendation\", and `suggested_verification` `{\"method\": \"optimization_scenario\", "
+    "\"parameters\": {\"model_id\": ..., \"model_fingerprint\": ..., \"changes\": [...], \"claim\": "
+    "\"feasible\" or \"better\"}}`, copying `model_id` and `model_fingerprint` from `optimization.models[]` and "
+    "using only the change kinds in `optimization.scenario_change_kinds` with names from the model. WorkForge "
+    "solves the current model and your scenario with the same deterministic settings and reports measured "
+    "results; it never changes the saved model. A user may save your proposal as a new model.",
+])
+
+
 def _param_names(method: MethodDescriptor) -> list[str]:
     props = method.parameters_schema.get("properties") if isinstance(method.parameters_schema, dict) else None
     return sorted(props) if isinstance(props, dict) else []
@@ -141,12 +167,15 @@ def _response_section(response_schema_file: str, example_file: str, review_id: s
 def build_reviewer_instructions(round: int, methods: list[MethodDescriptor], response_schema_file: str,
                                 example_file: str, *, review_id: str = "<review_id from the package>",
                                 project_id: str = "<project_id from the package>",
-                                version: str = "1.0", scheduling: bool = False) -> str:
+                                version: str = "1.0", scheduling: bool = False, results: bool = False,
+                                optimization: bool = False) -> str:
     return "\n\n".join([
         "# Reviewer instructions",
         BASE_INSTRUCTION,
         method_catalogue_text(methods),
         *([SCHEDULING_TEXT] if scheduling else []),
+        *([RESULTS_TEXT] if results else []),
+        *([OPTIMIZATION_TEXT] if optimization else []),
         _response_section(response_schema_file, example_file, review_id, project_id, round, version),
     ])
 

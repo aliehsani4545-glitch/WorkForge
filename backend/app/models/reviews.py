@@ -75,6 +75,17 @@ class ReviewExportRequest(ApiModel):
         default_factory=list, max_length=50,
         description="Scheduling models to include: findings of the latest run and change-impact analysis of each "
                     "model's current version, and the model itself without employee names")
+    result_ids: list[str] = Field(
+        default_factory=list, max_length=50,
+        description="Stored analysis results to include (provenance, metrics and findings); results pinned in the "
+                    "selected case are added automatically")
+    case_id: str | None = Field(None, pattern=r"^cas_[0-9a-f]{16}$",
+                                description="Analytical case the package is built for; its version is pinned")
+    case_version: int | None = Field(None, ge=1, description="Case version to pin (default: the latest)")
+    optimization_model_ids: list[str] = Field(
+        default_factory=list, max_length=20,
+        description="Saved optimization models to include, so a reviewer can propose an optimization_scenario. "
+                    "Not allowed in anonymized and findings_only modes (models can hold names in set members)")
     user_confirmed_contents: bool = Field(
         description="Must be true: the user has reviewed the stated export contents")
 

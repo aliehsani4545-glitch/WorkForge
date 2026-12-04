@@ -55,6 +55,8 @@ from typing import Any, Literal
 
 from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.engines.cross_validation.catalogue import CATALOGUE
+from app.engines.optimization.model import fingerprint_model
+from app.engines.review_protocol.result_sections import ResultEvidence
 from app.engines.review_protocol.scheduling_findings import ScheduleEvidence
 from app.engines.datasets import load_table
 from app.engines.file_intelligence.hashing import sha256_file
@@ -69,10 +71,13 @@ from app.models.data_quality import DataQualityRecord
 from app.models.files import InspectionRecord, TableInspection
 from app.models.reviews import ExportFormat, ExportMode, MethodDescriptor, ReviewExport, ReviewExportPreview, \
     ReviewExportRequest
+from app.models.optimization import SavedOptimizationModel
+from app.models.results import RESULT_ID_PATTERN, AnalysisResult
 from app.models.rules import Rule, RuleRun
 from app.models.xray import XRayRecord
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.db import transaction
+from app.storage.fingerprints import current_file_hashes
 from app.storage.grants import GrantService
 from app.storage.layout import DataLayout
 from app.storage.project_files import is_project_file_id
@@ -153,6 +158,14 @@ class ExportPlan:
     privacy_notice: str
     estimated_size_bytes: int
     schedules: list[ScheduleEvidence] = field(default_factory=list)
+    results: list[ResultEvidence] = field(default_factory=list)
+    case: dict[str, Any] | None = None
+    optimization_models: list[dict[str, Any]] = field(default_factory=list)
+    name_pairs: list[tuple[str, str]] = field(default_factory=list)
+
+
+MAX_SCRUB_VALUES = 50_000
+NO_MODEL_MODES = frozenset({ExportMode.anonymized, ExportMode.findings_only})
 
 
 def _source_grid_labels(conn: sqlite3.Connection, model: Any) -> list[str]:
@@ -175,7 +188,8 @@ def _source_grid_labels(conn: sqlite3.Connection, model: Any) -> list[str]:
     return []
 
 
-def reference_index(package: dict[str, Any], schedules: list[ScheduleEvidence]) -> dict[str, Any]:
+def reference_index(package: dict[str, Any], schedules: list[ScheduleEvidence],
+                    plan: ExportPlan | None = None) -> dict[str, Any]:
     """Identifiers in a review package that a reviewer may cite back (checked on response import).
 
     Scheduling models come from the export plan, not the package's ``scheduling`` section, so a findings-only
@@ -183,7 +197,16 @@ def reference_index(package: dict[str, Any], schedules: list[ScheduleEvidence]) 
     """
     models = {ev.model_id: {"fingerprint": ev.fingerprint, "employees": sorted(e.id for e in ev.problem.employees),
                             "shifts": sorted(sh.id for sh in ev.problem.shifts)} for ev in schedules}
-    return {"finding_ids": sorted(f["finding_id"] for f in package.get("findings", [])), "schedule_models": models}
+    out: dict[str, Any] = {"finding_ids": sorted(f["finding_id"] for f in package.get("findings", [])),
+                           "schedule_models": models}
+    if plan is not None:
+        out["result_ids"] = sorted(ev.result.id for ev in plan.results)
+        out["optimization_models"] = {m["model_id"]: {"fingerprint": m["model_fingerprint"], "version": m["version"]}
+                                      for m in plan.optimization_models}
+        if plan.case is not None:
+            out["case"] = {"case_id": plan.case["case_id"], "version": plan.case["version"],
+                           "content_hash": plan.case["content_hash"]}
+    return out
 
 
 def _line(text: str) -> str:
@@ -302,6 +325,24 @@ def describe_export(request: ReviewExportRequest, sources: list[SourceSnapshot],
     return [_line(s) for s in inc], [_line(s) for s in exc], privacy_notice(mode, anonymized)
 
 
+def _extra_contents(request: ReviewExportRequest, results: list[ResultEvidence], case: dict[str, Any] | None,
+                    opt_models: list[dict[str, Any]]) -> list[str]:
+    out = []
+    if case is not None:
+        moved = sum(1 for r in case["refs"] if r["status"] != "present")
+        out.append(f"Case '{case['name']}' version {case['version']} (pinned references with their fingerprints and "
+                   f"current status; {moved} changed or missing)")
+    if results:
+        raw = request.mode in RAW_VALUE_MODES
+        out.append(f"{len(results)} stored result(s) with provenance and metrics"
+                   + (", and their findings" if raw else "; text metric values and finding statements withheld")
+                   + f": {_names([ev.result.title for ev in results])}")
+    if opt_models:
+        out.append(f"{len(opt_models)} saved optimization model(s) in full (variables, constraints, objectives, set "
+                   f"members): {_names([m['name'] for m in opt_models])}")
+    return [_line(x) for x in out]
+
+
 def _estimate_size(request: ReviewExportRequest, sources: list[SourceSnapshot]) -> int:
     """Rough uncompressed size of the package JSON."""
     mode = request.mode
@@ -342,8 +383,10 @@ def validate_request(request: ReviewExportRequest, *, require_confirmation: bool
 # ---------------------------------------------------------------- service
 class ReviewService:
     def __init__(self, layout: DataLayout, databases: ProjectDatabases, projects: ProjectService,
-                 grants: GrantService, audit: AuditService, jobs: JobRunner, *, app_version: str) -> None:
+                 grants: GrantService, audit: AuditService, jobs: JobRunner, *, app_version: str,
+                 cases: Any = None) -> None:
         self._layout = layout
+        self._cases = cases  # CaseService; optional so older call sites keep working
         self._dbs = databases
         self._projects = projects
         self._grants = grants
@@ -445,6 +488,15 @@ class ReviewService:
                                            for x in conn.execute("SELECT record FROM rules").fetchall())}
             sources = [self._snapshot(conn, fid, request, run, rules) for fid in file_ids]
             schedules = [self._schedule_evidence(conn, mid) for mid in dict.fromkeys(request.schedule_model_ids)]
+            case = self._case_section(project_id, request) if request.case_id else None
+            result_ids = list(dict.fromkeys([*request.result_ids, *[r["ref"] for r in (case or {}).get("refs", [])
+                                                                     if r["kind"] == "result"
+                                                                     and r["status"] != "missing"]]))
+            results = self._results(conn, result_ids)
+            opt_models = self._optimization_models(conn, request)
+            name_pairs = self._name_pairs(conn) if (results or case) else []
+        if case is not None:
+            self._check_case(case, file_ids, results, request, opt_models)
         if request.mode == ExportMode.anonymized and request.max_rows_per_table > 0:
             columns = {c.name for s in sources for t in s.extract_tables if t.row_count > 0 for c in t.columns}
             if columns and not columns & set(request.anonymize_columns):
@@ -453,12 +505,121 @@ class ReviewService:
                                        details={"anonymize_columns": request.anonymize_columns,
                                                 "available_columns": sorted(columns)[:200]})
         included, excluded, notice = describe_export(request, sources, schedules)
+        included += _extra_contents(request, results, case, opt_models)
         return ExportPlan(project_id=project_id, project_name=project.name, request=request, sources=sources,
-                          schedules=schedules,
+                          schedules=schedules, results=results, case=case, optimization_models=opt_models,
+                          name_pairs=name_pairs,
                           rule_run_id=run.run_id if run is not None and any(s.rule_results for s in sources)
                           else None,
                           included=included, excluded=excluded, privacy_notice=notice,
                           estimated_size_bytes=_estimate_size(request, sources))
+
+    # ------------------------------------------------------------- results, case, optimization models
+    @staticmethod
+    def _results(conn: sqlite3.Connection, result_ids: list[str]) -> list[ResultEvidence]:
+        hashes = current_file_hashes(conn)
+        out = []
+        for rid in result_ids:
+            row = (conn.execute("SELECT envelope FROM analysis_results WHERE id = ?", (rid,)).fetchone()
+                   if re.fullmatch(RESULT_ID_PATTERN, rid) else None)
+            if row is None:
+                raise NotFoundError("Result not found", code="result_not_found", details={"result_id": rid})
+            r = AnalysisResult.model_validate_json(row["envelope"])
+            status = {}
+            for i in r.provenance.inputs:
+                if i.kind == "file" and i.fingerprint:
+                    now = hashes.get(i.ref, "__missing__")
+                    status[i.ref] = ("missing" if now == "__missing__" else
+                                     "changed" if now is not None and now != i.fingerprint else "present")
+            out.append(ResultEvidence(result=r, input_status=status))
+        return out
+
+    def _case_section(self, project_id: str, request: ReviewExportRequest) -> dict[str, Any]:
+        if self._cases is None:  # pragma: no cover - wired in services
+            raise ValidationFailed("Cases are not available here", code="cases_unavailable")
+        d = self._cases.get(project_id, request.case_id, request.case_version)
+        return {"case_id": d.case.id, "name": d.case.name[:200], "version": d.version.version,
+                "case_version_id": d.version.id, "content_hash": d.version.content_hash,
+                "refs": [{"kind": x.ref.kind, "ref": x.ref.ref, "table_id": x.ref.table_id, "role": x.ref.role,
+                          "label": x.ref.label[:300], "pinned_fingerprint": x.ref.fingerprint, "status": x.status,
+                          "included": False} for x in d.resolved]}
+
+    @staticmethod
+    def _check_case(case: dict[str, Any], file_ids: list[str], results: list[ResultEvidence],
+                    request: ReviewExportRequest, opt_models: list[dict[str, Any]]) -> None:
+        """Mark which pinned items the package contains; refuse when an included file differs from its pin."""
+        included = {("file", f) for f in file_ids} | {("table", f) for f in file_ids}
+        included |= {("result", ev.result.id) for ev in results}
+        included |= {("schedule_model", m) for m in request.schedule_model_ids}
+        included |= {("optimization_model", m["model_id"]) for m in opt_models}
+        bad = []
+        for r in case["refs"]:
+            r["included"] = (r["kind"], r["ref"]) in included
+            if r["included"] and r["kind"] in ("file", "table") and r["status"] != "present":
+                bad.append(f"{r['label']} ({r['status']})")
+        if bad:
+            raise ConflictError("Files pinned in the case have changed or are missing since they were pinned; pin a "
+                                "new case version or leave them out of the package", code="case_reference_changed",
+                                details={"references": bad[:50], "case_id": case["case_id"],
+                                         "version": case["version"]})
+
+    @staticmethod
+    def _optimization_models(conn: sqlite3.Connection, request: ReviewExportRequest) -> list[dict[str, Any]]:
+        ids = list(dict.fromkeys(request.optimization_model_ids))
+        if ids and request.mode in NO_MODEL_MODES:
+            raise ValidationFailed(f"Optimization models cannot be included in {request.mode.value} mode: their set "
+                                   "members and labels can hold names and are not pseudonymised",
+                                   code="optimization_models_not_allowed")
+        out = []
+        for mid in ids:
+            row = conn.execute("SELECT record FROM optimization_models WHERE id = ?", (mid,)).fetchone()
+            if row is None:
+                raise NotFoundError("Optimization model not found", code="optimization_model_not_found",
+                                    details={"model_id": mid})
+            m = SavedOptimizationModel.model_validate_json(row["record"])
+            out.append({"model_id": m.id, "name": m.name[:200], "version": m.version,
+                        "model_fingerprint": fingerprint_model(m.model), "model": m.model.model_dump(mode="json"),
+                        "latest_result_id": None})
+        return out
+
+    @staticmethod
+    def _name_pairs(conn: sqlite3.Connection) -> list[tuple[str, str]]:
+        """Employee name -> id for every scheduling model of the project (result text never carries names)."""
+        from app.storage.schedule_store import ScheduleModel
+        pairs = []
+        for row in conn.execute("SELECT record FROM schedule_models ORDER BY id").fetchall():
+            m = ScheduleModel.model_validate_json(row["record"])
+            pairs += [(e.name.strip(), e.id) for e in m.problem.employees if e.name.strip()]
+            pairs += [(lb, f"{m.id}-excluded-line-{k}") for k, lb in enumerate(_source_grid_labels(conn, m), 1)]
+        return pairs
+
+    def _anonymize_values(self, ctx: JobContext, plan: ExportPlan) -> tuple[dict[str, list[Any]], bool]:
+        """Distinct values of the anonymised columns over the selected files' full tables, used to scrub result and
+        case text (the data extracts cover only the first rows)."""
+        request = plan.request
+        cols = set(request.anonymize_columns)
+        if request.mode not in DATA_MODES or not cols or not (plan.results or plan.case):
+            return {}, False
+        values: dict[str, set[Any]] = {}
+        truncated = False
+        for s in plan.sources:
+            tables = [t for t in s.inspection.inspection.tables if cols & {c.name for c in t.columns}]
+            if not tables:
+                continue
+            path = self._grants.resolve_grant(s.grant_id)
+            for t in tables:
+                ctx.check_cancelled()
+                loaded = load_table(path, t.table_id, max_rows=100_000, cancel_check=ctx.check_cancelled)
+                truncated |= loaded.truncated
+                for c in cols & set(loaded.df.columns):
+                    bucket = values.setdefault(c, set())
+                    for v in loaded.df.get_column(c).unique().to_list():
+                        if len(bucket) >= MAX_SCRUB_VALUES:
+                            truncated = True
+                            break
+                        if v is not None:
+                            bucket.add(to_json_safe(v))
+        return {c: sorted(v, key=str) for c, v in values.items()}, truncated
 
     def preview(self, project_id: str, request: ReviewExportRequest) -> ReviewExportPreview:
         plan = self._plan(project_id, request, require_confirmation=False)
@@ -517,6 +678,7 @@ class ReviewService:
         request = plan.request
         ctx.report(0.0, "Collecting sources")
         extracts = self._load_extracts(ctx, plan) if request.mode in DATA_MODES else []
+        anon_values, anon_truncated = self._anonymize_values(ctx, plan)
         ctx.check_cancelled()
         ctx.report(0.7, "Building review package")
         exports_dir = self._layout.project_dir(plan.project_id) / EXPORTS_SUBDIR
@@ -538,7 +700,10 @@ class ReviewService:
                 data_extracts=extracts, questions=list(request.questions), methods=list(CATALOGUE),
                 included=list(plan.included), excluded=list(plan.excluded),
                 include_sheets=list(request.include_sheets), include_tables=list(request.include_tables),
-                anonymize_columns=list(request.anonymize_columns), schedules=list(plan.schedules))
+                anonymize_columns=list(request.anonymize_columns), schedules=list(plan.schedules),
+                results=list(plan.results), case=plan.case, optimization_models=list(plan.optimization_models),
+                name_pairs=list(plan.name_pairs), anonymize_values=anon_values,
+                anonymize_values_truncated=anon_truncated)
             package = build_review_package(pctx)
             ctx.check_cancelled()
             markdown = render_package_markdown(package)
@@ -560,7 +725,7 @@ class ReviewService:
                 source_hashes={s.file_id: s.sha256 for s in plan.sources},
                 included=plan.included, excluded=plan.excluded)
             try:
-                self._insert(record, reference_index(package, list(plan.schedules)))
+                self._insert(record, reference_index(package, list(plan.schedules), plan))
             except BaseException:
                 (exports_dir / file_name).unlink(missing_ok=True)
                 raise
@@ -569,7 +734,11 @@ class ReviewService:
             details={"review_id": review_id, "mode": request.mode.value, "format": request.format.value,
                      "file_count": len(plan.sources), "sha256": sha, "size_bytes": len(data),
                      "round": round_, "file_name": file_name, "source_hashes": record.source_hashes,
-                     "rule_run_id": plan.rule_run_id, "finding_count": len(package["findings"])})
+                     "rule_run_id": plan.rule_run_id, "finding_count": len(package["findings"]),
+                     "result_ids": [ev.result.id for ev in plan.results],
+                     "case": ({"case_id": plan.case["case_id"], "version": plan.case["version"],
+                               "case_version_id": plan.case["case_version_id"]} if plan.case else None),
+                     "optimization_model_ids": [m["model_id"] for m in plan.optimization_models]})
         ctx.report(1.0, "Done")
         return record.model_dump(mode="json")
 

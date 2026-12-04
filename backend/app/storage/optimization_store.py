@@ -14,6 +14,7 @@ import sqlite3
 from typing import Any
 
 import polars as pl
+from pydantic import TypeAdapter, ValidationError
 
 from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.engines.datasets import LoadedTable, load_table
@@ -22,12 +23,15 @@ from app.engines.optimization import OptimizationCancelled, compile_model, examp
 from app.engines.optimization import templates as tpl
 from app.engines.optimization.backends import available_linear_backends
 from app.engines.optimization.engine import BACKEND_NAMES, _summary
+from app.engines.optimization.model import fingerprint_model
+from app.engines.optimization.scenario import apply_changes
 from app.engines.optimization.results import build_envelope
 from app.engines.optimization.solve import choose_backend
 from app.jobs.context import JobCancelled, JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import ApiModel, Job
 from app.models.optimization import (AllocationTemplate, AssignmentTemplate, ExampleModel, ModelSummary,
+                                     OptimizationChange,
                                      OptimizationModel, OptimizationModelBody, OptimizeRequest,
                                      SavedOptimizationModel, SavedOptimizationModelSummary, ScheduleCapacityTemplate,
                                      SelectionTemplate, SolverSettings, TemplateResult, WorkloadTemplate)
@@ -150,6 +154,47 @@ class OptimizationService:
         self._audit.record_audit(project_id, "user", "optimization_model.updated", target=model_id,
                                  details={"version": m.version})
         return m
+
+    def add_review_scenario(self, project_id: str, finding: Any) -> SavedOptimizationModel:
+        """Save a reviewer's ``optimization_scenario`` proposal as a NEW model (copy with the changes applied).
+
+        An explicit user action (the Review Center button), never automatic. The original model is not changed
+        (saved models keep no version history, so editing it in place would lose the earlier body); the copy names
+        the finding in ``source``, and a models comparison shows exactly what the proposal changes.
+        """
+        if finding.suggested_method != "optimization_scenario":
+            raise ValidationFailed("The finding does not propose an optimization scenario",
+                                   code="not_an_optimization_proposal")
+        params = finding.suggested_parameters or {}
+        model_id = params.get("model_id")
+        if not isinstance(model_id, str):
+            raise ValidationFailed("The proposal names no model_id", code="not_an_optimization_proposal")
+        model = self.get_model(project_id, model_id)
+        fp = params.get("model_fingerprint")
+        if isinstance(fp, str) and fp and fp.lower() != fingerprint_model(model.model):
+            raise ConflictError("The model changed after the review package was exported",
+                                code="optimization_model_changed", details={"model_id": model_id})
+        try:
+            changes = TypeAdapter(list[OptimizationChange]).validate_python(params.get("changes"))
+        except ValidationError as exc:
+            raise ValidationFailed("The proposed changes are not valid", code="invalid_proposal",
+                                   details={"errors": [e["msg"] for e in exc.errors()[:20]]}) from None
+        edited, notes = apply_changes(model.model, changes)
+        marker = f"review finding {finding.id}"
+        for other in self.list_models(project_id):
+            src = self.get_model(project_id, other.id).source or ""
+            if src.startswith(marker + ":"):
+                raise ConflictError("This proposal was already saved as a model", code="scenario_exists",
+                                    details={"model_id": other.id})
+        name = f"{model.name} · review {finding.round} {finding.finding_id}"[:200]
+        source = (f"{marker}: {finding.reviewer_provider or 'reviewer'} {finding.finding_id} (import "
+                  f"{finding.import_id}) applied to {model.id} v{model.version}: " + "; ".join(notes))[:500]
+        created = self.create_model(project_id, OptimizationModelBody(name=name, model=edited, source=source))
+        self._audit.record_audit(project_id, "user", "optimization_model.created_from_review", target=created.id,
+                                 details={"from_model_id": model.id, "from_version": model.version,
+                                          "finding_key": finding.id, "finding_id": finding.finding_id,
+                                          "import_id": finding.import_id, "changes": notes[:50]})
+        return created
 
     def delete_model(self, project_id: str, model_id: str) -> None:
         self.get_model(project_id, model_id)

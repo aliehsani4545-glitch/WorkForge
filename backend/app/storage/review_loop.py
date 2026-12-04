@@ -231,6 +231,23 @@ def reference_warnings(parsed: ParsedReview, index: dict[str, Any], export_id: s
                            "WorkForge finding id")
         sv = n.get("suggested_verification")
         params = sv.get("parameters") if isinstance(sv, dict) else None
+        method = sv.get("method") if isinstance(sv, dict) else None
+        if method == "result_metric_check" and isinstance(params, dict) and "result_ids" in index:
+            rid = str(params.get("result_id"))
+            if rid not in set(index.get("result_ids", [])):
+                out.append(f"Finding {fid} checks result {truncate(rid, 128)}, which is not in export {export_id}")
+            continue
+        if method == "optimization_scenario" and isinstance(params, dict):
+            opt = index.get("optimization_models", {})
+            mid = str(params.get("model_id"))
+            if mid not in opt:
+                out.append(f"Finding {fid} proposes a scenario for optimization model {truncate(mid, 128)}, which is "
+                           f"not in export {export_id}")
+            else:
+                fp = params.get("model_fingerprint")
+                if isinstance(fp, str) and fp and fp.lower() != opt[mid].get("fingerprint"):
+                    out.append(f"Finding {fid}: model_fingerprint does not match model {mid} in export {export_id}")
+            continue
         if not isinstance(params, dict) or "model_id" not in params:
             continue
         mid = str(params.get("model_id"))

@@ -12,7 +12,7 @@ from openpyxl.utils import coordinate_to_tuple
 
 from app.core.errors import NotFoundError, ValidationFailed
 from app.engines.cross_validation import Ambiguous, FileRef, NotFound
-from app.engines.cross_validation.providers import ScheduleModelRef
+from app.engines.cross_validation.providers import OptimizationModelRef, ResultRef, ScheduleModelRef
 from app.engines.datasets import LoadedTable
 from app.models.reviews import Finding, VerificationStatus
 from app.models.rules import ReferenceRule, Rule
@@ -27,6 +27,8 @@ class FakeContext:
     tables: dict[tuple[str, str], pl.DataFrame] = field(default_factory=dict)
     rules: dict[str, Rule] = field(default_factory=dict)
     schedules: dict[str, ScheduleModelRef] = field(default_factory=dict)
+    results: dict[str, ResultRef] = field(default_factory=dict)
+    optimization_models: dict[str, OptimizationModelRef] = field(default_factory=dict)
     calls: list[tuple[str, Any]] = field(default_factory=list)
 
     def add_file(self, file_id: str, name: str, *, path: Path | None = None, sha256: str | None = None,
@@ -101,6 +103,15 @@ class FakeContext:
     def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
         self.calls.append(("get_schedule_model", model_id))
         return self.schedules.get(model_id)
+
+    def get_result(self, result_id: str) -> ResultRef | None:
+        self.calls.append(("get_result", result_id))
+        return self.results.get(result_id)
+
+    def get_optimization_model(self, model_id: str) -> OptimizationModelRef | None:
+        self.calls.append(("get_optimization_model", model_id))
+        return self.optimization_models.get(model_id)
+
 
 def make_finding(**kw: Any) -> Finding:
     base: dict[str, Any] = dict(

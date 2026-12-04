@@ -11,6 +11,7 @@ import { AssignMethodForm } from './AssignMethodForm';
 import { DecisionsPanel } from './DecisionsPanel';
 import { useReviewCenter } from './ReviewCenterProjectView';
 import { locationText, prettyJson } from './reviewModel';
+import { isOptimizationProposal, OptimizationProposal } from './OptimizationProposal';
 import { isScheduleProposal, ScheduleProposal } from './ScheduleProposal';
 import { JobProgress, JsonBlock, SectionHeading, StatusBadge, StringList, TextBlock } from './shared';
 
@@ -179,6 +180,11 @@ export function FindingDetail({ findingKey, methods, onClose }: { findingKey: st
               <p className="text-xs text-fg-subtle">Method catalogue unavailable.</p>
             )}
           </div>
+          {isOptimizationProposal(finding) && (
+            <div className="border-t border-line pt-3">
+              <OptimizationProposal projectId={ctx.project.id} finding={finding} />
+            </div>
+          )}
           {isScheduleProposal(finding) && (
             <div className="border-t border-line pt-3">
               <ScheduleProposal projectId={ctx.project.id} finding={finding} />
