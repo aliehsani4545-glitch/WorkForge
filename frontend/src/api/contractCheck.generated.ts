@@ -17,6 +17,8 @@ import type * as caseTypes from './caseTypes';
 import type * as reportsTypes from './reportsTypes';
 import type * as comparisonTypes from './comparisonTypes';
 import type * as modelStudioTypes from './modelStudioTypes';
+import type * as xrayTypes from './xrayTypes';
+import type * as exportTypes from './exportTypes';
 
 type S = components['schemas'];
 // The backend serialises every field (defaults and nulls included), so a response value has all keys present.
@@ -65,6 +67,15 @@ export const res_BrokenReference: Fits<Out<S['BrokenReference']>, types.BrokenRe
 export const res_NamedRangeCheck: Fits<Out<S['NamedRangeCheck']>, types.NamedRangeCheck> = true;
 export const res_DependencyGraphSummary: Fits<Out<S['DependencyGraphSummary']>, types.DependencyGraphSummary> = true;
 export const res_WorkbookXRay: Fits<Out<S['WorkbookXRay']>, types.WorkbookXRay> = true;
+export const res_ExcelTableDef: Fits<Out<S['ExcelTableDef']>, types.ExcelTableDef> = true;
+export const res_AnomalySummary: Fits<Out<S['AnomalySummary']>, types.AnomalySummary> = true;
+export const res_XRayAnalysisInfo: Fits<Out<S['XRayAnalysisInfo']>, types.XRayAnalysisInfo> = true;
+export const res_RangeNodeInfo: Fits<Out<S['RangeNodeInfo']>, types.RangeNodeInfo> = true;
+export const res_GraphCoverage: Fits<Out<S['GraphCoverage']>, types.GraphCoverage> = true;
+export const res_ValueStateReport: Fits<Out<S['ValueStateReport']>, types.ValueStateReport> = true;
+export const res_SheetArchitecture: Fits<Out<S['SheetArchitecture']>, types.SheetArchitecture> = true;
+export const res_Bottleneck: Fits<Out<S['Bottleneck']>, types.Bottleneck> = true;
+export const res_WorkbookArchitecture: Fits<Out<S['WorkbookArchitecture']>, types.WorkbookArchitecture> = true;
 export const res_FormulaPatternComparison: Fits<Out<S['FormulaPatternComparison']>, types.FormulaPatternComparison> = true;
 export const req_XRayRequest: Fits<types.XRayRequest, In<S['XRayRequest']>> = true;
 export const res_XRayRecord: Fits<Out<S['XRayRecord']>, types.XRayRecord> = true;
@@ -332,3 +343,20 @@ export const res_StepRun: Fits<Out<S['StepRun']>, modelStudioTypes.StepRun> = tr
 export const req_WorkflowRunRequest: Fits<modelStudioTypes.WorkflowRunRequest, In<S['WorkflowRunRequest']>> = true;
 export const res_WorkflowRun: Fits<Out<S['WorkflowRun']>, modelStudioTypes.WorkflowRun> = true;
 export const res_WorkflowRunSummary: Fits<Out<S['WorkflowRunSummary']>, modelStudioTypes.WorkflowRunSummary> = true;
+export const req_XRayExceptionCreate: Fits<xrayTypes.XRayExceptionCreate, In<S['XRayExceptionCreate']>> = true;
+export const res_XRayException: Fits<Out<S['XRayException']>, xrayTypes.XRayException> = true;
+export const res_XRayExceptionDeleted: Fits<Out<S['XRayExceptionDeleted']>, xrayTypes.XRayExceptionDeleted> = true;
+export const res_XRayGraphNode: Fits<Out<S['XRayGraphNode']>, xrayTypes.XRayGraphNode> = true;
+export const res_XRayGraphEdge: Fits<Out<S['XRayGraphEdge']>, xrayTypes.XRayGraphEdge> = true;
+export const res_XRayGraphQuery: Fits<Out<S['XRayGraphQuery']>, xrayTypes.XRayGraphQuery> = true;
+export const res_XRayRangeDetail: Fits<Out<S['XRayRangeDetail']>, xrayTypes.XRayRangeDetail> = true;
+export const res_XRayIndexStatus: Fits<Out<S['XRayIndexStatus']>, xrayTypes.XRayIndexStatus> = true;
+export const res_XRayNodeHit: Fits<Out<S['XRayNodeHit']>, xrayTypes.XRayNodeHit> = true;
+export const res_ExportSource: Fits<Out<S['ExportSource']>, exportTypes.ExportSource> = true;
+export const res_ViewFilter: Fits<Out<S['ViewFilter']>, exportTypes.ViewFilter> = true;
+export const res_ViewSort: Fits<Out<S['ViewSort']>, exportTypes.ViewSort> = true;
+export const res_ExportView: Fits<Out<S['ExportView']>, exportTypes.ExportView> = true;
+export const req_AnalysisExportRequest: Fits<exportTypes.AnalysisExportRequest, In<S['AnalysisExportRequest']>> = true;
+export const res_AnalysisExportRecord: Fits<Out<S['AnalysisExportRecord']>, exportTypes.AnalysisExportRecord> = true;
+export const res_ExportFormatInfo: Fits<Out<S['ExportFormatInfo']>, exportTypes.ExportFormatInfo> = true;
+export const res_ExportCapabilities: Fits<Out<S['ExportCapabilities']>, exportTypes.ExportCapabilities> = true;

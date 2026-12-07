@@ -374,7 +374,22 @@ export interface FormulaInconsistency {
   differing_neighbors: number;
   finding_class: 'potential_problem';
   explanation: string;
+  /** Stable key (includes both forms); used for approved exceptions. Null for records made before engine 2.0. */
+  finding_key?: string | null;
+  kind?: FindingKind;
+  anomaly_class?: AnomalyClass | null;
+  class_reason?: string | null;
+  signals?: string[];
+  difference?: string | null;
+  position?: 'start' | 'interior' | 'end' | null;
+  orthogonal_run?: number | null;
+  value_kind?: string | null;
+  value_text?: string | null;
 }
+
+export type AnomalyClass = 'critical' | 'high' | 'medium' | 'low' | 'informational' | 'likely_intentional';
+export type FindingKind = 'formula_differs' | 'value_in_formula_run' | 'empty_in_formula_run';
+export type AnalysisMode = 'fast' | 'deep';
 
 export interface SheetSummary {
   name: string;
@@ -448,6 +463,114 @@ export interface WorkbookXRay {
   diagnostics: Diagnostic[];
   elapsed_ms: number;
   engine_version: string;
+  excel_tables?: ExcelTableDef[] | null;
+  /** Constants or empty cells inside formula runs (engine 2.0). */
+  run_breaks?: FormulaInconsistency[];
+  anomaly_summary?: AnomalySummary | null;
+  analysis?: XRayAnalysisInfo | null;
+  graph_coverage?: GraphCoverage | null;
+  value_states?: ValueStateReport | null;
+  architecture?: WorkbookArchitecture | null;
+}
+
+export interface ExcelTableDef {
+  name: string;
+  sheet: string;
+  ref: string;
+  columns: string[];
+  header_rows: number;
+  totals_rows: number;
+}
+
+export interface AnomalySummary {
+  by_class: Record<string, number>;
+  by_kind: Record<string, number>;
+  unique_cells: number;
+  by_sheet: Record<string, Record<string, number>>;
+  note: string;
+}
+
+export interface XRayAnalysisInfo {
+  mode: AnalysisMode;
+  range_expansion_limit: number;
+  max_expanded_cells: number;
+  expanded_cells_used: number;
+  budget_exhausted: boolean;
+  priority_ranges: string[];
+  priority_ranges_expanded: string[];
+  priority_ranges_not_referenced: string[];
+  max_cycles: number;
+  cached_values_read: boolean;
+  unknown_propagation: 'cell_level' | 'not_run';
+  complete: boolean;
+  incomplete_reasons: string[];
+  step_seconds: Record<string, number>;
+}
+
+export interface RangeNodeInfo {
+  node: string;
+  sheet: string;
+  range: string;
+  cell_count: number;
+  reason: 'above_range_limit' | 'budget_exhausted' | 'whole_column_or_row';
+  referencing_formulas: number;
+  formula_cells_inside: number;
+}
+
+export interface GraphCoverage {
+  formula_dependencies_complete: boolean;
+  formula_dependency_gaps: string[];
+  cell_listing_complete: boolean;
+  range_nodes_total: number;
+  range_nodes: RangeNodeInfo[];
+  range_nodes_truncated: boolean;
+  explanation: string;
+}
+
+export interface ValueStateReport {
+  cached_values_read: boolean;
+  formula_cells: Record<string, number>;
+  constant_cells: Record<string, number>;
+  missing_cache_cells: string[];
+  missing_cache_total: number;
+  depends_on_unknown: number;
+  depends_on_unknown_by_sheet: Record<string, number>;
+  referenced_empty_cells: number;
+  referenced_empty_examples: string[];
+  propagation_complete: boolean;
+  explanation: string;
+}
+
+export type SheetRole = 'central_calculation' | 'input' | 'output' | 'intermediate_calculation' | 'hidden_support' | 'isolated';
+
+export interface SheetArchitecture {
+  name: string;
+  state: SheetState;
+  role: SheetRole;
+  evidence: string[];
+  layer: number;
+  formula_count: number;
+  constant_count: number;
+  precedent_sheets: string[];
+  dependent_sheets: string[];
+  betweenness: number;
+  articulation_point: boolean;
+}
+
+export interface Bottleneck {
+  kind: 'sheet' | 'cell' | 'range';
+  ref: string;
+  metric: string;
+  value: number;
+  explanation: string;
+}
+
+export interface WorkbookArchitecture {
+  sheets: SheetArchitecture[];
+  bottlenecks: Bottleneck[];
+  layers: string[][];
+  sheet_cycles: string[][];
+  disclaimer: string;
 }
 
 export interface FormulaPatternComparison {
@@ -495,12 +618,17 @@ export interface WorkbookFormulaDiff {
 export interface XRayRequest {
   max_formulas?: number;
   min_neighbors?: number;
+  /** fast: smaller expansion budget, no cell-level unknown propagation (marked incomplete); deep: full analysis. */
+  mode?: AnalysisMode;
+  /** Ranges ('Sheet!A1:B20') to expand into cells first (at most 50). */
+  priority_ranges?: string[];
 }
 
 /** Validation bounds from XRayRequest Field constraints. */
 export const XRAY_PARAM_BOUNDS = {
   max_formulas: { min: 0, max: 1_000_000, default: 100_000 },
   min_neighbors: { min: 1, max: 100, default: 2 },
+  priority_ranges: { max: 50, maxLength: 300 },
 } as const;
 
 export interface XRayRecord {

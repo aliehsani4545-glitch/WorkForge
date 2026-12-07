@@ -15,3 +15,5 @@ caseTypes
 reportsTypes
 comparisonTypes
 modelStudioTypes
+xrayTypes
+exportTypes
