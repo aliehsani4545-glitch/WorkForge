@@ -19,7 +19,7 @@ from typing import Any
 
 from app.core.errors import NotFoundError, ValidationFailed
 from app.engines.export import adapters as ad
-from app.engines.export.document import ExportDocument
+from app.engines.export.document import ExportDocument, Tick
 from app.engines.export.render_data import render_charts, render_csv, render_html, render_json, render_xlsx, slug
 from app.engines.export.render_pdf import render_pdf
 from app.jobs.context import JobContext
@@ -129,21 +129,22 @@ class AnalysisExportService:
             return ad.report_document(resolved, ctx)
         raise ValidationFailed("Unknown export source", code="source_not_supported")  # pragma: no cover
 
-    def render(self, doc: ExportDocument, req: AnalysisExportRequest) -> tuple[bytes, list[str], str]:
+    def render(self, doc: ExportDocument, req: AnalysisExportRequest, tick: Tick | None = None
+               ) -> tuple[bytes, list[str], str]:
         fmt = req.format
         if fmt == "pdf":
-            data, notes = render_pdf(doc)
+            data, notes = render_pdf(doc, tick)
             return data, notes, "pdf"
         if fmt == "xlsx":
-            data, notes = render_xlsx(doc)
+            data, notes = render_xlsx(doc, tick)
             return data, notes, "xlsx"
         if fmt == "csv":
             return render_csv(doc)
         if fmt == "json":
-            data, notes = render_json(doc)
+            data, notes = render_json(doc, tick)
             return data, notes, "json"
         if fmt == "html":
-            data, notes = render_html(doc)
+            data, notes = render_html(doc, tick)
             return data, notes, "html"
         try:
             return render_charts(doc, fmt, req.chart_id)
@@ -189,7 +190,12 @@ class AnalysisExportService:
             doc, shown, total = self._apply_mode(doc, req)
             ctx.check_cancelled()
             ctx.report(0.45, f"Rendering {req.format.upper()}")
-            data, notes, ext = self.render(doc, req)
+
+            def tick(message: str) -> None:
+                ctx.check_cancelled()
+                ctx.report(None, message)
+
+            data, notes, ext = self.render(doc, req, tick)
             ctx.check_cancelled()
             ctx.report(0.9, "Saving the export")
             rec = self._store(project_id, req, doc, data, notes, ext, shown, total)

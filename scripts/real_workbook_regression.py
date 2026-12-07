@@ -22,6 +22,8 @@ import shutil
 import sys
 import tempfile
 import time
+from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,10 +57,82 @@ def timed(report: dict, name: str, fn):  # type: ignore[no-untyped-def]
         return None
 
 
+def xray_counts(x) -> dict:  # type: ignore[no-untyped-def]
+    """Counts only: classes, kinds, coverage, value states and sheet roles (no names, cells or values)."""
+    a, cov, vs, arch, s = x.analysis, x.graph_coverage, x.value_states, x.architecture, x.anomaly_summary
+    out: dict = {"engine_version": x.engine_version, "formulas": x.formula_count,
+                 "formulas_listed": len(x.formulas), "inconsistencies": len(x.inconsistencies),
+                 "run_breaks": len(x.run_breaks), "cycles": len(x.cycles), "broken_references": len(x.broken_references),
+                 "dynamic_reference_cells": len(x.dynamic_reference_cells), "volatile_cells": x.volatile_cell_count,
+                 "graph_nodes": x.dependency_graph.node_count, "graph_edges": x.dependency_graph.edge_count,
+                 "range_nodes": x.dependency_graph.range_nodes, "seconds_engine": round(x.elapsed_ms / 1000, 2)}
+    if s is not None:
+        out["by_class"] = s.by_class
+        out["by_kind"] = s.by_kind
+        out["unique_cells"] = s.unique_cells
+    if a is not None:
+        out["analysis"] = {"mode": a.mode, "complete": a.complete, "incomplete_reasons": len(a.incomplete_reasons),
+                           "budget_exhausted": a.budget_exhausted, "expanded_cells_used": a.expanded_cells_used,
+                           "unknown_propagation": a.unknown_propagation}
+    if cov is not None:
+        out["coverage"] = {"formula_dependencies_complete": cov.formula_dependencies_complete,
+                           "gaps": len(cov.formula_dependency_gaps), "cell_listing_complete": cov.cell_listing_complete,
+                           "range_nodes_total": cov.range_nodes_total,
+                           "range_reasons": dict(Counter(r.reason for r in cov.range_nodes))}
+    if vs is not None:
+        out["value_states"] = {"formula_cells": vs.formula_cells, "constant_cells": vs.constant_cells,
+                               "missing_cache_total": vs.missing_cache_total,
+                               "depends_on_unknown": vs.depends_on_unknown,
+                               "referenced_empty_cells": vs.referenced_empty_cells,
+                               "propagation_complete": vs.propagation_complete}
+    if arch is not None:
+        out["architecture"] = {"roles": dict(Counter(sh.role for sh in arch.sheets)),
+                               "layers": len(arch.layers), "bottlenecks": len(arch.bottlenecks),
+                               "sheet_cycles": len(arch.sheet_cycles)}
+    return out
+
+
+def export_all(x, tmp: Path, report: dict) -> dict:  # type: ignore[no-untyped-def]
+    """Export the Deep X-Ray in every format into the temporary directory; record seconds and bytes only."""
+    from app import __version__
+    from app.engines.export.adapters import Ctx, xray_document
+    from app.engines.export.render_data import render_charts, render_csv, render_html, render_json, render_xlsx
+    from app.engines.export.render_pdf import render_pdf
+    from app.models.xray import XRayRecord, XRayRequest
+
+    now = datetime.now(UTC)
+    rec = XRayRecord(xray_id="xry_0000000000000000", file_id="pfl_regression", project_id="prj_regression",
+                     created_at=now, sha256=x.sha256, parameters=XRayRequest(), xray=x)
+    out: dict = {"record_json_bytes": len(rec.model_dump_json())}
+    t = time.perf_counter()
+    doc = xray_document(rec, [], Ctx("regression", __version__, now), "copy")
+    out["document_seconds"] = round(time.perf_counter() - t, 2)
+    out["tables"] = len(doc.tables())
+    out["table_rows"] = sum(len(tb.rows) for tb in doc.tables())
+    out["charts"] = len(doc.charts())
+    renderers = {"pdf": lambda: render_pdf(doc), "xlsx": lambda: render_xlsx(doc),
+                 "csv": lambda: render_csv(doc)[:2], "json": lambda: render_json(doc), "html": lambda: render_html(doc),
+                 "svg": lambda: render_charts(doc, "svg", None)[:2], "png": lambda: render_charts(doc, "png", None)[:2]}
+    for fmt, fn in renderers.items():
+        t = time.perf_counter()
+        try:
+            data, notes = fn()
+            path = tmp / f"export.{fmt}"
+            path.write_bytes(data)  # inside the temporary directory; removed with it
+            out[fmt] = {"ok": True, "seconds": round(time.perf_counter() - t, 2), "bytes": len(data),
+                        "notes": len(notes)}
+        except Exception as exc:  # noqa: BLE001 - recorded
+            out[fmt] = {"ok": False, "seconds": round(time.perf_counter() - t, 2), "error": type(exc).__name__}
+            report["steps"][f"export_{fmt}"] = {"ok": False, "seconds": out[fmt]["seconds"],
+                                                "error": type(exc).__name__}
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("workbook", type=Path)
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--skip-exports", action="store_true", help="Do not export the X-Ray (faster)")
     args = ap.parse_args()
     original: Path = args.workbook
     before = sha256(original)
@@ -77,6 +151,12 @@ def main() -> int:
         if xr is not None:
             report["counts"]["xray_formulas"] = xr.formula_count if hasattr(xr, "formula_count") else None
             report["counts"]["xray_excel_tables"] = len(xr.excel_tables or [])
+            report["counts"]["xray_deep"] = xray_counts(xr)
+        fast = timed(report, "workbook_xray_fast", lambda: analyze_workbook(copy, mode="fast"))
+        if fast is not None:
+            report["counts"]["xray_fast"] = xray_counts(fast)
+        if xr is not None and not args.skip_exports:
+            report["exports"] = export_all(xr, Path(tmp), report)
         st = timed(report, "workbook_structure", lambda: analyze_structure(copy))
         if st is not None:
             report["counts"].update(sheets=len(st.sheets), regions=len(st.regions),

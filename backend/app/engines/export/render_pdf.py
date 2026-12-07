@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from app.engines.export.chart import layout, pdf_ops, svg_measure
 from app.engines.export.document import (BulletBlock, ChartBlock, ExportDocument, KeyValueBlock, TableBlock,
-                                         TextBlock, display)
+                                         TextBlock, Tick, display)
 from app.engines.reporting.blocks import Heading
 from app.engines.reporting.render_pdf import (CONTENT_W, MARGIN_B, MARGIN_L, MARGIN_R, MARGIN_T, PAGE_H, PAGE_W,
                                               _Pdf, encode_winansi, pdf_string, text_width)
@@ -107,7 +107,7 @@ class _DocPdf(_Pdf):
             ops.insert(1, f"0.8 G 0.4 w {MARGIN_L} {PAGE_H - 38:.2f} m {PAGE_W - MARGIN_R} {PAGE_H - 38:.2f} l S 0 G")
 
 
-def _render(doc: ExportDocument, toc_entries: list[tuple[str, int]] | None, toc_pages: int
+def _render(doc: ExportDocument, toc_entries: list[tuple[str, int]] | None, toc_pages: int, tick: Tick | None = None
             ) -> tuple[bytes, list[tuple[str, int]], list[str], int]:
     replaced = 0
 
@@ -143,6 +143,8 @@ def _render(doc: ExportDocument, toc_entries: list[tuple[str, int]] | None, toc_
                     pdf.heading(Heading(3, b.title), enc(b.title))
                 pdf.kv(b.items)
             elif isinstance(b, TableBlock):
+                if tick is not None:
+                    tick(f"PDF: {b.title}")
                 pdf.heading(Heading(3, b.title), enc(b.title))
                 if b.note:
                     pdf.paragraph("meta", enc(b.note), False)
@@ -168,15 +170,15 @@ def _render(doc: ExportDocument, toc_entries: list[tuple[str, int]] | None, toc_
     return pdf.finish(enc(doc.title), footer, created), headings, notes, first_section_page
 
 
-def render_pdf(doc: ExportDocument) -> tuple[bytes, list[str]]:
+def render_pdf(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, list[str]]:
     """Render; documents with three or more sections get a table of contents with exact page numbers."""
-    data, headings, notes, _first = _render(doc, None, 0)
+    data, headings, notes, _first = _render(doc, None, 0, tick)
     if len(doc.sections) < 3:
         return data, notes
     # TOC entries are page numbers relative to the first section page; pass k uses the offset measured in pass k-1.
     offset = 2 + max(0, (len(headings) - 1) // TOC_LINES_PER_PAGE)
     for _ in range(4):
-        data, rel, notes, first = _render(doc, headings, offset)
+        data, rel, notes, first = _render(doc, headings, offset, tick)
         if rel == headings and first == offset:
             break
         headings, offset = rel, first

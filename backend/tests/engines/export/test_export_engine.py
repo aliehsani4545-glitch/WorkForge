@@ -270,3 +270,32 @@ def test_xray_anomalies_table_uses_the_shared_view_columns(tmp_path):
         f = findings[row[keys.index("key")]]
         for col, field in spec["fields"].items():
             assert row[keys.index(col)] == getattr(f, field), (col, field)
+
+
+def test_renderers_tick_between_tables_and_a_tick_can_stop_rendering():
+    from app.engines.export.render_data import MAX_HTML_ROWS, TICK_ROWS
+
+    doc = _doc([Section("a", "T", [_table(TICK_ROWS * 2 + 10, "big", "Stor"), _table(5, "small", "Liten")])])
+    seen: list[str] = []
+    render_xlsx(doc, seen.append)
+    assert [m for m in seen if m.startswith("XLSX: Stor")] == [f"XLSX: Stor ({n:,} of {TICK_ROWS * 2 + 10:,} rows)"
+                                                             for n in (0, TICK_ROWS, TICK_ROWS * 2)]
+    seen.clear()
+    render_pdf(doc, seen.append)
+    assert "PDF: Stor" in seen and "PDF: Liten" in seen
+
+    class Stop(Exception):
+        pass
+
+    def stop(message: str) -> None:
+        if "Liten" in message:
+            raise Stop
+
+    for fn in (render_pdf, render_xlsx, render_html):
+        with pytest.raises(Stop):
+            fn(doc, stop)
+    html, notes = render_html(doc)
+    assert any(f"first {MAX_HTML_ROWS:,} of {TICK_ROWS * 2 + 10:,} rows" in n for n in notes)
+    assert f"r{MAX_HTML_ROWS - 1:05d}" in html.decode() and f"r{MAX_HTML_ROWS:05d}" not in html.decode()
+    data, _n = render_json(doc)
+    assert b'\n' not in data[:200] and json.loads(data)["sections"][0]["blocks"][0]["rows"][-1][0] == f"r{TICK_ROWS * 2 + 9:05d}"

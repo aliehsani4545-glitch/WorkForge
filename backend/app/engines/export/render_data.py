@@ -33,9 +33,11 @@ from openpyxl.styles import Font, PatternFill
 
 from app.engines.export.chart import to_png, to_svg
 from app.engines.export.document import (EXPORT_SCHEMA, BulletBlock, ChartBlock, ExportDocument, KeyValueBlock,
-                                         TableBlock, TextBlock, display, json_safe)
+                                         TableBlock, TextBlock, Tick, display, json_safe)
 
 MAX_CELL_CHARS = 32_000
+MAX_HTML_ROWS = 5_000      # per table; a browser page with 100k table rows is unusable (XLSX/CSV/JSON hold all)
+TICK_ROWS = 5_000          # rows between progress/cancel ticks while writing XLSX
 _BOLD = Font(bold=True)
 _FILL = PatternFill("solid", fgColor="EEF0F2")
 
@@ -60,7 +62,7 @@ def _meta_rows(doc: ExportDocument) -> list[tuple[str, Any]]:
 
 
 # ---------------------------------------------------------------- XLSX
-def render_xlsx(doc: ExportDocument) -> tuple[bytes, list[str]]:
+def render_xlsx(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, list[str]]:
     wb = Workbook(write_only=True)
     notes: list[str] = []
     counters = {"illegal": 0, "truncated": 0}
@@ -127,7 +129,9 @@ def render_xlsx(doc: ExportDocument) -> tuple[bytes, list[str]]:
         ws = wb.create_sheet(name)
         ws.freeze_panes = "A2"
         row(ws, [c.label + (f" ({c.unit})" if c.unit else "") for c in t.columns], header=True)
-        for r in t.rows:
+        for n, r in enumerate(t.rows):
+            if tick is not None and n % TICK_ROWS == 0:
+                tick(f"XLSX: {t.title} ({n:,} of {len(t.rows):,} rows)")
             row(ws, list(r))
     for ch in doc.charts():
         ws = wb.create_sheet(title("Chart " + ch.title))
@@ -224,7 +228,7 @@ def _block_json(b: Any) -> dict[str, Any]:
     return {"type": "text", "text": b.text, "tone": b.tone}
 
 
-def render_json(doc: ExportDocument) -> tuple[bytes, list[str]]:
+def render_json(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, list[str]]:
     out = {"schema": EXPORT_SCHEMA, "title": doc.title, "module": doc.module, "module_label": doc.module_label,
            "mode": doc.mode, "view_description": doc.view_description, "complete": doc.complete,
            "status_reasons": doc.status_reasons, "generated_at": doc.generated_at.isoformat(),
@@ -237,7 +241,10 @@ def render_json(doc: ExportDocument) -> tuple[bytes, list[str]]:
                         for s in doc.sections],
            "source_sha256": doc.source_sha256, "payload": json_safe(doc.payload)}
     notes = []
-    text = json.dumps(out, ensure_ascii=False, indent=1, allow_nan=False, default=str)
+    if tick is not None:
+        tick("JSON: writing")
+    # Compact separators: the full engine payload of a large workbook is hundreds of MB with indentation.
+    text = json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False, default=str)
     if '"NaN"' in text or '"Infinity"' in text or '"-Infinity"' in text:
         notes.append("Non-finite numbers (NaN, Infinity) are written as the strings 'NaN', 'Infinity', '-Infinity'.")
     return text.encode("utf-8"), notes
@@ -255,8 +262,9 @@ padding:6px 10px;border-left:3px solid #d97706}.note{color:#4b5563}code,.formula
 nav ol{columns:2}.chart{overflow-x:auto;margin:12px 0}"""
 
 
-def render_html(doc: ExportDocument) -> tuple[bytes, list[str]]:
+def render_html(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, list[str]]:
     e = html.escape
+    notes: list[str] = []
     parts = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
              '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; '
              'img-src data:">', f"<title>{e(doc.title)}</title><style>{_CSS}</style></head><body>",
@@ -286,12 +294,21 @@ def render_html(doc: ExportDocument) -> tuple[bytes, list[str]]:
                 parts.append("<table>" + "".join(f"<tr><th>{e(str(k))}</th><td>{e(display(v))}</td></tr>"
                                                  for k, v in b.items) + "</table>")
             elif isinstance(b, TableBlock):
+                if tick is not None:
+                    tick(f"HTML: {b.title}")
                 parts.append(f"<h3>{e(b.title)} ({len(b.rows):,} rows)</h3>")
                 if b.note:
                     parts.append(f'<p class="meta">{e(b.note)}</p>')
                 head = "".join(f"<th>{e(c.label + (f' ({c.unit})' if c.unit else ''))}</th>" for c in b.columns)
                 body = []
-                for r in b.rows:
+                rows = b.rows
+                if len(rows) > MAX_HTML_ROWS:
+                    notes.append(f"Table '{b.title}': the HTML page shows the first {MAX_HTML_ROWS:,} of {len(rows):,} "
+                                 "rows; XLSX, CSV and JSON hold every row.")
+                    parts.append(f'<p class="warning">The first {MAX_HTML_ROWS:,} of {len(rows):,} rows are shown; '
+                                 "the XLSX, CSV and JSON exports hold every row.</p>")
+                    rows = rows[:MAX_HTML_ROWS]
+                for r in rows:
                     cells = []
                     for i, v in enumerate(r):
                         ctype = b.columns[i].type if i < len(b.columns) else "text"
@@ -308,8 +325,10 @@ def render_html(doc: ExportDocument) -> tuple[bytes, list[str]]:
     parts.append(f'<p class="meta">Generated by WorkForge {e(doc.workforge_version)} on '
                  f'{e(doc.generated_at.isoformat(timespec="seconds"))}. Source payload SHA-256 {e(doc.source_sha256)}. '
                  "A value shown as (missing) is missing, unknown or not computable; it is never 0.</p>")
+    if notes:
+        parts.append("<h2>Rendering notes</h2>" + "".join(f'<p class="warning">{e(n)}</p>' for n in notes))
     parts.append("</body></html>")
-    return "\n".join(parts).encode("utf-8"), []
+    return "\n".join(parts).encode("utf-8"), notes
 
 
 # ---------------------------------------------------------------- SVG / PNG

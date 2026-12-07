@@ -18,9 +18,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
+
+# Called by renderers between tables (and every few thousand rows) with a progress message; the export job uses it
+# to check for cancellation and to report progress. It may raise to stop rendering.
+Tick = Callable[[str], None]
 
 ColumnType = Literal["text", "integer", "number", "boolean", "datetime", "formula_text", "json"]
 Tone = Literal["normal", "meta", "note", "warning", "missing"]

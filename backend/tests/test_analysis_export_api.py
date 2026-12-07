@@ -360,10 +360,10 @@ def test_export_job_can_be_cancelled(client, services, monkeypatch):
     started, release = threading.Event(), threading.Event()
     real = store.render_pdf
 
-    def slow(doc):
+    def slow(doc, tick=None):
         started.set()
         release.wait(10)
-        return real(doc)
+        return real(doc, tick)
 
     monkeypatch.setattr(store, "render_pdf", slow)
     r = client.post(f"{P}/{pid}{E}", json={"module": "statistics_lab", "source": {"kind": "result",
