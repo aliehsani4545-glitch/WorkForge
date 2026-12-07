@@ -158,3 +158,20 @@ describe('coverage and architecture panels', () => {
     expect(screen.getByTestId('architecture').textContent).toContain('Roles are structural heuristics.');
   });
 });
+
+describe('AnomaliesPanel paging', () => {
+  it('keeps the rows already shown when a row is ticked after "Show more"', async () => {
+    installMockBridge((method, path) => (method === 'GET' && path === `${XB}/exceptions` ? ok([]) : fail(404, 'not_found', path)));
+    const many = Array.from({ length: 250 }, (_v, i) => finding(`C${1000 + i}`, { finding_key: (1000 + i).toString(16).padStart(24, '0') }));
+    render(<Harness x={xray({ inconsistencies: many })} />);
+    const panel = await screen.findByTestId('anomalies-panel');
+    fireEvent.click(within(panel).getByRole('button', { name: /Show 50 more/ }));
+    const last = within(panel).getByLabelText('Select Data!C1249 (column)');
+    fireEvent.click(last);
+    expect((within(panel).getByLabelText('Select Data!C1249 (column)') as HTMLInputElement).checked).toBe(true);
+    // A filter change starts again at the first page.
+    fireEvent.change(within(panel).getByLabelText('Search sheet, cell or difference'), { target: { value: 'C1' } });
+    expect(within(panel).queryByLabelText('Select Data!C1249 (column)')).toBeNull();
+    expect(within(panel).getByRole('button', { name: /Show 50 more/ })).toBeTruthy();
+  }, 60_000); // 250 rows in jsdom
+});

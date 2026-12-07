@@ -112,7 +112,11 @@ export function AnomaliesPanel({ projectId, fileId, xray, minNeighbors, view, on
   const [actionError, setActionError] = useState<string | null>(null);
   const classified = findings.some((f) => f.finding_key);
   const selected = useMemo(() => new Set(view.selected), [view.selected]);
-  const set = (patch: Partial<AnomalyViewState>) => { setLimit(ROW_PAGE); onViewChange({ ...view, ...patch }); };
+  // Filters, search and sort start again at the first page; ticking rows keeps the rows already shown.
+  const set = (patch: Partial<AnomalyViewState>) => {
+    if (Object.keys(patch).some((k) => k !== 'selected')) setLimit(ROW_PAGE);
+    onViewChange({ ...view, ...patch });
+  };
 
   if (findings.length === 0) {
     return <EmptyState compact title="No formula anomalies found" description="No formula differed from its run, and no constant or empty cell interrupted a formula run." />;
