@@ -178,5 +178,7 @@ These are not a registry module. They are the workbook items of the completion r
   - Data Studio (quality report)
   - Rule Builder run results (the filter on that page applies to the rules list, not to a run)
   - Statistics, Simulation, Optimization, Graph, Scheduling, Comparison, Report Studio and Model Studio
+- **Export history** is stored and audited, and the API returns it (`GET /projects/{id}/exports`). There is no
+  screen that lists it yet.
 - **Not mapped:** the X-Ray *Formulas* tab has its own sheet filter and sort, which are not mapped to an export
   view.
