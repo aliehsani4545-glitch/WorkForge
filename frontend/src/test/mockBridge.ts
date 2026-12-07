@@ -49,6 +49,7 @@ export function installMockBridge(
       saveExport: vi.fn(async () => ({ ok: true as const, status: 200, data: { saved: false } })),
       saveScheduleExport: vi.fn(async () => ({ ok: true as const, status: 200, data: { saved: true, file_name: 'x.xlsx', size_bytes: 1 } })),
       saveReport: vi.fn(async () => ({ ok: true as const, status: 200, data: { saved: true, file_name: 'r.pdf', size_bytes: 1 } })),
+      saveAnalysisExport: vi.fn(async () => ({ ok: true as const, status: 200, data: { saved: true, file_name: 'WorkForge-export.pdf', size_bytes: 1 } })),
     },
     app: { version: '0.1.0', platform: 'win32' },
   };

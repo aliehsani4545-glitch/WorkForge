@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveExportArgs, validateSaveScheduleExportArgs } from '../electron/ipc-validation';
+import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveAnalysisExportArgs, validateSaveExportArgs, validateSaveScheduleExportArgs } from '../electron/ipc-validation';
 
 describe('validateApiRequest', () => {
   it('accepts normal API calls', () => {
@@ -114,6 +114,28 @@ describe('validateSaveScheduleExportArgs', () => {
     }
     expect(validateApiRequest('GET', '/api/v1/projects/p/scheduling/exports/SCX-20261130-abcd1234', undefined).ok).toBe(true);
     expect(safeDefaultFileName('SCX-20261130-abcd1234.xlsm', 'x.xlsx')).toBe('SCX-20261130-abcd1234.xlsm');
+  });
+});
+
+describe('validateSaveAnalysisExportArgs', () => {
+  it('accepts only analysis export ids; the content route is main-only, records stay readable', () => {
+    expect(validateSaveAnalysisExportArgs('prj_0123456789abcdef', 'EXP-20261207-abcd1234').ok).toBe(true);
+    for (const [p, e] of [['prj_0123456789abcdef', 'SCX-20261130-abcd1234'], ['prj_0123456789abcdef', 'EXP-20261207-ABCD1234'],
+      ['prj_0123456789abcdef', 'EXP-20261207-abcd1234/../x'], ['prj_x', 'EXP-20261207-abcd1234'], ['prj_0123456789abcdef', null]] as const) {
+      expect(validateSaveAnalysisExportArgs(p, e).ok).toBe(false);
+    }
+    for (const path of ['/api/v1/projects/prj_0123456789abcdef/exports/EXP-20261207-abcd1234/content',
+      '/api/v1/projects/prj_0123456789abcdef/exports/EXP-20261207-abcd1234/content/']) {
+      const v = validateApiRequest('GET', path, undefined);
+      expect(v.ok).toBe(false);
+      if (!v.ok) expect(v.reason).toBe('route reserved for main process');
+    }
+    expect(validateApiRequest('GET', '/api/v1/projects/prj_0123456789abcdef/exports/EXP-20261207-abcd1234', undefined).ok).toBe(true);
+    expect(validateApiRequest('GET', '/api/v1/projects/prj_0123456789abcdef/exports?module=workbook_xray', undefined).ok).toBe(true);
+    expect(validateApiRequest('POST', '/api/v1/projects/prj_0123456789abcdef/exports', { module: 'workbook_xray' }).ok).toBe(true);
+    expect(safeDefaultFileName('WorkForge-Workbook-X-Ray-Schema-Asa-20261207-1030.pdf', 'x.pdf')).toBe('WorkForge-Workbook-X-Ray-Schema-Asa-20261207-1030.pdf');
+    expect(safeDefaultFileName('chart.png', 'x.pdf')).toBe('chart.png');
+    expect(safeDefaultFileName('chart.svg', 'x.pdf')).toBe('chart.svg');
   });
 });
 

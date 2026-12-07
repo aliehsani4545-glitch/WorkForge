@@ -47,6 +47,16 @@ export async function saveExport(projectId: string, exportId: string): Promise<A
   }
 }
 
+/** Saves a stored analysis export (any module and format) through a native Save dialog in the main process. */
+export async function saveAnalysisExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>> {
+  try {
+    return await getBridge().files.saveAnalysisExport(projectId, exportId);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, status: 0, error: { code: 'bridge_error', message } };
+  }
+}
+
 /** Saves a stored schedule export (.xlsx / .xlsm) through a native Save dialog in the main process. */
 export async function saveScheduleExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>> {
   try {

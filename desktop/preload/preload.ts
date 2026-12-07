@@ -24,6 +24,7 @@ const bridge: WorkForgeBridge = {
     saveExport: (projectId, exportId) => ipcRenderer.invoke(IPC.filesSaveExport, projectId, exportId),
     saveScheduleExport: (projectId, exportId) => ipcRenderer.invoke(IPC.filesSaveScheduleExport, projectId, exportId),
     saveReport: (projectId, reportId, format) => ipcRenderer.invoke(IPC.filesSaveReport, projectId, reportId, format),
+    saveAnalysisExport: (projectId, exportId) => ipcRenderer.invoke(IPC.filesSaveAnalysisExport, projectId, exportId),
   },
   app: {
     version: process.env.npm_package_version ?? '0.1.0',

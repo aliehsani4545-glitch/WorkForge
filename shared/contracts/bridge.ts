@@ -77,6 +77,9 @@ export interface WorkForgeBridge {
     /** Save a stored report (Report Studio) rendered in one format through a native Save dialog; same guarantees.
      *  Content comes from GET /api/v1/projects/{projectId}/reports/{reportId}/content?format={format}. */
     saveReport(projectId: string, reportId: string, format: ReportFormat): Promise<ApiResult<SaveExportResult>>;
+    /** Save a stored analysis export (any module, any format) through a native Save dialog; same guarantees.
+     *  Content comes from GET /api/v1/projects/{projectId}/exports/{exportId}/content (main process only). */
+    saveAnalysisExport(projectId: string, exportId: string): Promise<ApiResult<SaveExportResult>>;
   };
   app: {
     version: string;
@@ -94,6 +97,7 @@ export const IPC = {
   filesSaveExport: 'wf:files:save-export',
   filesSaveScheduleExport: 'wf:files:save-schedule-export',
   filesSaveReport: 'wf:files:save-report',
+  filesSaveAnalysisExport: 'wf:files:save-analysis-export',
 } as const;
 
 /** Formats a stored report can be rendered in (Report Studio). */

@@ -22,6 +22,7 @@ const MAIN_ONLY: ReadonlyArray<{ method: HttpMethod | '*'; pattern: RegExp }> = 
   // Raw export bytes are written to disk by main after a native Save dialog.
   { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/reviews\/exports\/[^/]+\/content$/ },
   { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/scheduling\/exports\/[^/]+\/content$/ },
+  { method: '*', pattern: /^\/api\/v1\/projects\/[^/]+\/exports\/[^/]+\/content$/ },
 ];
 
 export function isMainOnlyRoute(method: string, pathname: string): boolean {
@@ -67,6 +68,7 @@ const PROJECT_ID_RE = /^prj_[0-9a-f]{16}$/;
 const EXPORT_ID_RE = /^(REV|VRS)-[0-9]{8}-[0-9a-f]{8}$/;
 const SCHEDULE_EXPORT_ID_RE = /^SCX-[0-9]{8}-[0-9a-f]{8}$/;
 const REPORT_ID_RE = /^rpt_[0-9a-f]{16}$/;
+const ANALYSIS_EXPORT_ID_RE = /^EXP-[0-9]{8}-[0-9a-f]{8}$/;
 
 export function validateSaveExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
   if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
@@ -80,6 +82,12 @@ export function validateSaveScheduleExportArgs(projectId: unknown, exportId: unk
   return { ok: true, value: { projectId, exportId } };
 }
 
+export function validateSaveAnalysisExportArgs(projectId: unknown, exportId: unknown): Validation<{ projectId: string; exportId: string }> {
+  if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
+  if (typeof exportId !== 'string' || !ANALYSIS_EXPORT_ID_RE.test(exportId)) return { ok: false, reason: 'invalid export id' };
+  return { ok: true, value: { projectId, exportId } };
+}
+
 export function validateSaveReportArgs(projectId: unknown, reportId: unknown, format: unknown): Validation<{ projectId: string; reportId: string; format: ReportFormat }> {
   if (typeof projectId !== 'string' || !PROJECT_ID_RE.test(projectId)) return { ok: false, reason: 'invalid project id' };
   if (typeof reportId !== 'string' || !REPORT_ID_RE.test(reportId)) return { ok: false, reason: 'invalid report id' };
@@ -90,7 +98,7 @@ export function validateSaveReportArgs(projectId: unknown, reportId: unknown, fo
 /** Keep only a safe base name for the Save dialog default. */
 export function safeDefaultFileName(name: string | null, fallback: string): string {
   const base = (name ?? '').split(/[\\/]/).pop() ?? '';
-  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md|xlsx|xlsm|pdf|docx|html|csv)$/.test(base) ? base : fallback;
+  return /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,115}\.(zip|json|md|xlsx|xlsm|pdf|docx|html|csv|png|svg)$/.test(base) ? base : fallback;
 }
 
 export function validatePickOptions(raw: unknown): Validation<PickFilesOptions> {
