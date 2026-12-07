@@ -7,12 +7,14 @@ import type { FormulaInconsistency, WorkbookXRay } from '@/api/types';
 import type { XRayException, XRayExceptionCreate, XRayGraphQuery } from '@/api/xrayTypes';
 import { PROJECT } from '@/test/fileFixtures';
 import { fail, installMockBridge, ok } from '@/test/mockBridge';
-import { inconsistency, xray } from '@/test/xrayFixtures';
+import { projectFile } from '@/test/fileFixtures';
+import { inconsistency, xray, xrayRecord } from '@/test/xrayFixtures';
 
 import { AnomaliesPanel } from './AnomaliesPanel';
 import { DEFAULT_ANOMALY_VIEW, type AnomalyViewState } from './anomalyModel';
 import { AnalysisInfoPanel, ArchitecturePanel, ValueStatesPanel } from './CoveragePanels';
 import { DependencyExplorer } from './DependencyExplorer';
+import { XRayViewer } from './XRayViewer';
 
 const XB = `/api/v1/projects/${PROJECT.id}/files/pfl_1/xray`;
 
@@ -174,4 +176,23 @@ describe('AnomaliesPanel paging', () => {
     expect(within(panel).queryByLabelText('Select Data!C1249 (column)')).toBeNull();
     expect(within(panel).getByRole('button', { name: /Show 50 more/ })).toBeTruthy();
   }, 60_000); // 250 rows in jsdom
+});
+
+describe('XRayViewer reload', () => {
+  it('fetches the record again in place when an analysis finishes, keeping the open tab', async () => {
+    const book = projectFile({ id: 'pfl_1', name: 'book.xlsx', extension: '.xlsx', status: 'inspected' });
+    let gets = 0;
+    installMockBridge((method, path) => {
+      if (method === 'GET' && path === XB) { gets += 1; return ok(xrayRecord(x2(), { file_id: 'pfl_1' })); }
+      if (method === 'GET' && path === `${XB}/exceptions`) return ok([]);
+      return fail(404, 'not_found', path);
+    });
+    const props = { projectId: PROJECT.id, file: book, analyzing: false, analyzeDisabled: false, onAnalyze: () => undefined, onRecordKnown: () => undefined };
+    const { rerender } = render(<BackendStatusProvider><XRayViewer {...props} reloadToken={0} /></BackendStatusProvider>);
+    fireEvent.click(await screen.findByRole('tab', { name: /^Anomalies/ }));
+    expect(await screen.findByTestId('anomalies-panel')).toBeTruthy();
+    rerender(<BackendStatusProvider><XRayViewer {...props} reloadToken={1} /></BackendStatusProvider>);
+    await waitFor(() => expect(gets).toBe(2));
+    expect(screen.getByTestId('anomalies-panel')).toBeTruthy();
+  });
 });

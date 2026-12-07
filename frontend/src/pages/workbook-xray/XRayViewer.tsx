@@ -24,6 +24,11 @@ export interface XRayViewerProps {
   analyzing: boolean;
   analyzeDisabled: boolean;
   onAnalyze: () => void;
+  /**
+   * Changes when an analysis of this file finishes: the record is fetched again in place. The viewer is not
+   * remounted, so an open tab or dialog survives a job that is reported finished after its record was shown.
+   */
+  reloadToken?: number;
   /** Called with whether the file has an X-Ray record (true) or is confirmed not analysed (false). */
   onRecordKnown: (fileId: string, exists: boolean) => void;
 }
@@ -99,8 +104,8 @@ function DynamicCells({ cells }: { cells: readonly string[] }) {
   );
 }
 
-export function XRayViewer({ projectId, file, analyzing, analyzeDisabled, onAnalyze, onRecordKnown }: XRayViewerProps) {
-  const state = useBackendApi(() => endpoints.getXRay(projectId, file.id), [projectId, file.id]);
+export function XRayViewer({ projectId, file, reloadToken = 0, analyzing, analyzeDisabled, onAnalyze, onRecordKnown }: XRayViewerProps) {
+  const state = useBackendApi(() => endpoints.getXRay(projectId, file.id), [projectId, file.id, reloadToken]);
   const notAnalyzed = state.error?.code === 'not_analyzed';
   const [view, setView] = useState<AnomalyViewState>(DEFAULT_ANOMALY_VIEW);
   const getView = () => anomalyView(view);

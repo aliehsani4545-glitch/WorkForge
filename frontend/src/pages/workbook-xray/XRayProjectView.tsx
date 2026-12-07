@@ -138,7 +138,8 @@ export function XRayProjectView({ project }: { project: Project }) {
 
       {selected ? (
         <XRayViewer
-          key={`${selected.id}:${nonce[selected.id] ?? 0}`}
+          key={selected.id}
+          reloadToken={nonce[selected.id] ?? 0}
           projectId={project.id}
           file={selected}
           analyzing={jobs.isActive(selected.id)}
