@@ -1,5 +1,57 @@
 # Changelog
 
+## [Unreleased] - Workbook X-Ray 2.0 and universal analysis export (branch `xray-advanced-export`)
+
+- **Workbook X-Ray 2.0, backend** (`427c75e`):
+  - **Formula anomaly classes:** Critical, High, Medium, Low, Informational and Likely intentional. Each finding
+    states why it was flagged and why it got its class (R1C1 form, offsets, its own run in the other direction,
+    run position, summary formulas and periodic patterns).
+  - **Run breaks:** constants and empty cells inside formula runs are reported.
+  - **Every finding is listed.** Approved exceptions are stored per project; they mark findings, never hide them,
+    and go stale when the formula changes.
+  - **Cached-value states:** zero, empty text, missing cache and unknown are kept apart, read from the file's XML.
+    An unknown is never shown as 0, and dependence on unknowns is propagated in Deep mode.
+  - **Fast and Deep modes**, priority ranges, an expansion budget, real progress and cancel.
+  - **Graph coverage report** and a persisted dependency index: search, upstream and downstream to a chosen depth,
+    paged range detail. The whole graph is never rendered.
+  - **Architecture view:** sheet roles with evidence, layers, bottlenecks and cut points, with a disclaimer.
+  - Migration v18.
+- **Universal analysis export, backend:**
+  - **Document model and seven formats** (`17eaf06`, `9b822e4`, `e4a4b07`), for all 12 modules:
+    - PDF with contents, page numbers, charts and warnings.
+    - XLSX with exact floats.
+    - CSV in a ZIP with `metadata.json` and `README.txt`.
+    - JSON, compact, with the complete engine result.
+    - Self-contained HTML.
+    - PNG and SVG charts.
+  - **Modes:** full report, and current view. A current-view export states its filters in the file, and its
+    rules match the screen's (shared parity fixture).
+  - Export jobs report progress and can be cancelled inside rendering.
+  - **Local export history and audit:** records are checked for tampering by SHA-256, with no telemetry.
+- **Desktop** (`51eed9a`): exports are saved through the native Save dialog by the main process. The content route
+  is main-only.
+- **Frontend:**
+  - API clients and types (`2655384`).
+  - One Export button in every module: mode, then format, then a job with progress and cancel, then Save, then a
+    confirmation with the incomplete label, rows of the view and rendering notes (`ff31284`).
+  - **X-Ray UI** (`12e8dfe`):
+    - Anomalies tab with class filters, sorting, selection and approving exceptions.
+    - Dependency explorer.
+    - Coverage and values.
+    - Architecture.
+    - Fast/Deep and priority ranges in the analysis options.
+  - **Current view** on the X-Ray anomalies table and the Review Center findings tab (`eeecb09`).
+  - **Fixed:** ticking a row collapsed the anomaly rows shown by "Show more"; covered by a regression test
+    (`23259f7`).
+  - **Fixed:** a late "analysis finished" event remounted the X-Ray viewer, which closed an open dialog and reset the
+    tab. The record is now reloaded in place (`02b99bb`).
+- **Tests and evidence:**
+  - Engine, API, renderer and round-trip tests, and a 100,001-formula workbook in Fast and Deep mode exported to
+    every format.
+  - e2e specs for the X-Ray flow and for PDF, current-view and XLSX exports (`e5df245`).
+  - The real-workbook regression covers X-Ray 2.0 and every export format. It records counts only and leaves the
+    original's SHA-256 unchanged.
+
 ## [1.0.0] - 2026-12-07 (private release, unsigned)
 
 - **Installer:** `Install WorkForge.cmd` / `Install-WorkForge.ps1`, per user and without admin rights. It adds

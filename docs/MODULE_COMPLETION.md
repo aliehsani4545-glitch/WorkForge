@@ -135,3 +135,48 @@ These are not a registry module. They are the workbook items of the completion r
   synthetic fixtures. Pivot tables and caches, external links and OLE objects are counted (preservation report),
   but their contents are not analysed, and other real layouts (for example merged multi-row headers) have not been
   tested on real files.
+
+## 6. Workbook X-Ray 2.0 (branch `xray-advanced-export`)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Formula anomaly classes with reasons | done: Critical / High / Medium / Low / Informational / Likely intentional. Each finding has `explanation` (why flagged), `class_reason` (why this class), `signals`, `difference` and `position`. Totals, running totals, periodic patterns and column roles are classed *likely intentional* and **still listed** | `test_difference_kinds`, `test_regular_range_errors_get_high_and_critical`, `test_column_roles_are_likely_intentional_but_still_listed`, `test_totals_running_totals_and_periodic_patterns` |
+| Constants or empty cells inside formula runs | done (`run_breaks`) | `test_value_and_empty_cells_interrupting_a_formula_run` |
+| Exceptions, never hiding findings | done: approved per project with a note, keyed by a hash of both formula forms; `stale` when the formula changes or the finding disappears. The UI and every export mark them, never remove them | `test_xray_exceptions_are_kept_and_go_stale_when_the_formula_changes`, `xray2Panels.test.tsx`, `e2e/xray-export.e2e.ts` |
+| Large-range dependency graph | done: ranges above the expansion limit or budget stay one range node and are listed with the reason. A persisted index answers search, upstream and downstream to depth 1 to 6 with up to 2,000 nodes, and paged range detail (who references exactly the range, overlaps, member cells). The full graph is never rendered | `test_graph_coverage_states_what_is_complete`, `test_index_queries_upstream_downstream_and_range_expansion`, `test_index_marks_dynamic_upstream_incomplete_and_truncates`, `test_priority_ranges_expand_first`, `test_budget_exhaustion_is_reported_and_dependencies_stay_exact`, `test_xray_graph_explorer_from_stored_index` |
+| Architecture view | done: sheet roles with evidence, layers, betweenness, cut points, bottlenecks and sheet cycles, with a disclaimer that roles are structural heuristics | `test_architecture_roles_and_bottlenecks` |
+| Zero / empty / missing cache / unknown | done: the cached values are read from the sheet XML (never recalculated). Missing cache is *unknown*, never 0. Deep mode propagates "depends on unknown" at cell level; Fast mode says it did not | `test_cached_states_distinguish_zero_empty_text_missing_and_unknown`, `test_fast_mode_skips_unknown_propagation_and_says_so` |
+| More than 100k formulas, Fast/Deep, progress, cancel | done: a 100,001-formula workbook in Fast and Deep mode. Progress fractions are reported from the analysis steps (none while the file itself is read). Cancel is checked between steps | `test_large_workbook_fast_and_deep`, `test_progress_reported`, `test_cancel_check_propagates` |
+| Real workbook | done on a temporary copy, counts only. The user's `.xlsm` has 136,957 formulas. Deep took 58.5 s and Fast 52.3 s (engine time). Findings: 2,604 formulas differ and 21 run breaks (2,625 cells). By class: critical 0, high 0, medium 44, low 35, informational 0, likely intentional 2,546. Value states: 20,257 formulas have no cached value (unknown) and 72,605 cache zero; Deep finds 7 formulas that depend on an unknown, Fast does not propagate. Graph: 28,005 range nodes, formula dependencies complete, expansion budget used up (marked incomplete). Exports ran in every format: PDF 28.7 s / 34 MB, XLSX 37.4 s / 8.4 MB, CSV 4.4 s, JSON 7.6 s, HTML 0.4 s, SVG and PNG under 1.5 s. The original's SHA-256 was unchanged | `docs/evidence/real_workbook_regression_2026-12-07_xray2.json`, `scripts/real_workbook_regression.py` |
+
+**Limitations:**
+- Fast mode on the real workbook is only somewhat faster than Deep, because reading and parsing the file
+  dominates. Fast limits expansion and skips unknown propagation, so its results are marked incomplete.
+- Anomaly classes and sheet roles are structural heuristics, not statements about what the workbook means.
+- INDIRECT/OFFSET with computed arguments stay unresolved, so their dependencies are marked incomplete.
+
+## 7. Universal analysis export (all 12 modules)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Formats | done: PDF (contents with exact page numbers, page x of y, charts, warnings, tables over 1,500 rows capped with a note), XLSX (typed columns, exact floats, Report and Columns sheets), CSV (ZIP with `metadata.json` and `README.txt`), JSON (complete engine result plus the document), HTML (self-contained, CSP, no external URLs), PNG and SVG charts | `test_pdf_toc_page_numbers_point_at_the_headings`, `test_pdf_long_table_repeats_header_keeps_rows_whole_and_caps_with_a_note`, `test_xlsx_keeps_types_exact_floats_missing_cells_and_formula_text`, `test_csv_zip_and_json_round_trip`, `test_html_is_self_contained_escaped_and_marks_status`, `test_png_and_svg_charts_are_valid_and_readable` |
+| Every module | done: X-Ray, Data Studio quality, Rule Builder runs, Statistics, Simulation, Optimization, Graph, Scheduling runs, Comparison, Report Studio, Model Studio and Review Center findings, each in every format | `test_every_results_module_exports_in_every_format`, `test_data_studio_rule_builder_scheduling_review_and_report_sources` |
+| X-Ray PDF contents | done: name, dates, project, file name and SHA-256, versions, settings and limits, structure counts, sheet-dependency chart and list, groups, anomalies, cycles, broken references, dynamic and volatile formulas, hidden sheets, large ranges, diagnostics, limitations, and the INCOMPLETE label | `test_xray_pdf_contains_every_required_section_and_is_reproducible` |
+| Current view | done: the screen and the backend apply the same view rules (filters, search, selection, sort, columns). These are tested on one shared fixture (`shared/fixtures/export-view-parity.json`), and the columns are pinned by `shared/contracts/xray-export-view.json` and `review-findings-export-view.json`. The file states that it is filtered and how; chart formats are refused. Offered on the two screens that have on-screen filters, sort or selection: the X-Ray anomalies table and the Review Center findings tab (see the limitation below for the others) | `test_view_rules_match_the_shared_parity_fixture`, `exportView.test.ts`, `test_xray_current_view_export_is_filtered_and_says_so`, `test_xray_anomalies_table_uses_the_shared_view_columns`, `anomalyModel.test.ts`, `test_review_findings_current_view_matches_the_findings_tab_filters`, `findingsView.test.ts`, `e2e/xray-export.e2e.ts` |
+| Integrity | done: exact values (round-trips compare with the stored record), warnings kept, missing values marked (never 0), the same input gives the same output (PDF reproducible), output SHA-256 checked on download | `test_xray_xlsx_csv_json_round_trip_match_the_stored_record`, `test_incomplete_result_is_labelled_in_every_format`, `test_history_is_local_audited_and_content_is_verified` |
+| Flow | done: Export, then mode, then format, then a background job (progress, cancel inside rendering), then the native Save dialog in the main process, then a confirmation | `ExportButton.test.tsx`, `test_export_job_can_be_cancelled`, `test_renderers_tick_between_tables_and_a_tick_can_stop_rendering`, desktop `saveAnalysisExport` tests, `e2e/xray-export.e2e.ts`, `e2e/rule-builder.e2e.ts` |
+| Local history, no telemetry | done: `analysis_exports` table, files in the project folder, `analysis.exported` audit events; nothing is sent anywhere | `test_history_is_local_audited_and_content_is_verified` |
+
+**Limitations:**
+- The PDF lists at most 1,500 rows per table and the HTML at most 5,000. Both say so; XLSX, CSV and JSON hold every
+  row.
+- **Current view, per module.** It is offered where the screen narrows or orders a result table:
+  - **Workbook X-Ray:** the anomalies table (class, kind, search, sort, selection).
+  - **Review Center:** the findings tab (status, severity, category, reviewer, round, import).
+- **Where it is not offered.** These pages show the stored result whole, with no filter, sort or selection state, so
+  a current view would equal the full report:
+  - Data Studio (quality report)
+  - Rule Builder run results (the filter on that page applies to the rules list, not to a run)
+  - Statistics, Simulation, Optimization, Graph, Scheduling, Comparison, Report Studio and Model Studio
+- **Not mapped:** the X-Ray *Formulas* tab has its own sheet filter and sort, which are not mapped to an export
+  view.

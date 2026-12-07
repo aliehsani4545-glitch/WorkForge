@@ -28,6 +28,54 @@
 - **Not established:** compatibility with workbooks in general. One real workbook and synthetic data passing does
   not show that other real workbooks work; each new kind of workbook needs its own regression run.
 
+## Workbook X-Ray 2.0 and universal analysis export (2026-12-07, branch `xray-advanced-export`, code at `02b99bb`)
+
+Every row below is a complete run on this branch, after the last change to that suite's code.
+
+| Suite | Result |
+|---|---|
+| Backend | **1305 passed, 1 skipped, 0 failed** (582 s); the skipped test needs symlinks, which this machine does not permit |
+| Frontend (vitest) | **296 passed** (39 files) |
+| Desktop | **55 passed** |
+| Typecheck, `check:api-types`, `export_openapi.py --check` | clean; contract and generated types up to date |
+| Native imports (`check-native-imports.py`) | 19/19; no new dependencies |
+| e2e, dev build | **23 passed** (5.3 min): the 22 earlier specs, with `rule-builder` extended by an XLSX export, plus the new `xray-export` |
+| Real-workbook regression (`docs/evidence/real_workbook_regression_2026-12-07_xray2.json`) | 6/6 steps OK, including X-Ray Deep and Fast and every export format. Counts only; a separate check found none of the workbook's sheet or defined names in the report. The SHA-256 was taken with `sha256sum` before and after the run and is unchanged (`1ec4c162…1139`) |
+
+What the new tests cover:
+- **Anomaly classes:** classes and reasons, run breaks, and exceptions that go stale.
+- **Values and modes:** cached-value states (unknown is never 0), Fast/Deep, and priority ranges.
+- **Dependency graph:** the expansion budget, the persisted index (search, upstream and downstream, range
+  detail), and the architecture view.
+- **Large workbooks:** a 100,001-formula workbook in Fast and Deep mode, exported to every format.
+- **Export renderers:**
+  - PDF contents with exact page numbers.
+  - XLSX exact floats, CSV ZIP and JSON round trips.
+  - Self-contained HTML, and valid PNG/SVG.
+  - Cancel inside rendering.
+- **View rules:**
+  - The view parity fixture, shared by Python and TypeScript.
+  - Pinned view columns for the X-Ray anomalies and Review Center findings.
+  - The Review Center view selects exactly the findings the server-side filter returns.
+- **Every module:** all 12 modules in all 7 formats, incomplete labels, local history with audit, and a tamper check.
+- **UI flow:** the Export dialog (mode, then format, then job with progress and cancel, then Save, then
+  confirmation), the anomaly filters, approval and paging, the dependency explorer, and the coverage and
+  architecture panels.
+
+Defects found and fixed during this work, each with a regression test:
+- **Ticking an anomaly row collapsed the "Show more" rows** (`23259f7`).
+- **A late "analysis finished" event remounted the X-Ray viewer.** This closed an open dialog. It was seen once in
+  a full e2e run, and the X-Ray spec then passed 4/4 when repeated alone. The cause is inferred, not reproduced: job
+  polling pauses while the backend's health check reports it not ready, but the viewer could already load the new
+  record. The record is now reloaded in place (`02b99bb`), and the next full e2e run passed 23/23.
+
+Not established:
+- **Performance:** Fast mode on the real workbook took 52 s against 58 s for Deep, because reading and parsing the
+  file dominates.
+- **Only two screens offer "Current view":** the others have no on-screen filter (see docs/MODULE_COMPLETION.md §7).
+- **Offline:** the full offline rerun was not repeated.
+- **Installed build:** e2e was not run against an installed build for this branch.
+
 ## 1.0.0 private release (2026-12-07)
 
 The full campaign after the last code change, plus tests of the **installed** build (details in

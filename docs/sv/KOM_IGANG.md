@@ -31,6 +31,44 @@ datorn. Programmets menyer är på engelska.
 | Review Center | Exportera ett granskningspaket (kan anonymiseras) till Claude eller en kollega, och importera svaret. Påståendena i svaret kontrolleras av WorkForge och tillämpas aldrig automatiskt |
 | Model Studio | Arbetsflöden som kör flera analyser efter varandra |
 
+## Workbook X-Ray: avvikelser, beroenden och arkitektur
+
+- Fliken **Anomalies** visar varje formel som avviker från sina grannar, och konstanter eller tomma celler mitt i en
+  formelrad. Varje fynd har en klass:
+  - Critical, High, Medium och Low
+  - Informational
+  - Likely intentional
+  
+  Under *Why* står varför fyndet flaggades och varför det fick sin klass. Ett fynd är ett möjligt problem, inte ett
+  bevis på fel.
+- Du kan markera fynd och **godkänna dem som avsiktliga** med en anteckning. De visas fortfarande, men märkta. Om
+  formeln ändras blir godkännandet *stale*.
+- I **Dependency explorer** söker du på en cell, ett område eller ett blad. Där ser du vad cellen läser (upstream)
+  och vad som läser den (downstream), till det djup du väljer. Hela grafen ritas aldrig upp.
+- **Coverage and values** visar hur fullständig analysen är och vilka formler som saknar sparat värde. Ett saknat
+  värde räknas som okänt, aldrig som 0.
+- **Architecture** visar bladens roller och flaskhalsar. Rollerna är strukturella gissningar, inte affärsbetydelse.
+- Under *Analysis options* väljer du läge:
+  - **Deep** är fullständigt.
+  - **Fast** begränsar expansionen och märks som ofullständigt. Det är inte nödvändigtvis mycket snabbare, eftersom
+    det mesta av tiden går åt till att läsa filen.
+
+  Du kan också ange prioriterade områden som ska expanderas först.
+
+## Exportera analyser
+
+1. Klicka på **Export** i valfri modul.
+2. Välj *Full report* (allt) eller *Current view* (tabellen precis som den är filtrerad, sorterad och markerad på
+   skärmen). *Current view* finns där skärmen har filter: Workbook X-Ray (fliken Anomalies) och Review Center
+   (fliken Findings).
+3. Välj format: PDF, Excel, CSV (i en ZIP), JSON, HTML, eller diagram som PNG/SVG.
+4. Exporten körs i bakgrunden, och du kan avbryta den. Sedan väljer du var filen ska sparas.
+
+Bra att veta om exporten:
+- En ofullständig analys märks tydligt i filen.
+- En export av aktuell vy talar om vilka filter som gällde.
+- Varje export sparas i projektets lokala exporthistorik. Inget skickas någonstans.
+
 ## Bra att veta
 
 - Ett formelvärde som saknas i filen visas som **okänt**, aldrig som 0.

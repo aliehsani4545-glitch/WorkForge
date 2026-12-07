@@ -1,0 +1,271 @@
+{
+  "file_extension": ".xlsm",
+  "size_bytes": 3674794,
+  "sha256_before": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "steps": {
+    "file_inspection": {
+      "ok": true,
+      "seconds": 12.86
+    },
+    "workbook_xray": {
+      "ok": true,
+      "seconds": 58.95
+    },
+    "workbook_xray_fast": {
+      "ok": true,
+      "seconds": 52.78
+    },
+    "workbook_structure": {
+      "ok": true,
+      "seconds": 44.99
+    },
+    "graph_sheet_level": {
+      "ok": true,
+      "seconds": 5.1
+    },
+    "schedule_import_proposal": {
+      "ok": true,
+      "seconds": 6.96
+    }
+  },
+  "counts": {
+    "tables": 24,
+    "diagnostics": [
+      "formula_values_cached",
+      "formula_values_missing",
+      "hidden_sheets",
+      "macros_present",
+      "rows_above_header"
+    ],
+    "xray_formulas": 136957,
+    "xray_excel_tables": 0,
+    "xray_deep": {
+      "engine_version": "2.0",
+      "formulas": 136957,
+      "formulas_listed": 100000,
+      "inconsistencies": 2604,
+      "run_breaks": 21,
+      "cycles": 0,
+      "broken_references": 0,
+      "dynamic_reference_cells": 0,
+      "volatile_cells": 3,
+      "graph_nodes": 200725,
+      "graph_edges": 1377369,
+      "range_nodes": 28005,
+      "seconds_engine": 58.5,
+      "by_class": {
+        "critical": 0,
+        "high": 0,
+        "medium": 44,
+        "low": 35,
+        "informational": 0,
+        "likely_intentional": 2546
+      },
+      "by_kind": {
+        "empty_in_formula_run": 21,
+        "formula_differs": 2604
+      },
+      "unique_cells": 2625,
+      "analysis": {
+        "mode": "deep",
+        "complete": false,
+        "incomplete_reasons": 2,
+        "budget_exhausted": true,
+        "expanded_cells_used": 500000,
+        "unknown_propagation": "cell_level"
+      },
+      "coverage": {
+        "formula_dependencies_complete": true,
+        "gaps": 0,
+        "cell_listing_complete": false,
+        "range_nodes_total": 28005,
+        "range_reasons": {
+          "above_range_limit": 3,
+          "budget_exhausted": 497
+        }
+      },
+      "value_states": {
+        "formula_cells": {
+          "cached_empty_text": 10363,
+          "cached_number": 18243,
+          "cached_text": 15489,
+          "cached_zero": 72605,
+          "missing_cache": 20257
+        },
+        "constant_cells": {
+          "date": 278,
+          "empty_text": 8,
+          "number": 1758,
+          "text": 24304,
+          "zero": 11720
+        },
+        "missing_cache_total": 20257,
+        "depends_on_unknown": 7,
+        "referenced_empty_cells": 7295,
+        "propagation_complete": true
+      },
+      "architecture": {
+        "roles": {
+          "intermediate_calculation": 6,
+          "output": 5,
+          "central_calculation": 1,
+          "isolated": 3,
+          "hidden_support": 9
+        },
+        "layers": 4,
+        "bottlenecks": 36,
+        "sheet_cycles": 2
+      }
+    },
+    "xray_fast": {
+      "engine_version": "2.0",
+      "formulas": 136957,
+      "formulas_listed": 10000,
+      "inconsistencies": 2604,
+      "run_breaks": 21,
+      "cycles": 0,
+      "broken_references": 0,
+      "dynamic_reference_cells": 0,
+      "volatile_cells": 3,
+      "graph_nodes": 200725,
+      "graph_edges": 978313,
+      "range_nodes": 28005,
+      "seconds_engine": 52.28,
+      "by_class": {
+        "critical": 0,
+        "high": 0,
+        "medium": 44,
+        "low": 35,
+        "informational": 0,
+        "likely_intentional": 2546
+      },
+      "by_kind": {
+        "empty_in_formula_run": 21,
+        "formula_differs": 2604
+      },
+      "unique_cells": 2625,
+      "analysis": {
+        "mode": "fast",
+        "complete": false,
+        "incomplete_reasons": 3,
+        "budget_exhausted": true,
+        "expanded_cells_used": 100000,
+        "unknown_propagation": "not_run"
+      },
+      "coverage": {
+        "formula_dependencies_complete": true,
+        "gaps": 0,
+        "cell_listing_complete": false,
+        "range_nodes_total": 28005,
+        "range_reasons": {
+          "above_range_limit": 16,
+          "budget_exhausted": 484
+        }
+      },
+      "value_states": {
+        "formula_cells": {
+          "cached_empty_text": 10363,
+          "cached_number": 18243,
+          "cached_text": 15489,
+          "cached_zero": 72605,
+          "missing_cache": 20257
+        },
+        "constant_cells": {
+          "date": 278,
+          "empty_text": 8,
+          "number": 1758,
+          "text": 24304,
+          "zero": 11720
+        },
+        "missing_cache_total": 20257,
+        "depends_on_unknown": 0,
+        "referenced_empty_cells": 7295,
+        "propagation_complete": false
+      },
+      "architecture": {
+        "roles": {
+          "intermediate_calculation": 6,
+          "output": 5,
+          "central_calculation": 1,
+          "isolated": 3,
+          "hidden_support": 9
+        },
+        "layers": 4,
+        "bottlenecks": 36,
+        "sheet_cycles": 2
+      }
+    },
+    "sheets": 24,
+    "regions": 225,
+    "dependency_edges": 63,
+    "risks": 9,
+    "vba_project": true,
+    "dynamic_resolved": 0,
+    "limitations": 3,
+    "graph_nodes": 24,
+    "graph_edges": 63,
+    "graph_complete": false,
+    "schedule_candidates": 4,
+    "best_candidate": {
+      "layout": "days_rows",
+      "people": 22,
+      "source_days": 250,
+      "distinct_values": 7,
+      "unknown_cells": 0,
+      "confidence": 0.6
+    }
+  },
+  "exports": {
+    "record_json_bytes": 122810917,
+    "document_seconds": 9.71,
+    "tables": 17,
+    "table_rows": 123441,
+    "charts": 5,
+    "pdf": {
+      "ok": true,
+      "seconds": 28.72,
+      "bytes": 34208111,
+      "notes": 4
+    },
+    "xlsx": {
+      "ok": true,
+      "seconds": 37.43,
+      "bytes": 8375737,
+      "notes": 0
+    },
+    "csv": {
+      "ok": true,
+      "seconds": 4.35,
+      "bytes": 4675744,
+      "notes": 1
+    },
+    "json": {
+      "ok": true,
+      "seconds": 7.57,
+      "bytes": 166593306,
+      "notes": 0
+    },
+    "html": {
+      "ok": true,
+      "seconds": 0.38,
+      "bytes": 8847710,
+      "notes": 2
+    },
+    "svg": {
+      "ok": true,
+      "seconds": 0.03,
+      "bytes": 8855,
+      "notes": 0
+    },
+    "png": {
+      "ok": true,
+      "seconds": 1.35,
+      "bytes": 51666,
+      "notes": 0
+    }
+  },
+  "copy_sha256_after": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "sha256_after": "1ec4c1628a583198185f0ac2dfdb988b3f41a4e916d3fa9abd3e0138a8911139",
+  "original_unchanged": true,
+  "all_steps_ok": true
+}
