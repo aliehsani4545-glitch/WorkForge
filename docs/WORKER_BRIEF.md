@@ -7,8 +7,8 @@ You are building one WorkForge module in your own git worktree, in parallel with
 Your worktree has no virtual environment and no `node_modules`. Create junctions to the main checkout's (no admin rights needed):
 
 ```
-cmd /c mklink /J node_modules C:\Users\Brukare\Desktop\Workforge\node_modules
-cmd /c mklink /J backend\.venv C:\Users\Brukare\Desktop\Workforge\backend\.venv
+cmd /c mklink /J node_modules <path to the main checkout>\node_modules
+cmd /c mklink /J backend\.venv <path to the main checkout>\backend\.venv
 ```
 
 Then:

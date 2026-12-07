@@ -17,3 +17,18 @@ playwright-report/
 *.duckdb.wal
 .DS_Store
 Thumbs.db
+
+# Never commit secrets, real user data or local databases (publication safety; synthetic fixtures are generated
+# by the tests or live in sample_data/).
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.xlsm
+*.xlsb
+*.bak

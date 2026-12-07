@@ -130,16 +130,47 @@ def render_markdown(components: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_cyclonedx(components: list[dict], version: str) -> dict:
+    """A minimal CycloneDX 1.5 SBOM of the shipped components (no timestamp, so it is reproducible)."""
+    def purl(c: dict) -> str | None:
+        if c["ecosystem"] == "python":
+            return f"pkg:pypi/{c['name'].lower().replace('_', '-')}@{c['version']}"
+        if c["ecosystem"] == "npm":
+            return f"pkg:npm/{c['name'].replace('@', '%40')}@{c['version']}"
+        return None
+
+    out = []
+    for c in components:
+        lic = c["licence"]
+        # Declared licences are free text; record them as names (CycloneDX does not validate those).
+        entry = {"type": "library", "name": c["name"], "version": c["version"],
+                 "licenses": [{"license": {"name": lic}}]}
+        p = purl(c)
+        if p:
+            entry["purl"] = p
+        out.append(entry)
+    return {
+        "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+        "metadata": {"component": {"type": "application", "name": "WorkForge", "version": version}},
+        "components": out,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "THIRD_PARTY_LICENCES.md")
     ap.add_argument("--json", type=Path, default=None)
+    ap.add_argument("--sbom", type=Path, default=None, help="also write a CycloneDX 1.5 JSON SBOM here")
     args = ap.parse_args()
     venv = ROOT / "backend" / ".venv"
     components = [cpython_component(venv), *python_components(venv / "Lib" / "site-packages"), *npm_components(ROOT)]
     args.out.write_text(render_markdown(components), encoding="utf-8", newline="\n")
     if args.json:
         args.json.write_text(json.dumps(components, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if args.sbom:
+        version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+        args.sbom.write_text(json.dumps(render_cyclonedx(components, version), indent=2) + "\n",
+                             encoding="utf-8", newline="\n")
     unknown = [c for c in components if c["licence"].startswith("UNKNOWN")]
     print(f"{len(components)} components, {len(unknown)} with an unknown licence -> {args.out}")
     for c in unknown:

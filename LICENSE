@@ -1,0 +1,9 @@
+Copyright (c) 2026 the WorkForge author. All rights reserved.
+
+The source code in this repository is published so that it can be read and reviewed. No licence is granted to
+use, copy, modify, merge, publish, distribute, sublicense or sell the code or any part of it, except where the
+author gives written permission or where applicable law expressly allows it (for example GitHub's Terms of
+Service, which let other GitHub users view and fork public repositories on GitHub).
+
+Third-party components bundled in builds of WorkForge are licensed by their own authors under their own terms;
+see docs/THIRD_PARTY_LICENCES.md.
