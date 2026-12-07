@@ -3,11 +3,11 @@
  * run it as a real backend job and see the run result with exactly the two rows sharing an Id.
  */
 import { expect, test } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { attachFile, createProject, launchApp } from './helpers';
+import { attachFile, createProject, launchApp, runBackendPython } from './helpers';
 
 test('rule builder: create a unique-key rule, run it and see its violations', async () => {
   const work = mkdtempSync(path.join(os.tmpdir(), 'wf-e2e-rules-'));
@@ -60,5 +60,29 @@ test('rule builder: create a unique-key rule, run it and see its violations', as
 
   // The run is in the history.
   await expect(page.getByRole('list', { name: 'Rule runs' }).getByRole('button')).toHaveCount(1);
+
+  // Export the run as XLSX through the shared Export flow and the (stubbed) native Save dialog.
+  const xlsx = path.join(work, 'rule-run.xlsx');
+  await app.evaluate(({ dialog }, f) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath: f })) as typeof dialog.showSaveDialog;
+  }, xlsx);
+  await page.getByTestId('export-button-rule_builder').click();
+  const dialog = page.getByTestId('export-dialog');
+  await dialog.getByLabel(/Excel \(XLSX\)/).check();
+  await dialog.getByTestId('export-start').click();
+  const conf = dialog.getByTestId('export-confirmation');
+  await expect(conf).toBeVisible({ timeout: 60_000 });
+  await expect(conf).toContainText('Saved as');
+  expect(existsSync(xlsx)).toBe(true);
+  const readXlsx = path.join(work, 'read_xlsx.py');
+  writeFileSync(readXlsx, [
+    'import json, sys',
+    'from openpyxl import load_workbook',
+    'wb = load_workbook(sys.argv[1], read_only=True)',
+    'print(json.dumps({ws.title: sum(1 for _ in ws.iter_rows()) for ws in wb.worksheets}))',
+  ].join('\n'), 'utf8');
+  const sheets = JSON.parse(runBackendPython(readXlsx, [xlsx])) as Record<string, number>;
+  expect(Object.keys(sheets)).toEqual(expect.arrayContaining(['Report', 'Columns']));
+  expect(readFileSync(xlsx).subarray(0, 2).toString('latin1')).toBe('PK');
   await app.close();
 });
