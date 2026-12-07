@@ -10,6 +10,7 @@ import { resultsApi } from '@/api/resultsApi';
 import type { Project } from '@/api/types';
 import { QueryView } from '@/components/QueryView';
 import { Badge, Button, EmptyState, ErrorState, Panel, Spinner } from '@/components/ui';
+import { ExportButton } from '@/components/export/ExportButton';
 
 import { ReportEditor } from './ReportEditor';
 import { ReportPreview } from './ReportPreview';
@@ -151,7 +152,11 @@ function ReportWorkspace({ project, report, onSaved, onDeleted, onDuplicated }: 
         actions={<Button size="icon" variant="ghost" aria-label="Refresh preview" disabled={!ready} onClick={preview.refetch} icon={<RefreshCw size={14} />} />}
       >
         <div className="flex flex-col gap-3">
-          <SaveAsMenu projectId={project.id} reportId={report.id} disabled={!ready || dirty} />
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <SaveAsMenu projectId={project.id} reportId={report.id} disabled={!ready || dirty} />
+            <ExportButton projectId={project.id} module="report_studio" source={dirty ? null : { kind: 'report', report_id: report.id }}
+              label="Export (all formats)" disabledReason="Save the report first; exports read the saved version" />
+          </div>
           <QueryView state={preview} resource="report preview" compact>
             {(data) => <ReportPreview report={data} />}
           </QueryView>

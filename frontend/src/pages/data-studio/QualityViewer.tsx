@@ -7,6 +7,7 @@ import type { DataQualityRecord, DataQualityReport } from '@/api/types';
 import { Button, EmptyState, ErrorState, KeyValueList, LoadingState, Panel, cn } from '@/components/ui';
 import { formatElapsedMs } from '@/pages/file-explorer/inspectionModel';
 import { formatDateTime } from '@/lib/format';
+import { ExportButton } from '@/components/export/ExportButton';
 
 import { QualityTabs } from './QualityTabs';
 import { SEVERITIES, countBySeverity, fmtPct } from './qualityModel';
@@ -104,9 +105,12 @@ export function QualityViewer({ projectId, fileId, tableId, fileName, analyzing,
         }
         subtitle="Latest data quality analysis"
         actions={
-          <Button size="sm" variant="secondary" icon={<RotateCw size={13} aria-hidden="true" />} onClick={onAnalyze} loading={analyzing} disabled={analyzeDisabled}>
-            Re-analyze
-          </Button>
+          <div className="flex items-center gap-2">
+            <ExportButton projectId={projectId} module="data_studio" source={{ kind: 'quality', file_id: fileId, table_id: record.table_id }} />
+            <Button size="sm" variant="secondary" icon={<RotateCw size={13} aria-hidden="true" />} onClick={onAnalyze} loading={analyzing} disabled={analyzeDisabled}>
+              Re-analyze
+            </Button>
+          </div>
         }
       >
         <KeyValueList

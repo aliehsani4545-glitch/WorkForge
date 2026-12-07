@@ -9,6 +9,7 @@ import { QueryView } from '@/components/QueryView';
 import { Badge, Button, EmptyState, ErrorState, LoadingState, Panel, Tabs } from '@/components/ui';
 import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { ComparisonResultView } from './ComparisonResultView';
 import { DatasetsForm, GraphsForm, ModelsForm, ResultsForm, ReviewsForm, SchedulesForm, WorkbooksForm } from './ComparisonForms';
@@ -66,7 +67,12 @@ function StoredComparison({ projectId, resultId }: { projectId: string; resultId
   const r = useBackendApi(() => comparisonApi.get(projectId, resultId), [projectId, resultId]);
   if (r.error) return <ErrorState title="Could not load the comparison" code={r.error.code} message={r.error.message} status={r.errorStatus} onRetry={r.refetch} />;
   if (!r.data) return <LoadingState label="Loading comparison…" />;
-  return <ComparisonResultView result={r.data.result} report={r.data.payload} />;
+  return (
+    <div className="flex flex-col gap-2">
+      <ExportBar projectId={projectId} module="comparison_studio" source={{ kind: 'result', result_id: r.data.result.id }} />
+      <ComparisonResultView result={r.data.result} report={r.data.payload} />
+    </div>
+  );
 }
 
 /** Comparison Studio for one project. Keyed by project id. */

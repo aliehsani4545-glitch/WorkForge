@@ -15,6 +15,7 @@ import { QueryView } from '@/components/QueryView';
 import { Badge, Button, ErrorState, KeyValueList, LoadingState, Panel, Spinner, type BadgeTone } from '@/components/ui';
 import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
+import { ExportBar } from '@/components/export/ExportButton';
 
 const CONTROL = 'w-full rounded-md border border-line-strong bg-surface px-2 text-[13px] text-fg h-8';
 
@@ -389,6 +390,8 @@ export function RunDetail({ projectId, workflowId, runId }: { projectId: string;
             { label: 'Run result', value: run.result_id ?? (run.status === 'running' ? 'stored when the run ends' : 'not stored'), mono: true },
           ]}
         />
+        <ExportBar projectId={projectId} module="model_studio" source={run.result_id ? { kind: 'result', result_id: run.result_id } : null}
+          disabledReason="The run result is stored when the run ends" />
         <ol className="flex flex-col gap-2" aria-label="Run steps">
           {run.steps.map((s, i) => (
             <StepRow key={s.step_id} projectId={projectId} step={s} index={i} />

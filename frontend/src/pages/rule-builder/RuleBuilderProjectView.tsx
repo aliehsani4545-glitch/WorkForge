@@ -5,6 +5,7 @@ import { useBackendApi, useBackendStatus } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
 import type { ErrorBody, Job, Project, ProjectFile, Rule, RuleTemplate } from '@/api/types';
 import { QueryView } from '@/components/QueryView';
+import { ExportBar } from '@/components/export/ExportButton';
 import { Button, Dialog, EmptyState, ErrorState, Input, LoadingState, Panel, cn } from '@/components/ui';
 import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 import { fmtNum } from '@/pages/data-studio/qualityModel';
@@ -112,7 +113,10 @@ function RunsSection({ projectId, fileName, selectedRunId, onSelectRun, runsStat
         ) : run.error ? (
           <ErrorState compact title="Could not load the run" code={run.error.code} message={run.error.message} status={run.errorStatus} onRetry={run.refetch} />
         ) : current ? (
-          <RunView run={current} fileName={fileName} />
+          <div className="flex flex-col gap-3">
+            <ExportBar projectId={projectId} module="rule_builder" source={{ kind: 'rule_run', run_id: current.run_id }} />
+            <RunView run={current} fileName={fileName} />
+          </div>
         ) : (
           <LoadingState label="Loading run…" />
         )}

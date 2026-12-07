@@ -13,6 +13,7 @@ import { Badge, Button, EmptyState, ErrorState, LoadingState, Panel, Spinner } f
 import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 import { FileTablePicker } from '@/pages/data-studio/FileTablePicker';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { AnalysisForm } from './AnalysisForm';
 import { ResultView } from './ResultView';
@@ -111,7 +112,12 @@ function StoredResult({ projectId, resultId }: { projectId: string; resultId: st
   if (r.error) return <ErrorState title="Could not load the result" code={r.error.code} message={r.error.message} status={r.errorStatus} onRetry={r.refetch} />;
   if (!r.data) return <LoadingState label="Loading result…" />;
   if (r.data.result.module !== 'statistics') return <ErrorState title="Not a statistics result" code="wrong_module" message={r.data.result.module} />;
-  return <ResultView result={r.data.result} report={r.data.payload} />;
+  return (
+    <div className="flex flex-col gap-2">
+      <ExportBar projectId={projectId} module="statistics_lab" source={{ kind: 'result', result_id: r.data.result.id }} />
+      <ResultView result={r.data.result} report={r.data.payload} />
+    </div>
+  );
 }
 
 function SchemaForm({

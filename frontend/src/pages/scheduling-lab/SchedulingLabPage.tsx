@@ -18,6 +18,7 @@ import { formatDateTime } from '@/lib/format';
 import { ProjectPicker, readLastProjectId, resolveInitialProject, writeLastProjectId } from '@/pages/file-explorer/ProjectPicker';
 import { errorMessages } from '@/pages/rule-builder/ruleModel';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { ExportPanel } from './ExportPanel';
 import { ImpactPanel } from './ImpactPanel';
@@ -281,6 +282,7 @@ function SchedulingProjectView({ project }: { project: Project }) {
               <ErrorState compact title="Could not load the run" code={run.error.code} message={run.error.message} status={run.errorStatus} onRetry={run.refetch} />
             ) : currentRun ? (
               <>
+                <ExportBar projectId={project.id} module="scheduling_lab" source={{ kind: 'schedule_run', run_id: currentRun.id }} />
                 <ScheduleRunView run={currentRun} />
                 <ExportPanel projectId={project.id} run={currentRun} model={modelId ? { id: modelId, source } : null} />
               </>

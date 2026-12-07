@@ -20,6 +20,7 @@ import { formatDateTime } from '@/lib/format';
 import { ProjectPicker, readLastProjectId, resolveInitialProject, writeLastProjectId } from '@/pages/file-explorer/ProjectPicker';
 import { errorMessages } from '@/pages/rule-builder/ruleModel';
 import { AnalyzeProgress } from '@/pages/workbook-xray/WorkbookFileList';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { ModelEditor } from './ModelEditor';
 import { DEFAULT_ANALYSIS, DEFAULT_SOLVER, blankModel, parseBaseline, parseNumberList, resultIdFromJob } from './optimizationModel';
@@ -320,7 +321,10 @@ function OptimizationProjectView({ project }: { project: Project }) {
             ) : result.error ? (
               <ErrorState compact title="Could not load the result" code={result.error.code} message={result.error.message} status={result.errorStatus} onRetry={result.refetch} />
             ) : current ? (
-              <ResultView key={current.result.id} result={current.result} payload={current.payload} />
+              <div className="flex flex-col gap-2">
+                <ExportBar projectId={project.id} module="optimization_lab" source={{ kind: 'result', result_id: current.result.id }} />
+                <ResultView key={current.result.id} result={current.result} payload={current.payload} />
+              </div>
             ) : (
               <LoadingState label="Loading result…" />
             )}

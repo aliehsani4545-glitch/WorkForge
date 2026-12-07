@@ -19,6 +19,7 @@ import { Badge, Button, EmptyState, ErrorState, Input, Panel, ProgressBar, cn } 
 import { isKeyedJobActive, useKeyedJobs, type JobTitles } from '@/hooks/useKeyedJobs';
 import { formatDateTime } from '@/lib/format';
 import { ProjectPicker, readLastProjectId, resolveInitialProject, writeLastProjectId } from '@/pages/file-explorer/ProjectPicker';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { ParametricEditor } from './ParametricEditor';
 import { QueueSetup } from './QueueSetup';
@@ -241,7 +242,12 @@ function SimulationProjectView({ project }: { project: Project }) {
         )}
         {resultId && (
           <QueryView state={result} resource="simulation result">
-            {() => (current ? <ResultView key={current.result.id} data={current} /> : null)}
+            {() => (current ? (
+              <div className="flex flex-col gap-2">
+                <ExportBar projectId={project.id} module="simulation_lab" source={{ kind: 'result', result_id: current.result.id }} />
+                <ResultView key={current.result.id} data={current} />
+              </div>
+            ) : null)}
           </QueryView>
         )}
         {!resultId && <p className="text-xs text-fg-subtle"><Badge>Note</Badge> Results appear here after a run, or pick one from the history.</p>}

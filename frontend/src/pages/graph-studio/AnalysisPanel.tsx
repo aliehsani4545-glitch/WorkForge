@@ -21,6 +21,7 @@ import type {
 import { resultsApi } from '@/api/resultsApi';
 import type { AnalysisResultWithPayload } from '@/api/resultsTypes';
 import { Badge, Button, Checkbox, ErrorState, Input, Panel, Select, Tabs } from '@/components/ui';
+import { ExportBar } from '@/components/export/ExportButton';
 
 import { ResultEnvelope } from './ResultEnvelope';
 import { ANALYSIS_LABELS, pathHighlight } from './graphModel';
@@ -479,6 +480,7 @@ export function AnalysisPanel({
       </Tabs>
       {shown && (
         <div className="mt-4 flex flex-col gap-3 border-t border-line pt-3" data-testid="analysis-result">
+          <ExportBar projectId={projectId} module="graph_studio" source={{ kind: 'result', result_id: shown.result.id }} />
           <ResultEnvelope result={shown.result} />
           <AnalysisBody payload={shown.payload} ctx={ctx} />
         </div>
