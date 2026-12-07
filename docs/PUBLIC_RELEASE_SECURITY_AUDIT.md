@@ -20,7 +20,7 @@ Each check is marked as one of:
   exist.
 - **Not published:**
   - the local branches `milestone-excel-fairness` (identical to `main` when published), `phase6-review-import-and-scheduling`
-    and eight `worktree-agent-*` branches (internal working branches; their commits are either in `main` or abandoned);
+    and eight `worktree-agent-*` branches (internal working branches), and `refs/original/` left by the rewrite. These **local** refs still carry the original commit metadata, including the personal e-mail address, under hashes that `main` does not have. They are kept as local history and must **never** be pushed: never run `git push --all` or `--mirror`;
   - the real workbook used for regression tests, which is outside the repository and git-ignored (`*.xlsm`);
   - user data (`%APPDATA%\ultimate-workforge`), databases, logs, `out/`, `release/`, and `backend/.venv`
     (all git-ignored);

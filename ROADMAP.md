@@ -86,7 +86,7 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
   external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-1.0.0 is released privately (docs/PRIVATE_RELEASE_HANDOFF.md) and the source is public on GitHub (once published)
+1.0.0 is released privately (docs/PRIVATE_RELEASE_HANDOFF.md) and the source is public on GitHub
 (docs/PUBLIC_RELEASE_SECURITY_AUDIT.md). Code signing is deliberately not planned. Open items:
 - a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md);
 - the protobuf and pyarrow advisories, at the next dependency update (docs/PUBLIC_RELEASE_SECURITY_AUDIT.md section 6);

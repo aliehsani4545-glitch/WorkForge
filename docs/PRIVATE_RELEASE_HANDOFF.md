@@ -137,3 +137,6 @@ folder. User data is always kept.
 - **Workbooks:** compatibility is shown for one real workbook and synthetic fixtures only. Formulas are never
   recalculated.
 - **Not tested:** accessibility and testing with other users.
+- **Local git refs:** other than `main` (other branches, `refs/original/`), they still contain the personal e-mail
+  address in their commit metadata. Push only `main`; never run `git push --all` or `--mirror`
+  (docs/HISTORY_REWRITE.md).
