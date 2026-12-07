@@ -1,14 +1,17 @@
 import { Play, RotateCw, ScanSearch } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useBackendApi } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
+import type { ExportView } from '@/api/exportTypes';
 import type { ProjectFile, XRayRecord } from '@/api/types';
+import { ExportButton } from '@/components/export/ExportButton';
 import { Badge, Button, EmptyState, ErrorState, KeyValueList, LoadingState, Panel } from '@/components/ui';
 import { DiagnosticsPanel } from '@/pages/file-explorer/DiagnosticsPanel';
 import { formatElapsedMs } from '@/pages/file-explorer/inspectionModel';
 import { formatDateTime } from '@/lib/format';
 
+import { anomalyView, DEFAULT_ANOMALY_VIEW, type AnomalyViewState } from './anomalyModel';
 import { OverviewCards } from './OverviewCards';
 import { PatternCheckTool } from './PatternCheckTool';
 import { SheetGraph } from './SheetGraph';
@@ -25,7 +28,9 @@ export interface XRayViewerProps {
   onRecordKnown: (fileId: string, exists: boolean) => void;
 }
 
-function XRayHeader({ record, analyzing, analyzeDisabled, onAnalyze }: { record: XRayRecord; analyzing: boolean; analyzeDisabled: boolean; onAnalyze: () => void }) {
+function XRayHeader({ projectId, record, analyzing, analyzeDisabled, onAnalyze, getView }: {
+  projectId: string; record: XRayRecord; analyzing: boolean; analyzeDisabled: boolean; onAnalyze: () => void; getView: () => ExportView | null;
+}) {
   const x = record.xray;
   const g = x.dependency_graph;
   return (
@@ -33,23 +38,32 @@ function XRayHeader({ record, analyzing, analyzeDisabled, onAnalyze }: { record:
       title={<span className="normal-case">{x.file_name}</span>}
       subtitle="Latest X-Ray analysis"
       actions={
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={<RotateCw size={13} aria-hidden="true" />}
-          onClick={onAnalyze}
-          loading={analyzing}
-          disabled={analyzeDisabled}
-        >
-          Re-analyze
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportButton projectId={projectId} module="workbook_xray" source={{ kind: 'xray', file_id: record.file_id }} getView={getView} />
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<RotateCw size={13} aria-hidden="true" />}
+            onClick={onAnalyze}
+            loading={analyzing}
+            disabled={analyzeDisabled}
+          >
+            Re-analyze
+          </Button>
+        </div>
       }
     >
       <KeyValueList
         items={[
           { label: 'Analysed at', value: formatDateTime(record.created_at) },
           { label: 'SHA-256', value: <span className="break-all select-all">{record.sha256}</span>, mono: true },
-          { label: 'Parameters', value: `min_neighbors ${record.parameters.min_neighbors} · max_formulas ${record.parameters.max_formulas.toLocaleString()}`, mono: true },
+          {
+            label: 'Parameters',
+            value: `min_neighbors ${record.parameters.min_neighbors} · max_formulas ${record.parameters.max_formulas.toLocaleString()}`
+              + (x.analysis ? ` · mode ${x.analysis.mode}` : '')
+              + (record.parameters.priority_ranges?.length ? ` · ${record.parameters.priority_ranges.length} priority range(s)` : ''),
+            mono: true,
+          },
           {
             label: 'Dependency graph',
             value: (
@@ -88,6 +102,10 @@ function DynamicCells({ cells }: { cells: readonly string[] }) {
 export function XRayViewer({ projectId, file, analyzing, analyzeDisabled, onAnalyze, onRecordKnown }: XRayViewerProps) {
   const state = useBackendApi(() => endpoints.getXRay(projectId, file.id), [projectId, file.id]);
   const notAnalyzed = state.error?.code === 'not_analyzed';
+  const [view, setView] = useState<AnomalyViewState>(DEFAULT_ANOMALY_VIEW);
+  const getView = () => anomalyView(view);
+  const xrayId = state.data?.xray_id;
+  useEffect(() => setView(DEFAULT_ANOMALY_VIEW), [xrayId]);
   const hasRecord = state.data !== undefined && !state.error;
 
   useEffect(() => {
@@ -120,7 +138,7 @@ export function XRayViewer({ projectId, file, analyzing, analyzeDisabled, onAnal
   const x = record.xray;
   return (
     <div className="flex flex-col gap-3" data-testid="xray-viewer">
-      <XRayHeader record={record} analyzing={analyzing} analyzeDisabled={analyzeDisabled} onAnalyze={onAnalyze} />
+      <XRayHeader projectId={projectId} record={record} getView={getView} analyzing={analyzing} analyzeDisabled={analyzeDisabled} onAnalyze={onAnalyze} />
       <XRayBanners xray={x} />
       <OverviewCards xray={x} />
       <SheetGraph xray={x} />
@@ -129,7 +147,7 @@ export function XRayViewer({ projectId, file, analyzing, analyzeDisabled, onAnal
         <DynamicCells cells={x.dynamic_reference_cells} />
       </div>
       <PatternCheckTool key={record.xray_id} projectId={projectId} fileId={file.id} sheets={x.sheets} />
-      <XRayTabs key={`tabs:${record.xray_id}`} record={record} />
+      <XRayTabs key={`tabs:${record.xray_id}`} record={record} projectId={projectId} anomalyView={view} onAnomalyViewChange={setView} />
     </div>
   );
 }

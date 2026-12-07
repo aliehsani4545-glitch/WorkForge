@@ -109,7 +109,7 @@ export function xrayRecord(x: WorkbookXRay = xray(), over: Partial<XRayRecord> =
     project_id: PROJECT.id,
     created_at: '2026-11-10T10:00:00Z',
     sha256: x.sha256,
-    parameters: { max_formulas: 100_000, min_neighbors: 2 },
+    parameters: { max_formulas: 100_000, min_neighbors: 2, mode: 'deep', priority_ranges: [] },
     xray: x,
     ...over,
   };

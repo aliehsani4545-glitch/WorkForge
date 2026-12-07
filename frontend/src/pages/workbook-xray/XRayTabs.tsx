@@ -3,26 +3,41 @@ import { useState } from 'react';
 import type { XRayRecord } from '@/api/types';
 import { Badge, Panel, Tabs } from '@/components/ui';
 
+import { AnomaliesPanel } from './AnomaliesPanel';
+import type { AnomalyViewState } from './anomalyModel';
 import { BrokenReferencesTable } from './BrokenReferencesTable';
+import { AnalysisInfoPanel, ArchitecturePanel, GraphCoveragePanel, ValueStatesPanel } from './CoveragePanels';
 import { CyclesList } from './CyclesList';
+import { DependencyExplorer } from './DependencyExplorer';
 import { FormulaGroupsTable } from './FormulaGroupsTable';
 import { FormulasTable } from './FormulasTable';
 import { FunctionUsageChart } from './FunctionUsageChart';
 import { InconsistenciesTable } from './InconsistenciesTable';
 import { NamedRangesTable } from './NamedRangesTable';
 
-type TabId = 'inconsistencies' | 'groups' | 'formulas' | 'cycles' | 'broken' | 'names' | 'functions';
+type TabId = 'inconsistencies' | 'anomalies' | 'explorer' | 'coverage' | 'architecture' | 'groups' | 'formulas' | 'cycles' | 'broken' | 'names' | 'functions';
 
 function Count({ n, tone = 'neutral' }: { n: number; tone?: 'neutral' | 'warning' | 'danger' }) {
   return <Badge tone={n > 0 ? tone : 'neutral'}>{n.toLocaleString()}</Badge>;
 }
 
-export function XRayTabs({ record }: { record: XRayRecord }) {
+export interface XRayTabsProps {
+  record: XRayRecord;
+  projectId: string;
+  anomalyView: AnomalyViewState;
+  onAnomalyViewChange: (v: AnomalyViewState) => void;
+}
+
+export function XRayTabs({ record, projectId, anomalyView, onAnomalyViewChange }: XRayTabsProps) {
   const x = record.xray;
   const [tab, setTab] = useState<TabId>('inconsistencies');
   const invalidNames = x.named_ranges.filter((n) => !n.valid).length;
   const items = [
     { value: 'inconsistencies' as const, label: <span className="inline-flex items-center gap-1.5">Inconsistencies <Count n={x.inconsistencies.length} tone="warning" /></span> },
+    { value: 'anomalies' as const, label: <span className="inline-flex items-center gap-1.5">Anomalies <Count n={x.inconsistencies.length + (x.run_breaks?.length ?? 0)} tone="warning" /></span> },
+    { value: 'explorer' as const, label: 'Dependency explorer' },
+    { value: 'coverage' as const, label: 'Coverage and values' },
+    { value: 'architecture' as const, label: 'Architecture' },
     { value: 'groups' as const, label: <span className="inline-flex items-center gap-1.5">Formula groups <Count n={x.groups.length} /></span> },
     { value: 'formulas' as const, label: <span className="inline-flex items-center gap-1.5">Formulas <Count n={x.formula_count} /></span> },
     { value: 'cycles' as const, label: <span className="inline-flex items-center gap-1.5">Cycles <Count n={x.cycles.length} tone="danger" /></span> },
@@ -35,6 +50,19 @@ export function XRayTabs({ record }: { record: XRayRecord }) {
       <div className="overflow-x-auto">
         <Tabs items={items} value={tab} onChange={setTab} label="X-Ray findings">
           {tab === 'inconsistencies' && <InconsistenciesTable items={x.inconsistencies} minNeighbors={record.parameters.min_neighbors} />}
+          {tab === 'anomalies' && (
+            <AnomaliesPanel projectId={projectId} fileId={record.file_id} xray={x} minNeighbors={record.parameters.min_neighbors}
+              view={anomalyView} onViewChange={onAnomalyViewChange} />
+          )}
+          {tab === 'explorer' && <DependencyExplorer projectId={projectId} fileId={record.file_id} />}
+          {tab === 'coverage' && (
+            <div className="flex flex-col gap-4">
+              <AnalysisInfoPanel xray={x} />
+              <GraphCoveragePanel xray={x} />
+              <ValueStatesPanel xray={x} />
+            </div>
+          )}
+          {tab === 'architecture' && <ArchitecturePanel xray={x} />}
           {tab === 'groups' && <FormulaGroupsTable groups={x.groups} />}
           {tab === 'formulas' && <FormulasTable formulas={x.formulas} sheets={x.sheets} totalCount={x.formula_count} truncated={x.formulas_truncated} />}
           {tab === 'cycles' && <CyclesList cycles={x.cycles} truncated={x.cycles_truncated} />}

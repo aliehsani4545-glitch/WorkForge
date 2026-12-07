@@ -2,7 +2,7 @@
  * Pure derivations over Workbook X-Ray records. Every derived number shown on
  * the page is computed here from the record; nothing is invented.
  */
-import { XRAY_PARAM_BOUNDS, type BrokenReferenceReason, type FormulaCell, type Job, type ProjectFile, type WorkbookFormulaDiff, type WorkbookXRay, type XRayRequest } from '@/api/types';
+import { XRAY_PARAM_BOUNDS, type AnalysisMode, type BrokenReferenceReason, type FormulaCell, type Job, type ProjectFile, type WorkbookFormulaDiff, type WorkbookXRay, type XRayRequest } from '@/api/types';
 
 // ---------------------------------------------------------------- copy (verbatim honesty texts)
 export const XRAY_HONESTY_TEXT = 'Static analysis of formula text. Formulas are not evaluated.';
@@ -164,12 +164,32 @@ export const ROW_PAGE = 200;
 export interface XRayOptionsDraft {
   minNeighbors: string;
   maxFormulas: string;
+  /** Fast or Deep analysis (chosen by the user; Deep is the default). */
+  mode?: AnalysisMode;
+  /** One range per line, e.g. 'Data!A1:B200'; expanded into cells before other ranges. */
+  priorityRanges?: string;
 }
 
 export const DEFAULT_OPTIONS_DRAFT: XRayOptionsDraft = {
   minNeighbors: String(XRAY_PARAM_BOUNDS.min_neighbors.default),
   maxFormulas: String(XRAY_PARAM_BOUNDS.max_formulas.default),
+  mode: 'deep',
+  priorityRanges: '',
 };
+
+export function isDefaultDraft(d: XRayOptionsDraft): boolean {
+  return d.minNeighbors === DEFAULT_OPTIONS_DRAFT.minNeighbors && d.maxFormulas === DEFAULT_OPTIONS_DRAFT.maxFormulas
+    && (d.mode ?? 'deep') === 'deep' && (d.priorityRanges ?? '').trim() === '';
+}
+
+/** Priority ranges from the text area: one per line, blank lines ignored. */
+export function parsePriorityRanges(raw: string | undefined): string[] | string {
+  const lines = (raw ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
+  if (lines.length > XRAY_PARAM_BOUNDS.priority_ranges.max) return `At most ${XRAY_PARAM_BOUNDS.priority_ranges.max} ranges.`;
+  const bad = lines.find((l) => l.length < 3 || l.length > XRAY_PARAM_BOUNDS.priority_ranges.maxLength || !l.includes('!'));
+  if (bad !== undefined) return `'${bad.slice(0, 40)}' is not a range like Sheet!A1:B20.`;
+  return lines;
+}
 
 export type OptionsParse =
   | { ok: true; request: Required<XRayRequest> }
@@ -188,8 +208,12 @@ export function parseXRayOptions(d: XRayOptionsDraft): OptionsParse {
   const mn = parseBoundedInt(d.minNeighbors, XRAY_PARAM_BOUNDS.min_neighbors.min, XRAY_PARAM_BOUNDS.min_neighbors.max);
   const mf = parseBoundedInt(d.maxFormulas, XRAY_PARAM_BOUNDS.max_formulas.min, XRAY_PARAM_BOUNDS.max_formulas.max);
   const errors: Partial<Record<keyof XRayOptionsDraft, string>> = {};
+  const pr = parsePriorityRanges(d.priorityRanges);
   if (typeof mn === 'string') errors.minNeighbors = mn;
   if (typeof mf === 'string') errors.maxFormulas = mf;
-  if (typeof mn === 'number' && typeof mf === 'number') return { ok: true, request: { min_neighbors: mn, max_formulas: mf } };
+  if (typeof pr === 'string') errors.priorityRanges = pr;
+  if (typeof mn === 'number' && typeof mf === 'number' && typeof pr !== 'string') {
+    return { ok: true, request: { min_neighbors: mn, max_formulas: mf, mode: d.mode ?? 'deep', priority_ranges: pr } };
+  }
   return { ok: false, errors };
 }

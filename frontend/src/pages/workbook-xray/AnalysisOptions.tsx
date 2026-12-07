@@ -1,15 +1,20 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { XRAY_PARAM_BOUNDS } from '@/api/types';
-import { Button, Input } from '@/components/ui';
+import { XRAY_PARAM_BOUNDS, type AnalysisMode } from '@/api/types';
+import { Button, Input, Select, Textarea } from '@/components/ui';
 
-import { DEFAULT_OPTIONS_DRAFT, parseXRayOptions, type XRayOptionsDraft } from './xrayModel';
+import { DEFAULT_OPTIONS_DRAFT, isDefaultDraft, parsePriorityRanges, parseXRayOptions, type XRayOptionsDraft } from './xrayModel';
 
 export interface AnalysisOptionsProps {
   draft: XRayOptionsDraft;
   onChange: (d: XRayOptionsDraft) => void;
 }
+
+const MODE_OPTIONS: ReadonlyArray<{ value: AnalysisMode; label: string }> = [
+  { value: 'deep', label: 'Deep (complete, slower)' },
+  { value: 'fast', label: 'Fast (limited, marked incomplete)' },
+];
 
 /** Inline, collapsible analysis parameters. Values apply to the next Analyze / Re-analyze. */
 export function AnalysisOptions({ draft, onChange }: AnalysisOptionsProps) {
@@ -17,7 +22,10 @@ export function AnalysisOptions({ draft, onChange }: AnalysisOptionsProps) {
   const regionId = useId();
   const parsed = parseXRayOptions(draft);
   const errors = parsed.ok ? {} : parsed.errors;
-  const isDefault = draft.minNeighbors === DEFAULT_OPTIONS_DRAFT.minNeighbors && draft.maxFormulas === DEFAULT_OPTIONS_DRAFT.maxFormulas;
+  const isDefault = isDefaultDraft(draft);
+  const mode = draft.mode ?? 'deep';
+  const pr = parsePriorityRanges(draft.priorityRanges);
+  const prCount = typeof pr === 'string' ? 0 : pr.length;
 
   return (
     <div className="flex flex-col gap-2">
@@ -33,7 +41,8 @@ export function AnalysisOptions({ draft, onChange }: AnalysisOptionsProps) {
           Analysis options
         </Button>
         <span className="text-xs text-fg-subtle">
-          min_neighbors {draft.minNeighbors || '—'} · max_formulas {draft.maxFormulas || '—'}
+          {mode === 'deep' ? 'Deep' : 'Fast'} · min_neighbors {draft.minNeighbors || '—'} · max_formulas {draft.maxFormulas || '—'}
+          {prCount > 0 && ` · ${prCount} priority range(s)`}
           {!isDefault && ' (custom)'}
         </span>
         {!parsed.ok && <span className="text-xs text-danger">Fix the options before analysing.</span>}
@@ -58,6 +67,28 @@ export function AnalysisOptions({ draft, onChange }: AnalysisOptionsProps) {
               onChange={(e) => onChange({ ...draft, maxFormulas: e.target.value })}
               error={errors.maxFormulas}
               hint={`Caps how many formulas are listed in the result (0–${XRAY_PARAM_BOUNDS.max_formulas.max.toLocaleString()}).`}
+            />
+          </div>
+          <div className="w-72">
+            <Select<AnalysisMode>
+              label="Analysis mode"
+              value={mode}
+              options={MODE_OPTIONS}
+              onChange={(m) => onChange({ ...draft, mode: m })}
+              hint={mode === 'deep'
+                ? 'Deep: full range-expansion budget and cell-level propagation of unknown cached values.'
+                : 'Fast: smaller expansion budget and no unknown propagation; the result is marked incomplete. Parsing the file takes the same time in both modes.'}
+            />
+          </div>
+          <div className="w-full max-w-xl">
+            <Textarea
+              label="Priority ranges (one per line)"
+              rows={3}
+              placeholder="Sheet1!A1:H500"
+              value={draft.priorityRanges ?? ''}
+              onChange={(e) => onChange({ ...draft, priorityRanges: e.target.value })}
+              error={errors.priorityRanges}
+              hint={`Ranges to expand into cell-level dependencies first, before the budget runs out (at most ${XRAY_PARAM_BOUNDS.priority_ranges.max}).`}
             />
           </div>
           <div className="pt-5">

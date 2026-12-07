@@ -82,7 +82,7 @@ describe('derivations', () => {
   });
 
   it('validates options against XRayRequest bounds', () => {
-    expect(parseXRayOptions({ minNeighbors: '2', maxFormulas: '100000' })).toEqual({ ok: true, request: { min_neighbors: 2, max_formulas: 100000 } });
+    expect(parseXRayOptions({ minNeighbors: '2', maxFormulas: '100000' })).toEqual({ ok: true, request: { min_neighbors: 2, max_formulas: 100000, mode: 'deep', priority_ranges: [] } });
     const bad = parseXRayOptions({ minNeighbors: '0', maxFormulas: '2000000' });
     expect(bad.ok).toBe(false);
     if (!bad.ok) {

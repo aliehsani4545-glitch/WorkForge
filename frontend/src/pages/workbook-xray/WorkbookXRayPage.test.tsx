@@ -90,11 +90,13 @@ describe('WorkbookXRayPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Analysis options' }));
     fireEvent.change(screen.getByLabelText('Minimum matching neighbours'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Analysis mode'), { target: { value: 'fast' } });
+    fireEvent.change(screen.getByLabelText('Priority ranges (one per line)'), { target: { value: 'Data!A1:C9\n' } });
     const viewerAnalyze = screen.getAllByRole('button').find((b) => b.textContent === 'Analyze' && !b.getAttribute('aria-label'));
     fireEvent.click(viewerAnalyze!);
 
     expect(await screen.findByTestId('xray-viewer')).toBeTruthy();
-    expect(postedBody).toEqual({ min_neighbors: 3, max_formulas: 100000 });
+    expect(postedBody).toEqual({ min_neighbors: 3, max_formulas: 100000, mode: 'fast', priority_ranges: ['Data!A1:C9'] });
     expect(mock.request.mock.calls.filter(([m, p]) => m === 'POST' && p === `${FILES}/${BOOK.id}/xray`)).toHaveLength(1);
     expect(screen.getByText(XRAY_HONESTY_TEXT)).toBeTruthy();
     expect(screen.getByTestId('count-formulas').textContent).toContain('7');
