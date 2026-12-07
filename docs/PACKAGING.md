@@ -1,5 +1,11 @@
 # Packaging
 
+> **1.0.0 private release (2026-12-07).** Built with `npm run package:portable`, installed with the per-user
+> installer (`Install WorkForge.cmd` → `Install-WorkForge.ps1`), deliberately unsigned. Since 1.0.0 the package
+> also carries the Review Protocol schemas (`resources/shared/schemas`); the script fails if they are missing.
+> The release folder is `release/WorkForge-Private-Windows/` (git-ignored). See
+> [PRIVATE_RELEASE_HANDOFF.md](PRIVATE_RELEASE_HANDOFF.md).
+
 ## What exists: a portable, unsigned Windows folder
 
 ```powershell

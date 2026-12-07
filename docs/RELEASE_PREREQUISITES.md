@@ -1,8 +1,14 @@
 # Release prerequisites (before public distribution)
 
+> **Status, 2026-12-07.** Version 1.0.0 is released **privately and deliberately unsigned**, for the author's own
+> machine only (docs/PRIVATE_RELEASE_HANDOFF.md). It was a decision not to sign it: no certificate, signing key or
+> signing service is used, and nothing is published to a store. The source code is public on GitHub, but the
+> installer is not offered as a public download. The sections below describe what a future **public binary
+> distribution** would need. They are not plans for 1.0.0.
+
 WorkForge is functionally complete and passes every suite on the development machine, online and offline
-(docs/RELEASE_AUDIT.md). Three things must still be done before public distribution. None of them can be done
-from this repository alone.
+(docs/RELEASE_AUDIT.md). Three things must still be done before public distribution of binaries. None of them
+can be done from this repository alone.
 
 ## 1. Code signing (required)
 

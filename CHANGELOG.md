@@ -1,6 +1,25 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-07 (private release, unsigned)
+
+- **Installer:** `Install WorkForge.cmd` / `Install-WorkForge.ps1`, per user and without admin rights. It adds
+  desktop and Start Menu shortcuts and an entry under Settings > Apps, and refuses to run while WorkForge runs from
+  the target. Uninstalling from Settings removes the program and keeps the user data (`add153f`).
+- **Fixed, found by testing the installed build:**
+  - The Review Protocol schemas were missing from the package, so review export and import failed in the installed
+    app. The schemas are now packaged, and the build fails if they are absent (`add153f`).
+  - Comparison Studio could compare a file with itself when a choice was made right after the form appeared: a
+    passive effect overwrote it. Fixed with layout effects (`8fc53c8`).
+- **New tools:**
+  - `scripts/verify-installed.mjs` checks an installed build.
+  - `WF_APP_EXE` runs the e2e suite against an installed build.
+  - `scripts/scan_history.py` scans the history for secrets and personal data.
+  - A CycloneDX SBOM (`docs/sbom/workforge.cdx.json`).
+- **Publication:** LICENSE (all rights reserved, no open-source licence), SECURITY.md, CONTRIBUTING.md, Swedish
+  user guides (`docs/sv/`), docs/PRIVATE_RELEASE_HANDOFF.md and docs/PUBLIC_RELEASE_SECURITY_AUDIT.md.
+- **Deliberately not done:** code signing, a built Inno Setup installer, a public binary download.
+
+## [Unreleased before 1.0.0]
 
 ### Final functional completion (2026-12-04)
 - Optimization Lab, Graph Studio, Comparison Studio and Review Protocol moved from `partial` to `available`;

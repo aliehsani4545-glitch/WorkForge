@@ -19,7 +19,7 @@ Status legend: ✅ done and verified · 🔄 in progress · ⏳ planned · ⚠�
 | 10 | Scheduling Lab + Comparison Studio | ✅ engine, API, UI, e2e (Comparison `available` since 2026-12-04: findings, graphs, models, date ranges, row alignment) |
 | 11 | Report Studio + Model Studio | ✅ engine, API, UI, e2e |
 | 11+ | Risk register, analytical case model (Parts 11 and 15) | ✅ API, UI, e2e |
-| 12 | Stabilization, packaging, installer, code signing | 🔄 portable unsigned build ✅ · per-user install script ✅ · pre-migration DB copies ✅ · licence inventory ✅ · reproducible-build check ✅ · Inno Setup definition written, not built ⏳ · offline rerun ✅ · signing ⏳ (needs the publisher's identity) · second Windows 11 machine ⏳ |
+| 12 | Stabilization, packaging, installer | ✅ 1.0.0 private release (2026-12-07): portable unsigned build, per-user installer with shortcuts and Settings > Apps entry, upgrade and uninstall with data kept, installed-build e2e and verification · pre-migration DB copies ✅ · licence inventory and SBOM ✅ · reproducible-build check ✅ · code signing: deliberately not done · Inno Setup definition not built · second Windows 11 machine ⏳ |
 
 See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for the verified state as of 2026-11-29.
 
@@ -86,10 +86,8 @@ See [docs/WORKFORGE_RECOVERY_REPORT.md](docs/WORKFORGE_RECOVERY_REPORT.md) for t
   external entities are never fetched). Documents refuse DTDs.
 
 ## Next action
-Functionally complete (docs/RELEASE_AUDIT.md); every engine is `available`. Every suite passed in full on
-`5fa8ac0` (2026-12-04), online and offline (0 non-loopback connections). Before public distribution:
-- code signing;
-- building and signing the installer from `scripts/installer/WorkForge.iss`;
-- a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md).
-
-Not pushed.
+1.0.0 is released privately (docs/PRIVATE_RELEASE_HANDOFF.md) and the source is public on GitHub (once published)
+(docs/PUBLIC_RELEASE_SECURITY_AUDIT.md). Code signing is deliberately not planned. Open items:
+- a test on a second Windows 11 machine (docs/RELEASE_PREREQUISITES.md);
+- the protobuf and pyarrow advisories, at the next dependency update (docs/PUBLIC_RELEASE_SECURITY_AUDIT.md section 6);
+- a decision on an open-source licence (currently all rights reserved).

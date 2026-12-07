@@ -1,8 +1,8 @@
 # Install, uninstall, upgrade and data preservation
 
 What WorkForge installs, where your data lives, and what happens to the data on upgrade, downgrade and uninstall.
-Code signing and second-machine testing are covered in [RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md);
-neither is done yet, so every route below is currently **unsigned**.
+Version 1.0.0 is a **private, deliberately unsigned** release; no code signing is planned for it
+([RELEASE_PREREQUISITES.md](RELEASE_PREREQUISITES.md)). Swedish user guides: [sv/](sv/).
 
 ## Where things live
 
@@ -20,13 +20,16 @@ data folder.
 Three routes. All are per user and need no administrator rights.
 
 1. **Portable** (tested): unzip or copy `WorkForge-<version>-win-x64-portable`, then start `WorkForge.exe`.
-2. **PowerShell installer** (tested on the development machine, 2026-12-03). From the portable folder:
+2. **Per-user installer** (the release route; tested on the development machine, 2026-12-07). In the portable
+   folder, double-click `Install WorkForge.cmd`, or run:
    ```powershell
    powershell -ExecutionPolicy Bypass -File Install-WorkForge.ps1
    ```
    - It checks every file in `SHA256SUMS.txt` first and installs nothing if any check fails.
-   - It copies the folder to `%LOCALAPPDATA%\Programs\WorkForge` and adds a Start Menu shortcut.
-   - It writes `install-manifest.json`, which lists what it created.
+   - It refuses to run while WorkForge is running from the target folder.
+   - It copies the folder to `%LOCALAPPDATA%\Programs\WorkForge` and adds Start Menu and desktop shortcuts.
+   - It registers WorkForge under Settings > Apps > Installed apps (a per-user `HKCU` uninstall entry).
+   - It writes `install-manifest.json`, which lists what it created and, on an upgrade, the previous version.
    - It refuses a target folder that exists without that manifest.
 3. **Inno Setup installer** (written, **not built and not tested**): [scripts/installer/WorkForge.iss](../scripts/installer/WorkForge.iss).
    - It installs per user with a fixed `AppId`, a Start Menu entry and an uninstall entry under Settings > Apps.
@@ -37,11 +40,11 @@ Three routes. All are per user and need no administrator rights.
 ## Uninstall
 
 - **Portable:** delete the folder.
-- **PowerShell:**
+- **Per-user installer:** Settings > Apps > Installed apps > WorkForge > Uninstall, or:
   ```powershell
   powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\WorkForge\Uninstall-WorkForge.ps1"
   ```
-  It removes only what `install-manifest.json` lists.
+  It removes the shortcuts, the Settings > Apps entry and the program folder, and nothing else.
 - **Inno Setup:** uninstall from Settings > Apps. The definition deliberately has no `[UninstallDelete]` entry, so
   it removes only the files it installed.
 
@@ -93,4 +96,5 @@ Either way, work done after the upgrade is not in the older copy.
 | Same machine, two builds give identical bytes | Checked by `npm run check:reproducible` (result in RELEASE_AUDIT.md) |
 | Inno Setup installer builds, installs, upgrades and uninstalls | **Not verified.** Not built: no Inno Setup here, and it would be unsigned |
 | Upgrade of a real older install on a clean machine | **Not verified.** Needs the second-machine test |
-| Code signing | **Not done.** No publisher certificate |
+| 1.0.0 installer: shortcuts, Settings > Apps entry, start from the desktop shortcut, upgrade 0.1.0 → 1.0.0 with data kept, uninstall through the registered entry with data kept, reinstall | Verified on the development machine, 2026-12-07 ([PRIVATE_RELEASE_HANDOFF.md](PRIVATE_RELEASE_HANDOFF.md)) |
+| Code signing | **Deliberately not done** for the private release |

@@ -28,6 +28,38 @@
 - **Not established:** compatibility with workbooks in general. One real workbook and synthetic data passing does
   not show that other real workbooks work; each new kind of workbook needs its own regression run.
 
+## 1.0.0 private release (2026-12-07)
+
+The full campaign after the last code change, plus tests of the **installed** build (details in
+[docs/PRIVATE_RELEASE_HANDOFF.md](docs/PRIVATE_RELEASE_HANDOFF.md)).
+
+| Suite | Result |
+|---|---|
+| Backend | **1263 passed, 1 skipped, 0 failed** (594 s). Skipped: symlinks not permitted on this machine |
+| Frontend (vitest) | 246 passed (34 files) |
+| Desktop | 54 passed |
+| Typecheck, `check:api-types` | clean; generated API types up to date |
+| e2e, dev build | **22 passed** (4.4 min) |
+| e2e, **installed** `WorkForge.exe` (`WF_APP_EXE`) | **22 passed** (5.4 min) |
+| `scripts/verify-installed.mjs` (copy of the real data folder) | 7/7 checks OK |
+| Release zip extracted and verified by the installer's SHA256SUMS check | OK |
+| Real workbook SHA-256 before and after | unchanged |
+| Full offline rerun (networking disconnected) | **not repeated for 1.0.0** (last: `bae5632` (formerly `0dd44a8`, see docs/HISTORY_REWRITE.md), 2026-12-04) |
+
+Two defects were found only by running the e2e suite against the installed build, and both are fixed:
+
+- the Review Protocol schemas were missing from the package;
+- a selection race in Comparison Studio.
+
+Run the e2e suite against an installed build like this:
+
+```powershell
+$env:WF_APP_EXE = "$env:LOCALAPPDATA\Programs\WorkForge\WorkForge.exe"; npx playwright test -c e2e/playwright.config.ts
+```
+
+Installed-build check: `node scripts/verify-installed.mjs [--existing-data <data folder>]`. It works on temporary
+copies only.
+
 ## Final campaign (2026-12-04, code commit `5fa8ac0`)
 
 Every row is a complete run of the suite after the last code change.
