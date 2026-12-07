@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exports/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Modules, formats and modes the analysis export supports */
+        get: operations["export_capabilities_api_v1_exports_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/grants": {
         parameters: {
             query?: never;
@@ -379,6 +396,58 @@ export interface paths {
         put?: never;
         /** Start a dataset comparison (schema diff and drift) job between two tables */
         post: operations["start_compare_api_v1_projects__project_id__datasets_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Local export history, newest first (optionally for one module) */
+        get: operations["list_analysis_exports_api_v1_projects__project_id__exports_get"];
+        put?: never;
+        /** Start an analysis export (full report or current view) as a background job */
+        post: operations["start_analysis_export_api_v1_projects__project_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One export with its settings, source fingerprints and rendering notes */
+        get: operations["get_analysis_export_api_v1_projects__project_id__exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/exports/{export_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the exported file (desktop main process only) */
+        get: operations["analysis_export_content_api_v1_projects__project_id__exports__export_id__content_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2249,6 +2318,123 @@ export interface components {
              * @enum {string}
              */
             unmet_demand: "soft" | "hard";
+        };
+        /** AnalysisExportRecord */
+        AnalysisExportRecord: {
+            /**
+             * Analysis Complete
+             * @description False when the source analysis was incomplete (labelled in the file)
+             */
+            analysis_complete: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * File Name
+             * @description Stored file name in the project's export folder
+             */
+            file_name: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "xlsx" | "csv" | "json" | "html" | "png" | "svg";
+            /** Id */
+            id: string;
+            /** Media Type */
+            media_type: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "full" | "view";
+            /**
+             * Module
+             * @enum {string}
+             */
+            module: "workbook_xray" | "data_studio" | "rule_builder" | "statistics_lab" | "simulation_lab" | "optimization_lab" | "graph_studio" | "scheduling_lab" | "comparison_studio" | "report_studio" | "model_studio" | "review_center";
+            /** Module Label */
+            module_label: string;
+            /**
+             * Notes
+             * @description Rendering notes, e.g. capped tables or replaced characters
+             */
+            notes: string[];
+            /** Output Sha256 */
+            output_sha256: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Rows Exported
+             * @description Rows of the view table (mode 'view'), else null
+             */
+            rows_exported: number | null;
+            /** Rows Total */
+            rows_total: number | null;
+            /**
+             * Settings
+             * @description Every parameter of the analysis and of the export
+             */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Size Bytes */
+            size_bytes: number;
+            source: components["schemas"]["ExportSource"];
+            /** Source File Name */
+            source_file_name: string | null;
+            /** Source File Sha256 */
+            source_file_sha256: string | null;
+            /** Source Label */
+            source_label: string;
+            /**
+             * Source Sha256
+             * @description SHA-256 of the canonical JSON of the exported engine payload
+             */
+            source_sha256: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "completed";
+            /**
+             * Suggested File Name
+             * @description Readable name offered in the Save dialog
+             */
+            suggested_file_name: string;
+            view: components["schemas"]["ExportView"] | null;
+            /** Warnings */
+            warnings: number;
+        };
+        /** AnalysisExportRequest */
+        AnalysisExportRequest: {
+            /**
+             * Chart Id
+             * @description For PNG/SVG: which chart (default: all, one file per chart in a ZIP when several)
+             */
+            chart_id?: string | null;
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format: "pdf" | "xlsx" | "csv" | "json" | "html" | "png" | "svg";
+            /**
+             * Mode
+             * @default full
+             * @enum {string}
+             */
+            mode: "full" | "view";
+            /**
+             * Module
+             * @enum {string}
+             */
+            module: "workbook_xray" | "data_studio" | "rule_builder" | "statistics_lab" | "simulation_lab" | "optimization_lab" | "graph_studio" | "scheduling_lab" | "comparison_studio" | "report_studio" | "model_studio" | "review_center";
+            source: components["schemas"]["ExportSource"];
+            /** @description Required for mode 'view' */
+            view?: components["schemas"]["ExportView"] | null;
         };
         /** AnalysisOptions */
         AnalysisOptions: {
@@ -4264,16 +4450,64 @@ export interface components {
             /** Mean */
             mean: number;
         };
+        /** ExportCapabilities */
+        ExportCapabilities: {
+            /** Formats */
+            formats: components["schemas"]["ExportFormatInfo"][];
+            /** Modes */
+            modes: {
+                [key: string]: string;
+            };
+            /**
+             * Modules
+             * @description Module id -> label
+             */
+            modules: {
+                [key: string]: string;
+            };
+        };
         /**
          * ExportFormat
          * @enum {string}
          */
         ExportFormat: "json" | "markdown" | "zip";
+        /** ExportFormatInfo */
+        ExportFormatInfo: {
+            /** Description */
+            description: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "xlsx" | "csv" | "json" | "html" | "png" | "svg";
+            /** Label */
+            label: string;
+            /** Needs Chart */
+            needs_chart: boolean;
+        };
         /**
          * ExportMode
          * @enum {string}
          */
         ExportMode: "full_file" | "selected_worksheets" | "selected_tables" | "metadata_only" | "anonymized" | "findings_only";
+        /** ExportSource */
+        ExportSource: {
+            /** File Id */
+            file_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "xray" | "result" | "quality" | "rule_run" | "schedule_run" | "review_findings" | "report";
+            /** Report Id */
+            report_id?: string | null;
+            /** Result Id */
+            result_id?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Table Id */
+            table_id?: string | null;
+        };
         /** ExportValidation */
         ExportValidation: {
             /** Cells Checked */
@@ -4307,6 +4541,37 @@ export interface components {
             reopened: boolean;
             /** Sheets */
             sheets: string[];
+        };
+        /** ExportView */
+        ExportView: {
+            /** Columns */
+            columns?: string[] | null;
+            /**
+             * Description
+             * @description How the screen describes the view
+             * @default
+             */
+            description: string;
+            /** Filters */
+            filters?: components["schemas"]["ViewFilter"][];
+            /** Key Column */
+            key_column?: string | null;
+            /**
+             * Row Keys
+             * @description The on-screen selection (values of key_column)
+             */
+            row_keys?: string[] | null;
+            /** Search */
+            search?: string | null;
+            /** Search Columns */
+            search_columns?: string[];
+            /** Sort */
+            sort?: components["schemas"]["ViewSort"][];
+            /**
+             * Table
+             * @description Id of the table in the export document
+             */
+            table: string;
         };
         /** FairnessImpact */
         FairnessImpact: {
@@ -10871,6 +11136,20 @@ export interface components {
             /** Weight */
             weight: number | null;
         };
+        /** ViewFilter */
+        ViewFilter: {
+            /** Column */
+            column: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "eq" | "ne" | "in" | "contains" | "gte" | "lte" | "is_null" | "not_null";
+            /** Value */
+            value?: string | number | boolean | null;
+            /** Values */
+            values?: (string | number | boolean | null)[] | null;
+        };
         /** ViewNode */
         ViewNode: {
             /** Degree */
@@ -10891,6 +11170,16 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** ViewSort */
+        ViewSort: {
+            /** Column */
+            column: string;
+            /**
+             * Desc
+             * @default false
+             */
+            desc: boolean;
         };
         /** Violation */
         Violation: {
@@ -12028,6 +12317,35 @@ export interface operations {
             };
         };
     };
+    export_capabilities_api_v1_exports_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportCapabilities"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     create_grant_api_v1_files_grants_post: {
         parameters: {
             query?: never;
@@ -12864,6 +13182,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_analysis_exports_api_v1_projects__project_id__exports_get: {
+        parameters: {
+            query?: {
+                module?: ("workbook_xray" | "data_studio" | "rule_builder" | "statistics_lab" | "simulation_lab" | "optimization_lab" | "graph_studio" | "scheduling_lab" | "comparison_studio" | "report_studio" | "model_studio" | "review_center") | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisExportRecord"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_analysis_export_api_v1_projects__project_id__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_analysis_export_api_v1_projects__project_id__exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisExportRecord"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    analysis_export_content_api_v1_projects__project_id__exports__export_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exported file, unchanged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/zip": unknown;
+                    "image/png": unknown;
+                    "image/svg+xml": unknown;
+                    "text/csv": unknown;
+                    "text/html": unknown;
                 };
             };
             /** @description Error envelope */

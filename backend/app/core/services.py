@@ -14,6 +14,7 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.jobs.manager import JobManager
+from app.storage.analysis_export_store import AnalysisExportService
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.backups import BackupService
 from app.storage.cases_store import CaseService
@@ -78,6 +79,7 @@ class Services:
     reports: ReportService
     comparison: ComparisonService
     model_studio: ModelStudioService
+    exports: AnalysisExportService
 
     def close(self) -> None:
         self.jobs.shutdown(timeout=JOB_SHUTDOWN_TIMEOUT_SECONDS)
@@ -133,6 +135,7 @@ def build_services(settings: Settings) -> Services:
         comparison=ComparisonService(project_dbs, projects, grants, audit, jobs, results, scheduling, review_loop,
                                      optimization=optimization, simulation=simulation),
         model_studio=ModelStudioService(project_dbs, projects, audit, jobs, results, lambda: container),
+        exports=AnalysisExportService(layout, project_dbs, audit, jobs, lambda: container, settings.version),
     )
     return container
 

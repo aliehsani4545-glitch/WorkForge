@@ -546,6 +546,293 @@
         "title": "AllocationTemplate",
         "type": "object"
       },
+      "AnalysisExportRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis_complete": {
+            "description": "False when the source analysis was incomplete (labelled in the file)",
+            "title": "Analysis Complete",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "Stored file name in the project's export folder",
+            "title": "File Name",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "xlsx",
+              "csv",
+              "json",
+              "html",
+              "png",
+              "svg"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^EXP-[0-9]{8}-[0-9a-f]{8}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "full",
+              "view"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "module": {
+            "enum": [
+              "workbook_xray",
+              "data_studio",
+              "rule_builder",
+              "statistics_lab",
+              "simulation_lab",
+              "optimization_lab",
+              "graph_studio",
+              "scheduling_lab",
+              "comparison_studio",
+              "report_studio",
+              "model_studio",
+              "review_center"
+            ],
+            "title": "Module",
+            "type": "string"
+          },
+          "module_label": {
+            "title": "Module Label",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Rendering notes, e.g. capped tables or replaced characters",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "output_sha256": {
+            "title": "Output Sha256",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "rows_exported": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rows of the view table (mode 'view'), else null",
+            "title": "Rows Exported"
+          },
+          "rows_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Total"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "description": "Every parameter of the analysis and of the export",
+            "title": "Settings",
+            "type": "object"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ExportSource"
+          },
+          "source_file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File Name"
+          },
+          "source_file_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File Sha256"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "source_sha256": {
+            "description": "SHA-256 of the canonical JSON of the exported engine payload",
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_file_name": {
+            "description": "Readable name offered in the Save dialog",
+            "title": "Suggested File Name",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "module",
+          "module_label",
+          "source",
+          "source_label",
+          "source_file_name",
+          "source_file_sha256",
+          "source_sha256",
+          "format",
+          "mode",
+          "view",
+          "settings",
+          "created_at",
+          "status",
+          "file_name",
+          "suggested_file_name",
+          "media_type",
+          "size_bytes",
+          "output_sha256",
+          "analysis_complete",
+          "rows_exported",
+          "rows_total",
+          "warnings",
+          "notes"
+        ],
+        "title": "AnalysisExportRecord",
+        "type": "object"
+      },
+      "AnalysisExportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "chart_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For PNG/SVG: which chart (default: all, one file per chart in a ZIP when several)",
+            "title": "Chart Id"
+          },
+          "format": {
+            "default": "pdf",
+            "enum": [
+              "pdf",
+              "xlsx",
+              "csv",
+              "json",
+              "html",
+              "png",
+              "svg"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "mode": {
+            "default": "full",
+            "enum": [
+              "full",
+              "view"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "module": {
+            "enum": [
+              "workbook_xray",
+              "data_studio",
+              "rule_builder",
+              "statistics_lab",
+              "simulation_lab",
+              "optimization_lab",
+              "graph_studio",
+              "scheduling_lab",
+              "comparison_studio",
+              "report_studio",
+              "model_studio",
+              "review_center"
+            ],
+            "title": "Module",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ExportSource"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for mode 'view'"
+          }
+        },
+        "required": [
+          "module",
+          "source"
+        ],
+        "title": "AnalysisExportRequest",
+        "type": "object"
+      },
       "AnalysisOptions": {
         "additionalProperties": false,
         "properties": {
@@ -5834,6 +6121,40 @@
         "title": "ExponentialDist",
         "type": "object"
       },
+      "ExportCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/ExportFormatInfo"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "modes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Modes",
+            "type": "object"
+          },
+          "modules": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Module id -> label",
+            "title": "Modules",
+            "type": "object"
+          }
+        },
+        "required": [
+          "modules",
+          "formats",
+          "modes"
+        ],
+        "title": "ExportCapabilities",
+        "type": "object"
+      },
       "ExportFormat": {
         "enum": [
           "json",
@@ -5842,6 +6163,44 @@
         ],
         "title": "ExportFormat",
         "type": "string"
+      },
+      "ExportFormatInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "xlsx",
+              "csv",
+              "json",
+              "html",
+              "png",
+              "svg"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needs_chart": {
+            "title": "Needs Chart",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format",
+          "label",
+          "description",
+          "needs_chart"
+        ],
+        "title": "ExportFormatInfo",
+        "type": "object"
       },
       "ExportMode": {
         "enum": [
@@ -5854,6 +6213,98 @@
         ],
         "title": "ExportMode",
         "type": "string"
+      },
+      "ExportSource": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_\\-.:]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "kind": {
+            "enum": [
+              "xray",
+              "result",
+              "quality",
+              "rule_run",
+              "schedule_run",
+              "review_findings",
+              "report"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_\\-.:]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_\\-.:]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_\\-.:]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ExportSource",
+        "type": "object"
       },
       "ExportValidation": {
         "additionalProperties": false,
@@ -5918,6 +6369,110 @@
           "ok"
         ],
         "title": "ExportValidation",
+        "type": "object"
+      },
+      "ExportView": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "description": {
+            "default": "",
+            "description": "How the screen describes the view",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/ViewFilter"
+            },
+            "maxItems": 50,
+            "title": "Filters",
+            "type": "array"
+          },
+          "key_column": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Column"
+          },
+          "row_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "maxItems": 100000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The on-screen selection (values of key_column)",
+            "title": "Row Keys"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          },
+          "search_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Search Columns",
+            "type": "array"
+          },
+          "sort": {
+            "items": {
+              "$ref": "#/components/schemas/ViewSort"
+            },
+            "maxItems": 5,
+            "title": "Sort",
+            "type": "array"
+          },
+          "table": {
+            "description": "Id of the table in the export document",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "ExportView",
         "type": "object"
       },
       "FairnessImpact": {
@@ -22600,6 +23155,88 @@
         "title": "ViewEdge",
         "type": "object"
       },
+      "ViewFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "in",
+              "contains",
+              "gte",
+              "lte",
+              "is_null",
+              "not_null"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 10000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "column",
+          "op"
+        ],
+        "title": "ViewFilter",
+        "type": "object"
+      },
       "ViewNode": {
         "additionalProperties": false,
         "properties": {
@@ -22652,6 +23289,27 @@
           "score"
         ],
         "title": "ViewNode",
+        "type": "object"
+      },
+      "ViewSort": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "desc": {
+            "default": false,
+            "title": "Desc",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "ViewSort",
         "type": "object"
       },
       "Violation": {
@@ -25325,6 +25983,37 @@
         ]
       }
     },
+    "/api/v1/exports/capabilities": {
+      "get": {
+        "operationId": "export_capabilities_api_v1_exports_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportCapabilities"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Modules, formats and modes the analysis export supports",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
     "/api/v1/files/grants": {
       "post": {
         "operationId": "create_grant_api_v1_files_grants_post",
@@ -26621,6 +27310,249 @@
         "summary": "Start a dataset comparison (schema diff and drift) job between two tables",
         "tags": [
           "data-intelligence"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports": {
+      "get": {
+        "operationId": "list_analysis_exports_api_v1_projects__project_id__exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "workbook_xray",
+                    "data_studio",
+                    "rule_builder",
+                    "statistics_lab",
+                    "simulation_lab",
+                    "optimization_lab",
+                    "graph_studio",
+                    "scheduling_lab",
+                    "comparison_studio",
+                    "report_studio",
+                    "model_studio",
+                    "review_center"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Module"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisExportRecord"
+                  },
+                  "title": "Response List Analysis Exports Api V1 Projects  Project Id  Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Local export history, newest first (optionally for one module)",
+        "tags": [
+          "exports"
+        ]
+      },
+      "post": {
+        "operationId": "start_analysis_export_api_v1_projects__project_id__exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start an analysis export (full report or current view) as a background job",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/{export_id}": {
+      "get": {
+        "operationId": "get_analysis_export_api_v1_projects__project_id__exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisExportRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One export with its settings, source fingerprints and rendering notes",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/{export_id}/content": {
+      "get": {
+        "operationId": "analysis_export_content_api_v1_projects__project_id__exports__export_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {},
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "application/zip": {},
+              "image/png": {},
+              "image/svg+xml": {},
+              "text/csv": {},
+              "text/html": {}
+            },
+            "description": "The exported file, unchanged"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Download the exported file (desktop main process only)",
+        "tags": [
+          "exports"
         ]
       }
     },

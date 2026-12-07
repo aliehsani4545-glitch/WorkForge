@@ -369,3 +369,35 @@ def test_large_workbook_fast_and_deep(large_book):
     d = idx.range_detail("Big!C1:C25000", 0, 3, {})
     assert d.formula_cells == 25_000 and d.referenced_exactly_by == ["Big!C25001"]
     assert fast.graph_coverage.formula_dependencies_complete
+
+
+def test_large_workbook_exports_to_every_format(large_book):
+    """A 100k-formula X-Ray renders to PDF (capped tables, noted), XLSX and JSON within the test budget."""
+    import io
+    import json
+    import time
+    from datetime import UTC, datetime
+
+    from openpyxl import load_workbook
+
+    from app.engines.export.adapters import Ctx, xray_document
+    from app.engines.export.render_data import render_json, render_xlsx
+    from app.engines.export.render_pdf import MAX_PDF_ROWS, render_pdf
+    from app.models.xray import XRayRecord, XRayRequest
+
+    x = analyze_workbook(large_book, mode="fast")
+    rec = XRayRecord(xray_id="xry_0000000000000001", file_id="pfl_1", project_id="p", created_at=datetime.now(UTC),
+                     sha256=x.sha256,
+                     parameters=XRayRequest(mode="fast"), xray=x)
+    doc = xray_document(rec, [], Ctx("Synthetic", "1.0.0", datetime.now(UTC)), "large.xlsx")
+    formulas = next(t for t in doc.tables() if t.id == "formulas")
+    assert len(formulas.rows) == len(x.formulas) > MAX_PDF_ROWS
+    started = time.perf_counter()
+    pdf, notes = render_pdf(doc)
+    assert pdf.startswith(b"%PDF") and any("first 1,500" in n for n in notes)
+    data, _n = render_xlsx(doc)
+    ws = load_workbook(io.BytesIO(data), read_only=True)["Formulas"]
+    assert sum(1 for _r in ws.iter_rows(values_only=True)) == len(x.formulas) + 1  # every listed formula, not only the PDF's first 1,500
+    js, _n = render_json(doc)
+    assert json.loads(js)["payload"]["xray"]["formula_count"] == 100_001
+    assert time.perf_counter() - started < 120

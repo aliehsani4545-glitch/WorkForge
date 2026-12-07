@@ -14,6 +14,7 @@ from app.api import statistics
 from app.api import optimization
 from app.api import reports as reports_api
 from app.api import comparison
+from app.api import exports as exports_api
 from app.api import settings as settings_api
 from app.api import graph as graph_api
 from app.api import cases as cases_api
@@ -73,6 +74,7 @@ def create_app(settings: Settings, *, request_shutdown: Callable[[], None] | Non
     app.include_router(reports_api.router, prefix=API_PREFIX)
     app.include_router(comparison.router, prefix=API_PREFIX)
     app.include_router(model_studio.router, prefix=API_PREFIX)
+    app.include_router(exports_api.router, prefix=API_PREFIX)
     app.include_router(settings_api.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
 
