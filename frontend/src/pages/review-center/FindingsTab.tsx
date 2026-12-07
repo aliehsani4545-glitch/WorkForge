@@ -5,10 +5,12 @@ import { useBackendApi, useBackendStatus } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
 import type { Finding, FindingFilters, ReviewImport, VerificationStatus } from '@/api/types';
 import { QueryView } from '@/components/QueryView';
+import { ExportBar } from '@/components/export/ExportButton';
 import { Button, EmptyState, ErrorState, Panel, Select, cn } from '@/components/ui';
 import { isKeyedJobActive } from '@/hooks/useKeyedJobs';
 
 import { FindingDetail } from './FindingDetail';
+import { findingsView } from './findingsView';
 import { ExternalFindingsTable, InternalFindingsTable } from './FindingsTables';
 import { useReviewCenter } from './ReviewCenterProjectView';
 import { QUEUES, STATUS_LABELS, STATUS_ORDER, isVerificationStatus } from './reviewModel';
@@ -91,6 +93,7 @@ export function FindingsTab() {
 
   return (
     <div className="flex flex-col gap-3">
+      <ExportBar projectId={pid} module="review_center" source={{ kind: 'review_findings' }} getView={() => findingsView(filters, ctx.selectedImportId)} />
       <Panel
         title="Findings & verification"
         subtitle="External reviewer claims are untrusted until WorkForge verifies them with its own deterministic methods"

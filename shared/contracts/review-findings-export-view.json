@@ -1,0 +1,14 @@
+{
+  "description": "The Review Center findings table as the export document names it. The findings tab filters with these column keys (frontend/src/pages/review-center/findingsView.ts) and sends them as the current view; backend/tests/test_analysis_export_api.py checks that the export document's table uses them, that each key holds the named finding field, and that the view selects the same findings as the tab's server-side filters.",
+  "table": "review_findings",
+  "key_column": "id",
+  "fields": {
+    "id": "id",
+    "import": "import_id",
+    "provider": "reviewer_provider",
+    "round": "round",
+    "category": "category",
+    "severity": "severity",
+    "status": "current_status"
+  }
+}

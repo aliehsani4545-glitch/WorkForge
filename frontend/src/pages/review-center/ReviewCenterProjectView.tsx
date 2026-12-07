@@ -4,7 +4,6 @@ import { endpoints } from '@/api/endpoints';
 import type { Job, Project, ReviewExportRecord, ReviewExportRequest, ReviewImportDetail, VerificationResponseRequest, VerifyAllResult, VerifyRequest } from '@/api/types';
 import { Tabs } from '@/components/ui';
 import { useKeyedJobs, type JobTitles, type KeyedJobs } from '@/hooks/useKeyedJobs';
-import { ExportBar } from '@/components/export/ExportButton';
 
 import { CompareTab } from './CompareTab';
 import { ExportTab } from './ExportTab';
@@ -196,10 +195,7 @@ export function ReviewCenterProjectView({ project }: { project: Project }) {
           {tab === 'export' && <ExportTab />}
           {tab === 'import' && <ImportTab />}
           {tab === 'findings' && (
-            <div className="flex flex-col gap-2">
-              <ExportBar projectId={pid} module="review_center" source={{ kind: 'review_findings' }} />
-              <FindingsTab />
-            </div>
+            <FindingsTab />
           )}
           {tab === 'compare' && <CompareTab />}
           {tab === 'response' && <VerificationResponseTab />}

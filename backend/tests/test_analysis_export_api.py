@@ -375,3 +375,46 @@ def test_export_job_can_be_cancelled(client, services, monkeypatch):
     job = _poll(client, jid)
     assert job["status"] == "cancelled"
     assert client.get(f"{P}/{pid}{E}").json() == []  # nothing recorded for a cancelled export
+
+
+def test_review_findings_current_view_matches_the_findings_tab_filters(client, services, tmp_path):
+    """The findings tab filters on the server (list_findings); its current view must select the same findings, with
+    the column keys pinned in shared/contracts/review-findings-export-view.json."""
+    from datetime import UTC, datetime
+
+    from app.engines.export.adapters import Ctx, review_findings_document
+
+    spec = json.loads((Path(__file__).resolve().parents[2] / "shared" / "contracts" /
+                       "review-findings-export-view.json").read_text(encoding="utf-8"))
+    pid = _project(client, "Granskning")["id"]
+    doc = write_json(tmp_path / "resp.json", response_doc(pid=pid, findings=[
+        {"finding_id": "F001", "claim": "Kolumn F saknas – Åsa", "category": "risk", "severity": "high"},
+        {"finding_id": "F002", "claim": "Summan i rad 9", "category": "risk", "severity": "low"},
+        {"finding_id": "F003", "claim": "Dolt blad", "category": "data_quality", "severity": "high"}]))
+    assert do_import(client, pid, doc).status_code == 201
+    findings = services.review_loop.list_findings(pid)
+    d = review_findings_document(findings, [], Ctx("P", "1.0.0", datetime.now(UTC)))
+    table = next(t for t in d.tables() if t.id == spec["table"])
+    keys = [c.key for c in table.columns]
+    assert table.key_column == spec["key_column"] and set(spec["fields"]) <= set(keys)
+    by_id = {f.id: f for f in findings}
+    for row in table.rows:
+        f = by_id[row[keys.index("id")]]
+        for col, field in spec["fields"].items():
+            v = getattr(f, field)
+            assert row[keys.index(col)] == getattr(v, "value", v), (col, field)
+
+    imp = findings[0].import_id
+    tab = services.review_loop.list_findings(pid, severity="high", category="risk", import_id=imp)
+    view = {"table": "review_findings", "key_column": "id", "description": "Severity: high; Category: risk",
+            "filters": [{"column": "severity", "op": "eq", "value": "high"},
+                        {"column": "category", "op": "eq", "value": "risk"},
+                        {"column": "import", "op": "eq", "value": imp}]}
+    job = _export(client, pid, {"module": "review_center", "source": {"kind": "review_findings"}, "mode": "view",
+                                "format": "csv", "view": view})
+    data, rec = _content(client, pid, job["result"]["export_id"])
+    assert rec["rows_exported"] == len(tab) == 1 and rec["rows_total"] == 3
+    z = zipfile.ZipFile(io.BytesIO(data))
+    rows = list(csv.reader(io.StringIO(z.read(next(n for n in z.namelist() if n.endswith(".csv"))).decode("utf-8-sig"))))
+    assert [r[0] for r in rows[1:]] == [f.id for f in tab]
+    assert "Severity: high" in z.read("README.txt").decode("utf-8")
