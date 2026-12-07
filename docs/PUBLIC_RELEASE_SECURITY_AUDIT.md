@@ -116,7 +116,7 @@ Each check is marked as one of:
 ## 6. Dependencies and vulnerabilities
 
 - **[auto]** `npm audit` (full tree, including dev): **0 vulnerabilities.**
-- **[auto]** The installed Python distributions (60 shipped packages) were checked against the OSV database:
+- **[auto]** The installed Python distributions (55 shipped distributions) were checked against the OSV database:
   - **protobuf 6.31.1:** GHSA-7gcm-g887-7qv7 / PYSEC-2026-1805. A recursion-depth bypass in
     `google.protobuf.json_format.ParseDict` with nested `Any` messages (denial of service). Fixed in 6.33.5.
     WorkForge never calls `json_format`; protobuf is present only as an OR-Tools dependency.

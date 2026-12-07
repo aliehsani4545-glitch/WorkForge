@@ -1,5 +1,9 @@
 # WorkForge: final completion report (development release)
 
+> **Historical record (2026-12-04).** Kept unchanged as evidence. The hashes cited here are from before the
+> 2026-12-07 history rewrite (see [HISTORY_REWRITE.md](HISTORY_REWRITE.md)). The current state, version 1.0.0,
+> published on GitHub, is in [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
+
 Date: 2026-12-04. Branch `milestone-excel-fairness`, fast-forwarded into local `main`.
 - **Not pushed:** the repository has no remote, and no release was published.
 - **Original workbook:** the user's workbook was never modified.

@@ -1,5 +1,9 @@
 # Release-readiness audit
 
+> **Historical record (2026-12-04).** Kept unchanged as evidence. The hashes cited here are from before the
+> 2026-12-07 history rewrite (see [HISTORY_REWRITE.md](HISTORY_REWRITE.md)). The current state, version 1.0.0,
+> published on GitHub, is in [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
+
 Date: 2026-12-04. Branch `milestone-excel-fairness`, fast-forwarded into local `main`, never pushed.
 
 - **Last full verification:** code commit `5fa8ac0`. Every suite was run in full on it: backend, frontend,

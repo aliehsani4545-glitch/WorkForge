@@ -46,6 +46,11 @@ The full campaign after the last code change, plus tests of the **installed** bu
 | Real workbook SHA-256 before and after | unchanged |
 | Full offline rerun (networking disconnected) | **not repeated for 1.0.0** (last: `bae5632` (formerly `0dd44a8`, see docs/HISTORY_REWRITE.md), 2026-12-04) |
 
+Final release audit, the same day, with no code change in between: backend 1263 passed / 1 skipped, frontend 246, desktop 54,
+e2e 22/22 on the installed build and 22/22 on the dev build, verify-installed 7/7, real-workbook regression 5/5 steps
+(`docs/evidence/real_workbook_regression_2026-12-07.json`). A fresh package built from `main` matched the release zip's
+`SHA256SUMS.txt` exactly ([docs/FINAL_RELEASE_REPORT.md](docs/FINAL_RELEASE_REPORT.md)).
+
 Two defects were found only by running the e2e suite against the installed build, and both are fixed:
 
 - the Review Protocol schemas were missing from the package;
