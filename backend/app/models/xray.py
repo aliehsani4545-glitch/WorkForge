@@ -14,7 +14,7 @@ Honesty rules:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -56,6 +56,10 @@ class FormulaGroup(ApiModel):
     cell_count: int = Field(ge=1)
 
 
+AnomalyClass = Literal["critical", "high", "medium", "low", "informational", "likely_intentional"]
+AnalysisMode = Literal["fast", "deep"]
+
+
 class FormulaInconsistency(ApiModel):
     """A formula that differs from the pattern its neighbours in the same run share.
 
@@ -83,7 +87,21 @@ class FormulaInconsistency(ApiModel):
     matching_neighbors: int = Field(ge=1)
     differing_neighbors: int = Field(ge=0)
     finding_class: Literal["potential_problem"] = "potential_problem"
-    explanation: str
+    explanation: str = Field(description="Why the cell was flagged")
+    # ---- structure-aware classification (absent in records made before it existed)
+    finding_key: str | None = Field(default=None, description="Stable key (includes both forms); used for exceptions")
+    kind: Literal["formula_differs", "value_in_formula_run", "empty_in_formula_run"] = Field(
+        default="formula_differs", description="formula_differs: the formula's pattern differs; value/empty_in_formula_run: "
+        "a constant or empty cell interrupts a run of identical formulas (formula and normalized are then empty)")
+    anomaly_class: AnomalyClass | None = Field(
+        default=None, description="critical / high / medium / low / informational / likely_intentional; null in old records")
+    class_reason: str | None = Field(default=None, description="Why the finding got its class")
+    signals: list[str] = Field(default_factory=list, description="Structural signals used by the classifier")
+    difference: str | None = Field(default=None, description="How the forms differ, e.g. offset_only, function_change")
+    position: Literal["start", "interior", "end"] | None = Field(default=None, description="Position in the compared run")
+    orthogonal_run: int | None = Field(default=None, description="Run of the cell's own form in the other direction")
+    value_kind: str | None = Field(default=None, description="For run breaks: number / zero / text / empty_text / bool / error / empty")
+    value_text: str | None = Field(default=None, description="For run breaks: the constant as text (max 100 characters)")
 
 
 class SheetSummary(ApiModel):
@@ -143,6 +161,102 @@ class ExcelTableDef(ApiModel):
     totals_rows: int
 
 
+class AnomalySummary(ApiModel):
+    by_class: dict[str, int] = Field(description="Findings (inconsistencies + run breaks) per anomaly class")
+    by_kind: dict[str, int]
+    unique_cells: int = Field(description="Distinct cells with at least one finding")
+    by_sheet: dict[str, dict[str, int]] = Field(description="Sheet -> class -> count")
+    note: str
+
+
+class XRayAnalysisInfo(ApiModel):
+    """What the analysis did, which limits applied and whether any was hit."""
+    mode: AnalysisMode
+    range_expansion_limit: int
+    max_expanded_cells: int
+    expanded_cells_used: int
+    budget_exhausted: bool
+    priority_ranges: list[str] = Field(default_factory=list)
+    priority_ranges_expanded: list[str] = Field(default_factory=list)
+    priority_ranges_not_referenced: list[str] = Field(default_factory=list)
+    max_cycles: int
+    cached_values_read: bool
+    unknown_propagation: Literal["cell_level", "not_run"]
+    complete: bool = Field(description="False when a limit, dynamic reference or unreadable part leaves a gap")
+    incomplete_reasons: list[str] = Field(default_factory=list)
+    step_seconds: dict[str, float] = Field(default_factory=dict)
+
+
+class RangeNodeInfo(ApiModel):
+    node: str = Field(description="'Sheet!A1:B20000'")
+    sheet: str
+    range: str
+    cell_count: int
+    reason: Literal["above_range_limit", "budget_exhausted", "whole_column_or_row"]
+    referencing_formulas: int = Field(description="Formula cells that reference exactly this range")
+    formula_cells_inside: int = Field(description="Formula cells inside the range (linked through the range node)")
+
+
+class GraphCoverage(ApiModel):
+    """Which parts of the dependency graph are complete, and why others are not."""
+    formula_dependencies_complete: bool = Field(
+        description="True when every formula-to-formula dependency is in the graph. Ranges kept as one node still "
+                    "link to every formula cell inside them, so they do not break this.")
+    formula_dependency_gaps: list[str] = Field(default_factory=list)
+    cell_listing_complete: bool = Field(description="False when some ranges were not expanded into cell nodes")
+    range_nodes_total: int
+    range_nodes: list[RangeNodeInfo] = Field(description="Largest ranges kept as single nodes (at most 500)")
+    range_nodes_truncated: bool
+    explanation: str
+
+
+class ValueStateReport(ApiModel):
+    """Cached values as stored in the file. Formulas are never evaluated and no value is estimated."""
+    cached_values_read: bool
+    formula_cells: dict[str, int] = Field(description="cached_number / cached_zero / cached_text / cached_empty_text / "
+                                                      "cached_bool / cached_error / missing_cache")
+    constant_cells: dict[str, int] = Field(description="number / zero / text / empty_text / bool / error")
+    missing_cache_cells: list[str] = Field(description="Formula cells without a cached value (at most 200 listed)")
+    missing_cache_total: int
+    depends_on_unknown: int = Field(description="Formula cells whose cached value depends (transitively) on a formula "
+                                                "without a cached value; their stored value may be stale")
+    depends_on_unknown_by_sheet: dict[str, int]
+    referenced_empty_cells: int = Field(description="Distinct empty cells read by single-cell references (empty, not 0)")
+    referenced_empty_examples: list[str]
+    propagation_complete: bool
+    explanation: str
+
+
+class SheetArchitecture(ApiModel):
+    name: str
+    state: Literal["visible", "hidden", "veryHidden"]
+    role: Literal["central_calculation", "input", "output", "intermediate_calculation", "hidden_support", "isolated"]
+    evidence: list[str]
+    layer: int = Field(description="Position in the sheet flow (0 = reads no other sheet)")
+    formula_count: int
+    constant_count: int
+    precedent_sheets: list[str] = Field(description="Sheets this sheet reads")
+    dependent_sheets: list[str] = Field(description="Sheets that read this sheet")
+    betweenness: float
+    articulation_point: bool
+
+
+class Bottleneck(ApiModel):
+    kind: Literal["sheet", "cell", "range"]
+    ref: str
+    metric: str
+    value: float
+    explanation: str
+
+
+class WorkbookArchitecture(ApiModel):
+    sheets: list[SheetArchitecture]
+    bottlenecks: list[Bottleneck]
+    layers: list[list[str]]
+    sheet_cycles: list[list[str]]
+    disclaimer: str
+
+
 class WorkbookXRay(ApiModel):
     file_name: str
     sha256: str
@@ -166,6 +280,13 @@ class WorkbookXRay(ApiModel):
     engine_version: str = "1.0"
     excel_tables: list[ExcelTableDef] | None = Field(
         default=None, description="Declared Excel tables; None in records made before tables were stored")
+    run_breaks: list[FormulaInconsistency] = Field(
+        default_factory=list, description="Constant or empty cells interrupting a run of identical formulas")
+    anomaly_summary: AnomalySummary | None = None
+    analysis: XRayAnalysisInfo | None = None
+    graph_coverage: GraphCoverage | None = None
+    value_states: ValueStateReport | None = None
+    architecture: WorkbookArchitecture | None = None
 
 
 class FormulaPatternComparison(ApiModel):
@@ -219,6 +340,95 @@ class WorkbookFormulaDiff(ApiModel):
 class XRayRequest(ApiModel):
     max_formulas: int = Field(default=100_000, ge=0, le=1_000_000)
     min_neighbors: int = Field(default=2, ge=1, le=100)
+    mode: AnalysisMode = Field(default="deep", description="fast: smaller expansion budget, no cell-level unknown "
+                                                            "propagation; deep: full budgets")
+    priority_ranges: list[Annotated[str, Field(min_length=3, max_length=300)]] = Field(
+        default_factory=list, max_length=50,
+        description="Ranges ('Sheet!A1:B9') to expand into cell nodes first, before the general budget")
+
+
+class XRayExceptionCreate(ApiModel):
+    finding_keys: list[Annotated[str, Field(pattern=r"^[0-9a-f]{24}$")]] = Field(min_length=1, max_length=5000)
+    note: str = Field(default="", max_length=2000)
+
+
+class XRayException(ApiModel):
+    id: str
+    file_id: str
+    finding_key: str
+    sheet: str
+    cell: str
+    direction: str
+    kind: str
+    normalized: str
+    expected_normalized: str
+    anomaly_class: str | None
+    note: str
+    created_at: datetime
+    status: Literal["matched", "stale"] = Field(description="matched: the finding is in the latest X-Ray; stale: the "
+                                                            "formula changed or is no longer flagged")
+
+
+class XRayExceptionDeleted(ApiModel):
+    status: Literal["deleted"] = "deleted"
+
+
+class XRayGraphNode(ApiModel):
+    id: str
+    sheet: str
+    kind: Literal["formula", "constant", "empty", "range", "external"]
+    formula: str | None = None
+    value_state: str | None = None
+    cell_count: int | None = None
+    depth: int
+
+
+class XRayGraphEdge(ApiModel):
+    source: str = Field(description="The cell that reads")
+    target: str = Field(description="The cell or range that is read (reads), or the cell inside the range (contains)")
+    kind: Literal["reads", "contains"] = "reads"
+
+
+class XRayGraphQuery(ApiModel):
+    center: str
+    direction: Literal["upstream", "downstream", "both"]
+    depth: int
+    nodes: list[XRayGraphNode]
+    edges: list[XRayGraphEdge]
+    truncated: bool
+    limit: int
+    complete: bool
+    notes: list[str]
+
+
+class XRayRangeDetail(ApiModel):
+    range: str
+    sheet: str
+    cell_count: int
+    formula_cells: int
+    constant_cells: int
+    empty_cells: int
+    members: list[XRayGraphNode] = Field(description="Non-empty cells in the range (formulas first), one page")
+    members_offset: int
+    members_total: int
+    referenced_exactly_by: list[str] = Field(description="Formula cells whose reference is exactly this range (one page)")
+    referenced_exactly_total: int
+    overlapping_references: int = Field(description="References (any area) that overlap this range")
+    expanded_in_analysis: bool
+    reason: str | None
+    notes: list[str]
+
+
+class XRayIndexStatus(ApiModel):
+    xray_id: str
+    available: bool = Field(description="False for X-Rays made before the index existed: re-analyse to build one")
+    size_bytes: int | None
+
+
+class XRayNodeHit(ApiModel):
+    id: str
+    kind: Literal["formula", "constant", "range", "sheet"]
+    sheet: str
 
 
 class XRayRecord(ApiModel):

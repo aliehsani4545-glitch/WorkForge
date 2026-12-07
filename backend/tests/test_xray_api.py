@@ -96,7 +96,7 @@ def test_xray_job_stores_record_and_flags_g24(client, tmp_path):
     assert rec["xray_id"] == xray_id and rec["file_id"] == f["id"]
     assert rec["project_id"] == project["id"]
     assert rec["sha256"] == before == rec["xray"]["sha256"]
-    assert rec["parameters"] == {"max_formulas": 100_000, "min_neighbors": 2}
+    assert rec["parameters"] == {"max_formulas": 100_000, "min_neighbors": 2, "mode": "deep", "priority_ranges": []}
     assert rec["xray"]["formula_count"] == 30
     assert [(i["sheet"], i["cell"]) for i in rec["xray"]["inconsistencies"]] == [("Schedule", "G24")]
 
@@ -116,7 +116,7 @@ def test_xray_parameters_and_latest_record(client, tmp_path):
     assert first["status"] == second["status"] == "succeeded"
     rec = client.get(f"{P}/{project['id']}/files/{f['id']}/xray").json()
     assert rec["xray_id"] == second["result"]["xray_id"]
-    assert rec["parameters"] == {"max_formulas": 5, "min_neighbors": 3}
+    assert rec["parameters"] == {"max_formulas": 5, "min_neighbors": 3, "mode": "deep", "priority_ranges": []}
     assert rec["xray"]["formulas_truncated"] is True
 
     # the pattern endpoint uses the latest record; G24 was not kept in the truncated list
@@ -279,3 +279,66 @@ def test_registry_marks_workbook_xray_available(client):
     assert xr["status"] == "available"
     assert {"inconsistency_detection", "formula_pattern_comparison", "workbook_formula_diff"} <= set(
         xr["capabilities"])
+
+
+# ---------------------------------------------------------------- dependency explorer, exceptions (advanced X-Ray)
+def _index_rows(services, project_id: str) -> int:
+    with connect(services.layout.project_db(project_id)) as conn:
+        return conn.execute("SELECT COUNT(*) FROM xray_indexes").fetchone()[0]
+
+
+def test_xray_graph_explorer_from_stored_index(client, services, tmp_path):
+    project = _project(client)
+    f = _attach_path(client, project["id"], _schedule_book(tmp_path / "s.xlsx"))
+    base = f"{P}/{project['id']}/files/{f['id']}/xray"
+    assert client.get(f"{base}/graph", params={"ref": "Schedule!G4"}).json()["error"]["code"] == "not_analyzed"
+    job = _xray(client, project["id"], f["id"], {"mode": "fast"})
+    assert job["status"] == "succeeded", job
+    rec = client.get(base).json()
+    assert rec["parameters"]["mode"] == "fast" and rec["xray"]["analysis"]["mode"] == "fast"
+    assert rec["xray"]["anomaly_summary"]["by_class"]["high"] + rec["xray"]["anomaly_summary"]["by_class"]["medium"] >= 1
+    status = client.get(f"{base}/index").json()
+    assert status["available"] and status["size_bytes"] > 0
+    up = client.get(f"{base}/graph", params={"ref": "Schedule!G24", "direction": "upstream", "depth": 1}).json()
+    assert up["center"] == "Schedule!G24" and any(n["kind"] == "range" for n in up["nodes"])
+    rng = client.get(f"{base}/graph/range", params={"ref": "Schedule!B24:E24"}).json()
+    assert rng["referenced_exactly_by"] == ["Schedule!G24"] and rng["constant_cells"] == 4
+    hits = client.get(f"{base}/graph/search", params={"q": "G24"}).json()
+    assert hits == [{"id": "Schedule!G24", "kind": "formula", "sheet": "Schedule"}]
+    bad = client.get(f"{base}/graph", params={"ref": "Nope!A1"})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "invalid_reference"
+    # Only the latest index per file is kept.
+    assert _xray(client, project["id"], f["id"])["status"] == "succeeded"
+    assert _index_rows(services, project["id"]) == 1
+    # Detaching the file removes its index with its X-Ray records.
+    assert client.delete(f"{P}/{project['id']}/files/{f['id']}").status_code in (200, 204)
+    assert _index_rows(services, project["id"]) == 0
+
+
+def test_xray_exceptions_are_kept_and_go_stale_when_the_formula_changes(client, tmp_path):
+    project = _project(client)
+    path = _schedule_book(tmp_path / "s.xlsx")
+    f = _attach_path(client, project["id"], path)
+    base = f"{P}/{project['id']}/files/{f['id']}/xray"
+    assert _xray(client, project["id"], f["id"])["status"] == "succeeded"
+    rec = client.get(base).json()["xray"]
+    g24 = next(i for i in rec["inconsistencies"] if i["cell"] == "G24")
+    assert g24["anomaly_class"] in ("high", "medium") and g24["class_reason"]
+    r = client.post(f"{base}/exceptions", json={"finding_keys": [g24["finding_key"]], "note": "Avsiktligt – granskad"})
+    assert r.status_code == 201, r.text
+    (exc,) = r.json()
+    assert exc["status"] == "matched" and exc["cell"] == "G24" and exc["note"] == "Avsiktligt – granskad"
+    # Approving again does not duplicate; unknown keys are refused.
+    assert client.post(f"{base}/exceptions", json={"finding_keys": [g24["finding_key"]]}).json() == []
+    bad = client.post(f"{base}/exceptions", json={"finding_keys": ["0" * 24]})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "unknown_finding"
+    # The finding stays in the record (approval never hides it).
+    assert any(i["cell"] == "G24" for i in client.get(base).json()["xray"]["inconsistencies"])
+    # Change the formula: the approval no longer matches the latest analysis.
+    _schedule_book(path, g24="=SUM(B24:D24)")
+    assert _xray(client, project["id"], f["id"])["status"] == "succeeded"
+    (listed,) = client.get(f"{base}/exceptions").json()
+    assert listed["status"] == "stale"
+    assert client.delete(f"{base}/exceptions/{listed['id']}").json() == {"status": "deleted"}
+    assert client.get(f"{base}/exceptions").json() == []
+    assert client.delete(f"{base}/exceptions/{listed['id']}").status_code == 404

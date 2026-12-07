@@ -845,6 +845,55 @@
         "title": "AnalysisType",
         "type": "string"
       },
+      "AnomalySummary": {
+        "additionalProperties": false,
+        "properties": {
+          "by_class": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Findings (inconsistencies + run breaks) per anomaly class",
+            "title": "By Class",
+            "type": "object"
+          },
+          "by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Kind",
+            "type": "object"
+          },
+          "by_sheet": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "description": "Sheet -> class -> count",
+            "title": "By Sheet",
+            "type": "object"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "unique_cells": {
+            "description": "Distinct cells with at least one finding",
+            "title": "Unique Cells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "by_class",
+          "by_kind",
+          "unique_cells",
+          "by_sheet",
+          "note"
+        ],
+        "title": "AnomalySummary",
+        "type": "object"
+      },
       "AppSettings": {
         "additionalProperties": false,
         "properties": {
@@ -1581,6 +1630,45 @@
           "right"
         ],
         "title": "BinaryExpr",
+        "type": "object"
+      },
+      "Bottleneck": {
+        "additionalProperties": false,
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "sheet",
+              "cell",
+              "range"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "metric",
+          "value",
+          "explanation"
+        ],
+        "title": "Bottleneck",
         "type": "object"
       },
       "BrokenReference": {
@@ -7071,9 +7159,53 @@
         "additionalProperties": false,
         "description": "A formula that differs from the pattern its neighbours in the same run share.\n\nDetection rule: for a formula cell X, look at the contiguous formula cells\nin the same column (and, separately, the same row). If at least\n``min_neighbors`` of them share one normalised form that differs from X's,\nand they lie on both sides of X or form a run of at least that length\nadjacent to X, then X is flagged. The expected form must also strictly\noutnumber X's own form in that run. Without this guard, the boundary cells\nof two equal-sized blocks would flag each other. A totals row directly\nbelow a run *is* flagged, which mirrors Excel's \"inconsistent formula\"\ncheck. A flag is a *potential problem*, not proof of an error. Majority\ncounts include the cell itself.",
         "properties": {
+          "anomaly_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "informational",
+                  "likely_intentional"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "critical / high / medium / low / informational / likely_intentional; null in old records",
+            "title": "Anomaly Class"
+          },
           "cell": {
             "title": "Cell",
             "type": "string"
+          },
+          "class_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the finding got its class",
+            "title": "Class Reason"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the forms differ, e.g. offset_only, function_change",
+            "title": "Difference"
           },
           "differing_neighbors": {
             "minimum": 0.0,
@@ -7101,6 +7233,7 @@
             "type": "string"
           },
           "explanation": {
+            "description": "Why the cell was flagged",
             "title": "Explanation",
             "type": "string"
           },
@@ -7110,8 +7243,31 @@
             "title": "Finding Class",
             "type": "string"
           },
+          "finding_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable key (includes both forms); used for exceptions",
+            "title": "Finding Key"
+          },
           "formula": {
             "title": "Formula",
+            "type": "string"
+          },
+          "kind": {
+            "default": "formula_differs",
+            "description": "formula_differs: the formula's pattern differs; value/empty_in_formula_run: a constant or empty cell interrupts a run of identical formulas (formula and normalized are then empty)",
+            "enum": [
+              "formula_differs",
+              "value_in_formula_run",
+              "empty_in_formula_run"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "matching_neighbors": {
@@ -7123,6 +7279,35 @@
             "title": "Normalized",
             "type": "string"
           },
+          "orthogonal_run": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Run of the cell's own form in the other direction",
+            "title": "Orthogonal Run"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "enum": [
+                  "start",
+                  "interior",
+                  "end"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Position in the compared run",
+            "title": "Position"
+          },
           "region": {
             "description": "A1 range of the surrounding run including the cell",
             "title": "Region",
@@ -7131,6 +7316,38 @@
           "sheet": {
             "title": "Sheet",
             "type": "string"
+          },
+          "signals": {
+            "description": "Structural signals used by the classifier",
+            "items": {
+              "type": "string"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "value_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For run breaks: number / zero / text / empty_text / bool / error / empty",
+            "title": "Value Kind"
+          },
+          "value_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For run breaks: the constant as text (max 100 characters)",
+            "title": "Value Text"
           }
         },
         "required": [
@@ -7846,6 +8063,59 @@
           "spec"
         ],
         "title": "GraphBuildRequest",
+        "type": "object"
+      },
+      "GraphCoverage": {
+        "additionalProperties": false,
+        "description": "Which parts of the dependency graph are complete, and why others are not.",
+        "properties": {
+          "cell_listing_complete": {
+            "description": "False when some ranges were not expanded into cell nodes",
+            "title": "Cell Listing Complete",
+            "type": "boolean"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "formula_dependencies_complete": {
+            "description": "True when every formula-to-formula dependency is in the graph. Ranges kept as one node still link to every formula cell inside them, so they do not break this.",
+            "title": "Formula Dependencies Complete",
+            "type": "boolean"
+          },
+          "formula_dependency_gaps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Formula Dependency Gaps",
+            "type": "array"
+          },
+          "range_nodes": {
+            "description": "Largest ranges kept as single nodes (at most 500)",
+            "items": {
+              "$ref": "#/components/schemas/RangeNodeInfo"
+            },
+            "title": "Range Nodes",
+            "type": "array"
+          },
+          "range_nodes_total": {
+            "title": "Range Nodes Total",
+            "type": "integer"
+          },
+          "range_nodes_truncated": {
+            "title": "Range Nodes Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "formula_dependencies_complete",
+          "cell_listing_complete",
+          "range_nodes_total",
+          "range_nodes",
+          "range_nodes_truncated",
+          "explanation"
+        ],
+        "title": "GraphCoverage",
         "type": "object"
       },
       "GraphEdge": {
@@ -13137,6 +13407,58 @@
           "name"
         ],
         "title": "QueueScenario",
+        "type": "object"
+      },
+      "RangeNodeInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "cell_count": {
+            "title": "Cell Count",
+            "type": "integer"
+          },
+          "formula_cells_inside": {
+            "description": "Formula cells inside the range (linked through the range node)",
+            "title": "Formula Cells Inside",
+            "type": "integer"
+          },
+          "node": {
+            "description": "'Sheet!A1:B20000'",
+            "title": "Node",
+            "type": "string"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "above_range_limit",
+              "budget_exhausted",
+              "whole_column_or_row"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "referencing_formulas": {
+            "description": "Formula cells that reference exactly this range",
+            "title": "Referencing Formulas",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node",
+          "sheet",
+          "range",
+          "cell_count",
+          "reason",
+          "referencing_formulas",
+          "formula_cells_inside"
+        ],
+        "title": "RangeNodeInfo",
         "type": "object"
       },
       "RatePeriod": {
@@ -18994,6 +19316,95 @@
         "title": "SetMember",
         "type": "object"
       },
+      "SheetArchitecture": {
+        "additionalProperties": false,
+        "properties": {
+          "articulation_point": {
+            "title": "Articulation Point",
+            "type": "boolean"
+          },
+          "betweenness": {
+            "title": "Betweenness",
+            "type": "number"
+          },
+          "constant_count": {
+            "title": "Constant Count",
+            "type": "integer"
+          },
+          "dependent_sheets": {
+            "description": "Sheets that read this sheet",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependent Sheets",
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "formula_count": {
+            "title": "Formula Count",
+            "type": "integer"
+          },
+          "layer": {
+            "description": "Position in the sheet flow (0 = reads no other sheet)",
+            "title": "Layer",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "precedent_sheets": {
+            "description": "Sheets this sheet reads",
+            "items": {
+              "type": "string"
+            },
+            "title": "Precedent Sheets",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "central_calculation",
+              "input",
+              "output",
+              "intermediate_calculation",
+              "hidden_support",
+              "isolated"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "visible",
+              "hidden",
+              "veryHidden"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "role",
+          "evidence",
+          "layer",
+          "formula_count",
+          "constant_count",
+          "precedent_sheets",
+          "dependent_sheets",
+          "betweenness",
+          "articulation_point"
+        ],
+        "title": "SheetArchitecture",
+        "type": "object"
+      },
       "SheetCategory": {
         "enum": [
           "dashboard",
@@ -21633,6 +22044,91 @@
         "title": "ValueDecision",
         "type": "object"
       },
+      "ValueStateReport": {
+        "additionalProperties": false,
+        "description": "Cached values as stored in the file. Formulas are never evaluated and no value is estimated.",
+        "properties": {
+          "cached_values_read": {
+            "title": "Cached Values Read",
+            "type": "boolean"
+          },
+          "constant_cells": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "number / zero / text / empty_text / bool / error",
+            "title": "Constant Cells",
+            "type": "object"
+          },
+          "depends_on_unknown": {
+            "description": "Formula cells whose cached value depends (transitively) on a formula without a cached value; their stored value may be stale",
+            "title": "Depends On Unknown",
+            "type": "integer"
+          },
+          "depends_on_unknown_by_sheet": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Depends On Unknown By Sheet",
+            "type": "object"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "formula_cells": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "cached_number / cached_zero / cached_text / cached_empty_text / cached_bool / cached_error / missing_cache",
+            "title": "Formula Cells",
+            "type": "object"
+          },
+          "missing_cache_cells": {
+            "description": "Formula cells without a cached value (at most 200 listed)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Cache Cells",
+            "type": "array"
+          },
+          "missing_cache_total": {
+            "title": "Missing Cache Total",
+            "type": "integer"
+          },
+          "propagation_complete": {
+            "title": "Propagation Complete",
+            "type": "boolean"
+          },
+          "referenced_empty_cells": {
+            "description": "Distinct empty cells read by single-cell references (empty, not 0)",
+            "title": "Referenced Empty Cells",
+            "type": "integer"
+          },
+          "referenced_empty_examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Referenced Empty Examples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cached_values_read",
+          "formula_cells",
+          "constant_cells",
+          "missing_cache_cells",
+          "missing_cache_total",
+          "depends_on_unknown",
+          "depends_on_unknown_by_sheet",
+          "referenced_empty_cells",
+          "referenced_empty_examples",
+          "propagation_complete",
+          "explanation"
+        ],
+        "title": "ValueStateReport",
+        "type": "object"
+      },
       "ValueSuggestion": {
         "additionalProperties": false,
         "properties": {
@@ -22199,6 +22695,58 @@
         "title": "Violation",
         "type": "object"
       },
+      "WorkbookArchitecture": {
+        "additionalProperties": false,
+        "properties": {
+          "bottlenecks": {
+            "items": {
+              "$ref": "#/components/schemas/Bottleneck"
+            },
+            "title": "Bottlenecks",
+            "type": "array"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "layers": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "sheet_cycles": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Sheet Cycles",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetArchitecture"
+            },
+            "title": "Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sheets",
+          "bottlenecks",
+          "layers",
+          "sheet_cycles",
+          "disclaimer"
+        ],
+        "title": "WorkbookArchitecture",
+        "type": "object"
+      },
       "WorkbookGraphSource": {
         "additionalProperties": false,
         "properties": {
@@ -22706,6 +23254,36 @@
       "WorkbookXRay": {
         "additionalProperties": false,
         "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XRayAnalysisInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anomaly_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnomalySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "architecture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkbookArchitecture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "broken_references": {
             "items": {
               "$ref": "#/components/schemas/BrokenReference"
@@ -22794,6 +23372,16 @@
             "title": "Function Usage",
             "type": "object"
           },
+          "graph_coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/FormulaGroup"
@@ -22815,6 +23403,14 @@
             "title": "Named Ranges",
             "type": "array"
           },
+          "run_breaks": {
+            "description": "Constant or empty cells interrupting a run of identical formulas",
+            "items": {
+              "$ref": "#/components/schemas/FormulaInconsistency"
+            },
+            "title": "Run Breaks",
+            "type": "array"
+          },
           "sha256": {
             "title": "Sha256",
             "type": "string"
@@ -22832,6 +23428,16 @@
             },
             "title": "Sheets",
             "type": "array"
+          },
+          "value_states": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueStateReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "volatile_cell_count": {
             "title": "Volatile Cell Count",
@@ -23673,6 +24279,105 @@
         "title": "WritebackPlan",
         "type": "object"
       },
+      "XRayAnalysisInfo": {
+        "additionalProperties": false,
+        "description": "What the analysis did, which limits applied and whether any was hit.",
+        "properties": {
+          "budget_exhausted": {
+            "title": "Budget Exhausted",
+            "type": "boolean"
+          },
+          "cached_values_read": {
+            "title": "Cached Values Read",
+            "type": "boolean"
+          },
+          "complete": {
+            "description": "False when a limit, dynamic reference or unreadable part leaves a gap",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "expanded_cells_used": {
+            "title": "Expanded Cells Used",
+            "type": "integer"
+          },
+          "incomplete_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incomplete Reasons",
+            "type": "array"
+          },
+          "max_cycles": {
+            "title": "Max Cycles",
+            "type": "integer"
+          },
+          "max_expanded_cells": {
+            "title": "Max Expanded Cells",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "fast",
+              "deep"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "priority_ranges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Priority Ranges",
+            "type": "array"
+          },
+          "priority_ranges_expanded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Priority Ranges Expanded",
+            "type": "array"
+          },
+          "priority_ranges_not_referenced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Priority Ranges Not Referenced",
+            "type": "array"
+          },
+          "range_expansion_limit": {
+            "title": "Range Expansion Limit",
+            "type": "integer"
+          },
+          "step_seconds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Step Seconds",
+            "type": "object"
+          },
+          "unknown_propagation": {
+            "enum": [
+              "cell_level",
+              "not_run"
+            ],
+            "title": "Unknown Propagation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "range_expansion_limit",
+          "max_expanded_cells",
+          "expanded_cells_used",
+          "budget_exhausted",
+          "max_cycles",
+          "cached_values_read",
+          "unknown_propagation",
+          "complete"
+        ],
+        "title": "XRayAnalysisInfo",
+        "type": "object"
+      },
       "XRayDiffRequest": {
         "additionalProperties": false,
         "properties": {
@@ -23690,6 +24395,464 @@
           "right_file_id"
         ],
         "title": "XRayDiffRequest",
+        "type": "object"
+      },
+      "XRayException": {
+        "additionalProperties": false,
+        "properties": {
+          "anomaly_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly Class"
+          },
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "expected_normalized": {
+            "title": "Expected Normalized",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "finding_key": {
+            "title": "Finding Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "status": {
+            "description": "matched: the finding is in the latest X-Ray; stale: the formula changed or is no longer flagged",
+            "enum": [
+              "matched",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "file_id",
+          "finding_key",
+          "sheet",
+          "cell",
+          "direction",
+          "kind",
+          "normalized",
+          "expected_normalized",
+          "anomaly_class",
+          "note",
+          "created_at",
+          "status"
+        ],
+        "title": "XRayException",
+        "type": "object"
+      },
+      "XRayExceptionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_keys": {
+            "items": {
+              "pattern": "^[0-9a-f]{24}$",
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Finding Keys",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_keys"
+        ],
+        "title": "XRayExceptionCreate",
+        "type": "object"
+      },
+      "XRayExceptionDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "XRayExceptionDeleted",
+        "type": "object"
+      },
+      "XRayGraphEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "default": "reads",
+            "enum": [
+              "reads",
+              "contains"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "description": "The cell that reads",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "description": "The cell or range that is read (reads), or the cell inside the range (contains)",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "XRayGraphEdge",
+        "type": "object"
+      },
+      "XRayGraphNode": {
+        "additionalProperties": false,
+        "properties": {
+          "cell_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Count"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "formula",
+              "constant",
+              "empty",
+              "range",
+              "external"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "value_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value State"
+          }
+        },
+        "required": [
+          "id",
+          "sheet",
+          "kind",
+          "depth"
+        ],
+        "title": "XRayGraphNode",
+        "type": "object"
+      },
+      "XRayGraphQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "center": {
+            "title": "Center",
+            "type": "string"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "upstream",
+              "downstream",
+              "both"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/XRayGraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/XRayGraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "center",
+          "direction",
+          "depth",
+          "nodes",
+          "edges",
+          "truncated",
+          "limit",
+          "complete",
+          "notes"
+        ],
+        "title": "XRayGraphQuery",
+        "type": "object"
+      },
+      "XRayIndexStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "False for X-Rays made before the index existed: re-analyse to build one",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "xray_id": {
+            "title": "Xray Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "xray_id",
+          "available",
+          "size_bytes"
+        ],
+        "title": "XRayIndexStatus",
+        "type": "object"
+      },
+      "XRayNodeHit": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "formula",
+              "constant",
+              "range",
+              "sheet"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "sheet"
+        ],
+        "title": "XRayNodeHit",
+        "type": "object"
+      },
+      "XRayRangeDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "cell_count": {
+            "title": "Cell Count",
+            "type": "integer"
+          },
+          "constant_cells": {
+            "title": "Constant Cells",
+            "type": "integer"
+          },
+          "empty_cells": {
+            "title": "Empty Cells",
+            "type": "integer"
+          },
+          "expanded_in_analysis": {
+            "title": "Expanded In Analysis",
+            "type": "boolean"
+          },
+          "formula_cells": {
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "members": {
+            "description": "Non-empty cells in the range (formulas first), one page",
+            "items": {
+              "$ref": "#/components/schemas/XRayGraphNode"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "members_offset": {
+            "title": "Members Offset",
+            "type": "integer"
+          },
+          "members_total": {
+            "title": "Members Total",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "overlapping_references": {
+            "description": "References (any area) that overlap this range",
+            "title": "Overlapping References",
+            "type": "integer"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "referenced_exactly_by": {
+            "description": "Formula cells whose reference is exactly this range (one page)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Referenced Exactly By",
+            "type": "array"
+          },
+          "referenced_exactly_total": {
+            "title": "Referenced Exactly Total",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "range",
+          "sheet",
+          "cell_count",
+          "formula_cells",
+          "constant_cells",
+          "empty_cells",
+          "members",
+          "members_offset",
+          "members_total",
+          "referenced_exactly_by",
+          "referenced_exactly_total",
+          "overlapping_references",
+          "expanded_in_analysis",
+          "reason",
+          "notes"
+        ],
+        "title": "XRayRangeDetail",
         "type": "object"
       },
       "XRayRecord": {
@@ -23752,6 +24915,27 @@
             "minimum": 1.0,
             "title": "Min Neighbors",
             "type": "integer"
+          },
+          "mode": {
+            "default": "deep",
+            "description": "fast: smaller expansion budget, no cell-level unknown propagation; deep: full budgets",
+            "enum": [
+              "fast",
+              "deep"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "priority_ranges": {
+            "description": "Ranges ('Sheet!A1:B9') to expand into cell nodes first, before the general budget",
+            "items": {
+              "maxLength": 300,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Priority Ranges",
+            "type": "array"
           }
         },
         "title": "XRayRequest",
@@ -26426,6 +27610,503 @@
           }
         },
         "summary": "Start a Workbook X-Ray analysis job",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/exceptions": {
+      "get": {
+        "operationId": "list_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/XRayException"
+                  },
+                  "title": "Response List Exceptions Api V1 Projects  Project Id  Files  File Id  Xray Exceptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Approved anomaly exceptions for this workbook (matched or stale against the latest X-Ray)",
+        "tags": [
+          "workbook-xray"
+        ]
+      },
+      "post": {
+        "operationId": "add_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/XRayExceptionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/XRayException"
+                  },
+                  "title": "Response Add Exceptions Api V1 Projects  Project Id  Files  File Id  Xray Exceptions Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Approve findings of the latest X-Ray as reviewed exceptions (they stay listed, marked approved)",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/exceptions/{exception_id}": {
+      "delete": {
+        "operationId": "delete_exception_api_v1_projects__project_id__files__file_id__xray_exceptions__exception_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exception_id",
+            "required": true,
+            "schema": {
+              "title": "Exception Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayExceptionDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Withdraw an approved exception",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph": {
+      "get": {
+        "operationId": "xray_graph_api_v1_projects__project_id__files__file_id__xray_graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "'Sheet!A1' or 'Sheet!A1:B9'",
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "'Sheet!A1' or 'Sheet!A1:B9'",
+              "maxLength": 400,
+              "minLength": 3,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "both",
+              "enum": [
+                "upstream",
+                "downstream",
+                "both"
+              ],
+              "title": "Direction",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 6,
+              "minimum": 1,
+              "title": "Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 2000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayGraphQuery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Upstream / downstream dependencies of a cell or range (from the stored index, no budget)",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph/range": {
+      "get": {
+        "operationId": "xray_range_api_v1_projects__project_id__files__file_id__xray_graph_range_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "'Sheet!A1' or 'Sheet!A1:B9'",
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "'Sheet!A1' or 'Sheet!A1:B9'",
+              "maxLength": 400,
+              "minLength": 3,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 2000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayRangeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Expand a range on demand: its cells and exactly which formulas reference it",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph/search": {
+      "get": {
+        "operationId": "xray_search_api_v1_projects__project_id__files__file_id__xray_graph_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/XRayNodeHit"
+                  },
+                  "title": "Response Xray Search Api V1 Projects  Project Id  Files  File Id  Xray Graph Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Find a cell, range or sheet in the dependency index",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/index": {
+      "get": {
+        "operationId": "xray_index_status_api_v1_projects__project_id__files__file_id__xray_index_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayIndexStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Whether a dependency index is stored for the latest X-Ray",
         "tags": [
           "workbook-xray"
         ]

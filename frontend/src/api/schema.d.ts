@@ -595,6 +595,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approved anomaly exceptions for this workbook (matched or stale against the latest X-Ray) */
+        get: operations["list_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_get"];
+        put?: never;
+        /** Approve findings of the latest X-Ray as reviewed exceptions (they stay listed, marked approved) */
+        post: operations["add_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/exceptions/{exception_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw an approved exception */
+        delete: operations["delete_exception_api_v1_projects__project_id__files__file_id__xray_exceptions__exception_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Upstream / downstream dependencies of a cell or range (from the stored index, no budget) */
+        get: operations["xray_graph_api_v1_projects__project_id__files__file_id__xray_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expand a range on demand: its cells and exactly which formulas reference it */
+        get: operations["xray_range_api_v1_projects__project_id__files__file_id__xray_graph_range_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/graph/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a cell, range or sheet in the dependency index */
+        get: operations["xray_search_api_v1_projects__project_id__files__file_id__xray_graph_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a dependency index is stored for the latest X-Ray */
+        get: operations["xray_index_status_api_v1_projects__project_id__files__file_id__xray_index_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/files/{file_id}/xray/pattern": {
         parameters: {
             query?: never;
@@ -2272,6 +2375,36 @@ export interface components {
          * @enum {string}
          */
         AnalysisType: "descriptive" | "distribution" | "frequency" | "aggregate" | "outliers" | "correlation" | "trend" | "timeseries" | "group_comparison" | "missing" | "quality_indicators" | "hypothesis_test" | "regression";
+        /** AnomalySummary */
+        AnomalySummary: {
+            /**
+             * By Class
+             * @description Findings (inconsistencies + run breaks) per anomaly class
+             */
+            by_class: {
+                [key: string]: number;
+            };
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /**
+             * By Sheet
+             * @description Sheet -> class -> count
+             */
+            by_sheet: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Note */
+            note: string;
+            /**
+             * Unique Cells
+             * @description Distinct cells with at least one finding
+             */
+            unique_cells: number;
+        };
         /** AppSettings */
         AppSettings: {
             /**
@@ -2485,6 +2618,22 @@ export interface components {
              * @enum {string}
              */
             type: "binary";
+        };
+        /** Bottleneck */
+        Bottleneck: {
+            /** Explanation */
+            explanation: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sheet" | "cell" | "range";
+            /** Metric */
+            metric: string;
+            /** Ref */
+            ref: string;
+            /** Value */
+            value: number;
         };
         /** BrokenReference */
         BrokenReference: {
@@ -4758,8 +4907,23 @@ export interface components {
          *     counts include the cell itself.
          */
         FormulaInconsistency: {
+            /**
+             * Anomaly Class
+             * @description critical / high / medium / low / informational / likely_intentional; null in old records
+             */
+            anomaly_class?: ("critical" | "high" | "medium" | "low" | "informational" | "likely_intentional") | null;
             /** Cell */
             cell: string;
+            /**
+             * Class Reason
+             * @description Why the finding got its class
+             */
+            class_reason?: string | null;
+            /**
+             * Difference
+             * @description How the forms differ, e.g. offset_only, function_change
+             */
+            difference?: string | null;
             /** Differing Neighbors */
             differing_neighbors: number;
             /**
@@ -4773,7 +4937,10 @@ export interface components {
             expected_example_formula: string;
             /** Expected Normalized */
             expected_normalized: string;
-            /** Explanation */
+            /**
+             * Explanation
+             * @description Why the cell was flagged
+             */
             explanation: string;
             /**
              * Finding Class
@@ -4781,12 +4948,34 @@ export interface components {
              * @constant
              */
             finding_class: "potential_problem";
+            /**
+             * Finding Key
+             * @description Stable key (includes both forms); used for exceptions
+             */
+            finding_key?: string | null;
             /** Formula */
             formula: string;
+            /**
+             * Kind
+             * @description formula_differs: the formula's pattern differs; value/empty_in_formula_run: a constant or empty cell interrupts a run of identical formulas (formula and normalized are then empty)
+             * @default formula_differs
+             * @enum {string}
+             */
+            kind: "formula_differs" | "value_in_formula_run" | "empty_in_formula_run";
             /** Matching Neighbors */
             matching_neighbors: number;
             /** Normalized */
             normalized: string;
+            /**
+             * Orthogonal Run
+             * @description Run of the cell's own form in the other direction
+             */
+            orthogonal_run?: number | null;
+            /**
+             * Position
+             * @description Position in the compared run
+             */
+            position?: ("start" | "interior" | "end") | null;
             /**
              * Region
              * @description A1 range of the surrounding run including the cell
@@ -4794,6 +4983,21 @@ export interface components {
             region: string;
             /** Sheet */
             sheet: string;
+            /**
+             * Signals
+             * @description Structural signals used by the classifier
+             */
+            signals?: string[];
+            /**
+             * Value Kind
+             * @description For run breaks: number / zero / text / empty_text / bool / error / empty
+             */
+            value_kind?: string | null;
+            /**
+             * Value Text
+             * @description For run breaks: the constant as text (max 100 characters)
+             */
+            value_text?: string | null;
         };
         /**
          * FormulaPatternComparison
@@ -4969,6 +5173,35 @@ export interface components {
             spec: components["schemas"]["WorkbookGraphSource"] | components["schemas"]["TableGraphSource"] | components["schemas"]["ScheduleGraphSource"] | components["schemas"]["EventLogGraphSource"] | components["schemas"]["EntityGraphSource"];
             /** Title */
             title?: string | null;
+        };
+        /**
+         * GraphCoverage
+         * @description Which parts of the dependency graph are complete, and why others are not.
+         */
+        GraphCoverage: {
+            /**
+             * Cell Listing Complete
+             * @description False when some ranges were not expanded into cell nodes
+             */
+            cell_listing_complete: boolean;
+            /** Explanation */
+            explanation: string;
+            /**
+             * Formula Dependencies Complete
+             * @description True when every formula-to-formula dependency is in the graph. Ranges kept as one node still link to every formula cell inside them, so they do not break this.
+             */
+            formula_dependencies_complete: boolean;
+            /** Formula Dependency Gaps */
+            formula_dependency_gaps?: string[];
+            /**
+             * Range Nodes
+             * @description Largest ranges kept as single nodes (at most 500)
+             */
+            range_nodes: components["schemas"]["RangeNodeInfo"][];
+            /** Range Nodes Total */
+            range_nodes_total: number;
+            /** Range Nodes Truncated */
+            range_nodes_truncated: boolean;
         };
         /** GraphEdge */
         GraphEdge: {
@@ -6931,6 +7164,35 @@ export interface components {
              * @default 1
              */
             service_time_factor: number;
+        };
+        /** RangeNodeInfo */
+        RangeNodeInfo: {
+            /** Cell Count */
+            cell_count: number;
+            /**
+             * Formula Cells Inside
+             * @description Formula cells inside the range (linked through the range node)
+             */
+            formula_cells_inside: number;
+            /**
+             * Node
+             * @description 'Sheet!A1:B20000'
+             */
+            node: string;
+            /** Range */
+            range: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "above_range_limit" | "budget_exhausted" | "whole_column_or_row";
+            /**
+             * Referencing Formulas
+             * @description Formula cells that reference exactly this range
+             */
+            referencing_formulas: number;
+            /** Sheet */
+            sheet: string;
         };
         /** RatePeriod */
         RatePeriod: {
@@ -9190,6 +9452,46 @@ export interface components {
             /** Label */
             label?: string | null;
         };
+        /** SheetArchitecture */
+        SheetArchitecture: {
+            /** Articulation Point */
+            articulation_point: boolean;
+            /** Betweenness */
+            betweenness: number;
+            /** Constant Count */
+            constant_count: number;
+            /**
+             * Dependent Sheets
+             * @description Sheets that read this sheet
+             */
+            dependent_sheets: string[];
+            /** Evidence */
+            evidence: string[];
+            /** Formula Count */
+            formula_count: number;
+            /**
+             * Layer
+             * @description Position in the sheet flow (0 = reads no other sheet)
+             */
+            layer: number;
+            /** Name */
+            name: string;
+            /**
+             * Precedent Sheets
+             * @description Sheets this sheet reads
+             */
+            precedent_sheets: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "central_calculation" | "input" | "output" | "intermediate_calculation" | "hidden_support" | "isolated";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "visible" | "hidden" | "veryHidden";
+        };
         /**
          * SheetCategory
          * @enum {string}
@@ -10337,6 +10639,55 @@ export interface components {
             /** Value */
             value: string;
         };
+        /**
+         * ValueStateReport
+         * @description Cached values as stored in the file. Formulas are never evaluated and no value is estimated.
+         */
+        ValueStateReport: {
+            /** Cached Values Read */
+            cached_values_read: boolean;
+            /**
+             * Constant Cells
+             * @description number / zero / text / empty_text / bool / error
+             */
+            constant_cells: {
+                [key: string]: number;
+            };
+            /**
+             * Depends On Unknown
+             * @description Formula cells whose cached value depends (transitively) on a formula without a cached value; their stored value may be stale
+             */
+            depends_on_unknown: number;
+            /** Depends On Unknown By Sheet */
+            depends_on_unknown_by_sheet: {
+                [key: string]: number;
+            };
+            /** Explanation */
+            explanation: string;
+            /**
+             * Formula Cells
+             * @description cached_number / cached_zero / cached_text / cached_empty_text / cached_bool / cached_error / missing_cache
+             */
+            formula_cells: {
+                [key: string]: number;
+            };
+            /**
+             * Missing Cache Cells
+             * @description Formula cells without a cached value (at most 200 listed)
+             */
+            missing_cache_cells: string[];
+            /** Missing Cache Total */
+            missing_cache_total: number;
+            /** Propagation Complete */
+            propagation_complete: boolean;
+            /**
+             * Referenced Empty Cells
+             * @description Distinct empty cells read by single-cell references (empty, not 0)
+             */
+            referenced_empty_cells: number;
+            /** Referenced Empty Examples */
+            referenced_empty_examples: string[];
+        };
         /** ValueSuggestion */
         ValueSuggestion: {
             /** Confidence */
@@ -10560,6 +10911,19 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** WorkbookArchitecture */
+        WorkbookArchitecture: {
+            /** Bottlenecks */
+            bottlenecks: components["schemas"]["Bottleneck"][];
+            /** Disclaimer */
+            disclaimer: string;
+            /** Layers */
+            layers: string[][];
+            /** Sheet Cycles */
+            sheet_cycles: string[][];
+            /** Sheets */
+            sheets: components["schemas"]["SheetArchitecture"][];
+        };
         /** WorkbookGraphSource */
         WorkbookGraphSource: {
             /** File Id */
@@ -10774,6 +11138,9 @@ export interface components {
         };
         /** WorkbookXRay */
         WorkbookXRay: {
+            analysis?: components["schemas"]["XRayAnalysisInfo"] | null;
+            anomaly_summary?: components["schemas"]["AnomalySummary"] | null;
+            architecture?: components["schemas"]["WorkbookArchitecture"] | null;
             /** Broken References */
             broken_references: components["schemas"]["BrokenReference"][];
             /** Cycles */
@@ -10818,18 +11185,25 @@ export interface components {
             function_usage: {
                 [key: string]: number;
             };
+            graph_coverage?: components["schemas"]["GraphCoverage"] | null;
             /** Groups */
             groups: components["schemas"]["FormulaGroup"][];
             /** Inconsistencies */
             inconsistencies: components["schemas"]["FormulaInconsistency"][];
             /** Named Ranges */
             named_ranges: components["schemas"]["NamedRangeCheck"][];
+            /**
+             * Run Breaks
+             * @description Constant or empty cells interrupting a run of identical formulas
+             */
+            run_breaks?: components["schemas"]["FormulaInconsistency"][];
             /** Sha256 */
             sha256: string;
             /** Sheet Edges */
             sheet_edges: components["schemas"]["SheetEdge"][];
             /** Sheets */
             sheets: components["schemas"]["SheetSummary"][];
+            value_states?: components["schemas"]["ValueStateReport"] | null;
             /** Volatile Cell Count */
             volatile_cell_count: number;
         };
@@ -11183,12 +11557,241 @@ export interface components {
             /** Unwritable Reasons */
             unwritable_reasons: string[];
         };
+        /**
+         * XRayAnalysisInfo
+         * @description What the analysis did, which limits applied and whether any was hit.
+         */
+        XRayAnalysisInfo: {
+            /** Budget Exhausted */
+            budget_exhausted: boolean;
+            /** Cached Values Read */
+            cached_values_read: boolean;
+            /**
+             * Complete
+             * @description False when a limit, dynamic reference or unreadable part leaves a gap
+             */
+            complete: boolean;
+            /** Expanded Cells Used */
+            expanded_cells_used: number;
+            /** Incomplete Reasons */
+            incomplete_reasons?: string[];
+            /** Max Cycles */
+            max_cycles: number;
+            /** Max Expanded Cells */
+            max_expanded_cells: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "fast" | "deep";
+            /** Priority Ranges */
+            priority_ranges?: string[];
+            /** Priority Ranges Expanded */
+            priority_ranges_expanded?: string[];
+            /** Priority Ranges Not Referenced */
+            priority_ranges_not_referenced?: string[];
+            /** Range Expansion Limit */
+            range_expansion_limit: number;
+            /** Step Seconds */
+            step_seconds?: {
+                [key: string]: number;
+            };
+            /**
+             * Unknown Propagation
+             * @enum {string}
+             */
+            unknown_propagation: "cell_level" | "not_run";
+        };
         /** XRayDiffRequest */
         XRayDiffRequest: {
             /** Left File Id */
             left_file_id: string;
             /** Right File Id */
             right_file_id: string;
+        };
+        /** XRayException */
+        XRayException: {
+            /** Anomaly Class */
+            anomaly_class: string | null;
+            /** Cell */
+            cell: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Direction */
+            direction: string;
+            /** Expected Normalized */
+            expected_normalized: string;
+            /** File Id */
+            file_id: string;
+            /** Finding Key */
+            finding_key: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Normalized */
+            normalized: string;
+            /** Note */
+            note: string;
+            /** Sheet */
+            sheet: string;
+            /**
+             * Status
+             * @description matched: the finding is in the latest X-Ray; stale: the formula changed or is no longer flagged
+             * @enum {string}
+             */
+            status: "matched" | "stale";
+        };
+        /** XRayExceptionCreate */
+        XRayExceptionCreate: {
+            /** Finding Keys */
+            finding_keys: string[];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** XRayExceptionDeleted */
+        XRayExceptionDeleted: {
+            /**
+             * Status
+             * @default deleted
+             * @constant
+             */
+            status: "deleted";
+        };
+        /** XRayGraphEdge */
+        XRayGraphEdge: {
+            /**
+             * Kind
+             * @default reads
+             * @enum {string}
+             */
+            kind: "reads" | "contains";
+            /**
+             * Source
+             * @description The cell that reads
+             */
+            source: string;
+            /**
+             * Target
+             * @description The cell or range that is read (reads), or the cell inside the range (contains)
+             */
+            target: string;
+        };
+        /** XRayGraphNode */
+        XRayGraphNode: {
+            /** Cell Count */
+            cell_count?: number | null;
+            /** Depth */
+            depth: number;
+            /** Formula */
+            formula?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "formula" | "constant" | "empty" | "range" | "external";
+            /** Sheet */
+            sheet: string;
+            /** Value State */
+            value_state?: string | null;
+        };
+        /** XRayGraphQuery */
+        XRayGraphQuery: {
+            /** Center */
+            center: string;
+            /** Complete */
+            complete: boolean;
+            /** Depth */
+            depth: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "upstream" | "downstream" | "both";
+            /** Edges */
+            edges: components["schemas"]["XRayGraphEdge"][];
+            /** Limit */
+            limit: number;
+            /** Nodes */
+            nodes: components["schemas"]["XRayGraphNode"][];
+            /** Notes */
+            notes: string[];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** XRayIndexStatus */
+        XRayIndexStatus: {
+            /**
+             * Available
+             * @description False for X-Rays made before the index existed: re-analyse to build one
+             */
+            available: boolean;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Xray Id */
+            xray_id: string;
+        };
+        /** XRayNodeHit */
+        XRayNodeHit: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "formula" | "constant" | "range" | "sheet";
+            /** Sheet */
+            sheet: string;
+        };
+        /** XRayRangeDetail */
+        XRayRangeDetail: {
+            /** Cell Count */
+            cell_count: number;
+            /** Constant Cells */
+            constant_cells: number;
+            /** Empty Cells */
+            empty_cells: number;
+            /** Expanded In Analysis */
+            expanded_in_analysis: boolean;
+            /** Formula Cells */
+            formula_cells: number;
+            /**
+             * Members
+             * @description Non-empty cells in the range (formulas first), one page
+             */
+            members: components["schemas"]["XRayGraphNode"][];
+            /** Members Offset */
+            members_offset: number;
+            /** Members Total */
+            members_total: number;
+            /** Notes */
+            notes: string[];
+            /**
+             * Overlapping References
+             * @description References (any area) that overlap this range
+             */
+            overlapping_references: number;
+            /** Range */
+            range: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Referenced Exactly By
+             * @description Formula cells whose reference is exactly this range (one page)
+             */
+            referenced_exactly_by: string[];
+            /** Referenced Exactly Total */
+            referenced_exactly_total: number;
+            /** Sheet */
+            sheet: string;
         };
         /** XRayRecord */
         XRayRecord: {
@@ -11223,6 +11826,18 @@ export interface components {
              * @default 2
              */
             min_neighbors: number;
+            /**
+             * Mode
+             * @description fast: smaller expansion budget, no cell-level unknown propagation; deep: full budgets
+             * @default deep
+             * @enum {string}
+             */
+            mode: "fast" | "deep";
+            /**
+             * Priority Ranges
+             * @description Ranges ('Sheet!A1:B9') to expand into cell nodes first, before the general budget
+             */
+            priority_ranges?: string[];
         };
         /** Finding */
         app__models__results__Finding: {
@@ -12845,6 +13460,249 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayException"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_exceptions_api_v1_projects__project_id__files__file_id__xray_exceptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XRayExceptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayException"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_exception_api_v1_projects__project_id__files__file_id__xray_exceptions__exception_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayExceptionDeleted"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    xray_graph_api_v1_projects__project_id__files__file_id__xray_graph_get: {
+        parameters: {
+            query: {
+                /** @description 'Sheet!A1' or 'Sheet!A1:B9' */
+                ref: string;
+                direction?: "upstream" | "downstream" | "both";
+                depth?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayGraphQuery"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    xray_range_api_v1_projects__project_id__files__file_id__xray_graph_range_get: {
+        parameters: {
+            query: {
+                /** @description 'Sheet!A1' or 'Sheet!A1:B9' */
+                ref: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayRangeDetail"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    xray_search_api_v1_projects__project_id__files__file_id__xray_graph_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayNodeHit"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    xray_index_status_api_v1_projects__project_id__files__file_id__xray_index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayIndexStatus"];
                 };
             };
             /** @description Error envelope */

@@ -14,6 +14,7 @@ Formulas copied along a row or column therefore share one normalised form.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from openpyxl.formula.tokenizer import Token, Tokenizer
@@ -55,6 +56,39 @@ def clean_function_name(name: str) -> str:
     return up
 
 
+# Token-shape cache: formulas copied along a row or column differ only in digits, and digits never move token
+# boundaries (scientific-notation numbers such as 1E+5 are excluded, because the tokenizer treats their sign
+# specially). The tokens of one formula per shape are reused for every formula of the same shape by slicing the
+# text at the cached boundaries. A cached entry is used only after checking that the token values joined back give
+# the formula text exactly; otherwise the formula is tokenised normally.
+_SHAPE_CACHE: dict[str, list[tuple[int, int, str, str]]] = {}
+_SHAPE_CACHE_MAX = 50_000
+_DIGIT_RE = re.compile(r"[0-9]")
+_SCI_RE = re.compile(r"[0-9.][eE][+-]")
+
+
+def tokenize(formula: str) -> list[Token]:
+    """openpyxl tokens of ``formula`` (same result as ``Tokenizer(formula).items``), cached by shape."""
+    if _SCI_RE.search(formula):
+        return Tokenizer(formula).items
+    key = _DIGIT_RE.sub("0", formula)
+    spans = _SHAPE_CACHE.get(key)
+    if spans is not None:
+        return [Token(formula[a:b], t, st) for a, b, t, st in spans]
+    items = Tokenizer(formula).items
+    pos = len(formula) - len("".join(i.value for i in items))
+    if pos not in (0, 1) or formula[pos:] != "".join(i.value for i in items):
+        return items
+    out: list[tuple[int, int, str, str]] = []
+    for i in items:
+        out.append((pos, pos + len(i.value), i.type, i.subtype))
+        pos += len(i.value)
+    if len(_SHAPE_CACHE) >= _SHAPE_CACHE_MAX:
+        _SHAPE_CACHE.clear()
+    _SHAPE_CACHE[key] = out
+    return items
+
+
 def _is_operandish_end(tok: Token) -> bool:
     return tok.type == Token.OPERAND or tok.subtype == Token.CLOSE
 
@@ -66,7 +100,7 @@ def _is_operandish_start(tok: Token) -> bool:
 def parse_formula(formula: str, sheet: str, row: int, col: int, ctx: NameContext) -> ParsedFormula:
     """Parse ``formula`` (text starting with '=') located at (row, col) on ``sheet``."""
     try:
-        items = Tokenizer(formula).items
+        items = tokenize(formula)
     except Exception as exc:  # TokenizerError and anything unexpected on malformed text
         return ParsedFormula(formula=formula, normalized="=" + formula.lstrip("=").strip().upper(),
                              parse_error=str(exc) or type(exc).__name__,

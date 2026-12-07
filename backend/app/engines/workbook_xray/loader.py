@@ -61,6 +61,23 @@ class LoadedWorkbook:
     ctx: NameContext
     model: WorkbookModel
     data_table_cells: list[str] = field(default_factory=list)
+    # sheet -> (row, col) -> (value kind, text <= 100 chars) for non-empty, non-formula cells
+    constants: dict[str, dict[tuple[int, int], tuple[str, str]]] = field(default_factory=dict)
+
+
+def value_kind(value: object) -> str:
+    """number / zero / text / empty_text / bool / error / date for a literal cell value."""
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, (int, float)):
+        return "zero" if value == 0 else "number"
+    if isinstance(value, str):
+        if value == "":
+            return "empty_text"
+        if value.upper() in ("#REF!", "#NAME?", "#DIV/0!", "#VALUE!", "#N/A", "#NUM!", "#NULL!", "#SPILL!", "#CALC!"):
+            return "error"
+        return "text"
+    return "date" if hasattr(value, "isoformat") else "text"
 
 
 def check_path(path: Path) -> Path:
@@ -152,7 +169,10 @@ def _extract(wb: openpyxl.Workbook, cancel_check: Callable[[], None] | None) -> 
     sheets: list[SheetInfo] = []
     formulas: list[RawFormula] = []
     data_tables: list[str] = []
+    constants_by_sheet: dict[str, dict[tuple[int, int], tuple[str, str]]] = {}
     for ws in wb.worksheets:
+        consts: dict[tuple[int, int], tuple[str, str]] = {}
+        constants_by_sheet[ws.title] = consts
         for table in ws.tables.values():  # TableList.items() yields (name, ref) strings
             tname = table.displayName or table.name
             try:
@@ -185,6 +205,7 @@ def _extract(wb: openpyxl.Workbook, cancel_check: Callable[[], None] | None) -> 
                 data_tables.append(f"{ws.title}!{cell.coordinate}")   # DataTableFormula etc.
             else:
                 constants += 1
+                consts[(row, col)] = (value_kind(value), str(value)[:100])
         dims = ws.dimensions if ws._cells else None
         sheets.append(SheetInfo(ws.title, ws.sheet_state, dims, constants))
-    return LoadedWorkbook(sheets, formulas, names, ctx, model, data_tables)
+    return LoadedWorkbook(sheets, formulas, names, ctx, model, data_tables, constants_by_sheet)

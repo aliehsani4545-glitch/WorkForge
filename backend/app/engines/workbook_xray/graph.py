@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 import networkx as nx
 from openpyxl.utils import get_column_letter, range_boundaries
 
-from app.models.xray import DependencyCycle, DependencyGraphSummary
+from app.models.xray import DependencyCycle, DependencyGraphSummary, RangeNodeInfo
 
 from .references import MAX_COL, MAX_ROW, ParsedRef
 
@@ -209,13 +209,24 @@ def resolve(ref: ParsedRef, formula_sheet: str, row: int, col: int, wb: Workbook
 class DependencyGraphBuilder:
     def __init__(self, formula_index: dict[str, dict[int, list[int]]], range_expansion_limit: int,
                  cancel_check: Callable[[], None] | None = None,
-                 max_expanded_cells: int = MAX_EXPANDED_CELLS) -> None:
+                 max_expanded_cells: int = MAX_EXPANDED_CELLS,
+                 priority_areas: list[tuple[str, tuple[int, int, int, int]]] | None = None) -> None:
         self.g: nx.DiGraph = nx.DiGraph()
         self.formula_index = formula_index   # sheet -> col -> sorted formula rows
         self.limit = range_expansion_limit
-        self.budget = max_expanded_cells
+        self.max_expanded = max_expanded_cells
+        self.priority = list(priority_areas or [])
+        reserved = 0
+        for _s, (c1, r1, c2, r2) in self.priority:
+            reserved += (c2 - c1 + 1) * (r2 - r1 + 1)
+        self.reserved = min(reserved, max_expanded_cells)
+        self.budget = max_expanded_cells - self.reserved
         self.cancel_check = cancel_check
         self.range_nodes: set[str] = set()
+        self.range_info: dict[str, dict] = {}
+        self.priority_hits: set[int] = set()
+        self.expanded_cells = 0
+        self.budget_exhausted = False
         self.formula_nodes = 0
         self.reasons: dict[str, None] = {}
         self._ops = 0
@@ -234,6 +245,13 @@ class DependencyGraphBuilder:
             if self.cancel_check is not None:
                 self.cancel_check()
 
+    def _priority_index(self, sheet: str, bounds: tuple[int, int, int, int]) -> int | None:
+        c1, r1, c2, r2 = bounds
+        for i, (ps, (pc1, pr1, pc2, pr2)) in enumerate(self.priority):
+            if ps == sheet and pc1 <= c1 and pr1 <= r1 and c2 <= pc2 and r2 <= pr2:
+                return i
+        return None
+
     def add_area(self, src: str, area: Area) -> None:
         if area.external or area.bounds is None:
             self.g.add_edge(src, area.label or area.sheet)
@@ -244,26 +262,53 @@ class DependencyGraphBuilder:
             self.g.add_edge(src, f"{area.sheet}!{addr(r1, c1)}")
             self._tick()
             return
-        if size <= self.limit and size <= self.budget:
+        sheet = area.sheet
+        rnode = f"{sheet}!{addr(r1, c1)}:{addr(r2, c2)}"
+        if rnode in self.range_info:   # same range already kept as one node: reuse it
+            self.range_info[rnode]["refs"] += 1
+            self.g.add_edge(src, rnode)
+            return
+        pidx = self._priority_index(sheet, area.bounds) if self.priority else None
+        expand = False
+        if pidx is not None and size <= self.reserved + self.budget:
+            take = min(size, self.reserved)        # reserved cells first, then the general budget
+            self.reserved -= take
+            self.budget -= size - take
+            self.priority_hits.add(pidx)
+            expand = True
+        elif size <= self.limit and size <= self.budget:
             self.budget -= size
-            sheet = area.sheet
+            expand = True
+        if expand:
+            self.expanded_cells += size
             self.g.add_edges_from((src, f"{sheet}!{addr(r, c)}")
                                   for r in range(r1, r2 + 1) for c in range(c1, c2 + 1))
             self._tick(size)
             return
-        if size <= self.limit:
-            self.add_reason("expanded-cell budget exhausted; further ranges kept as single nodes")
+        whole = (r1 == 1 and r2 == MAX_ROW) or (c1 == 1 and c2 == MAX_COL)
+        if whole:
+            reason = "whole_column_or_row"
+            self.add_reason("whole columns/rows kept as single range nodes (every formula cell inside stays linked)")
+        elif size > self.limit:
+            reason = "above_range_limit"
+            self.add_reason(f"ranges larger than {self.limit} cells kept as single nodes (every formula cell inside "
+                            "stays linked)")
         else:
-            self.add_reason(f"ranges larger than {self.limit} cells kept as single nodes")
-        rnode = f"{area.sheet}!{addr(r1, c1)}:{addr(r2, c2)}"
+            reason = "budget_exhausted"
+            self.budget_exhausted = True
+            self.add_reason("expanded-cell budget exhausted; further ranges kept as single nodes (every formula cell "
+                            "inside stays linked)")
         self.g.add_edge(src, rnode)
-        if rnode not in self.range_nodes:
-            self.range_nodes.add(rnode)
-            for col, rows in self.formula_index.get(area.sheet, {}).items():
-                if c1 <= col <= c2:
-                    lo, hi = bisect_left(rows, r1), bisect_right(rows, r2)
-                    self.g.add_edges_from((rnode, f"{area.sheet}!{addr(r, col)}") for r in rows[lo:hi])
-                    self._tick(hi - lo + 1)
+        self.range_nodes.add(rnode)
+        inside = 0
+        for col, rows in self.formula_index.get(sheet, {}).items():
+            if c1 <= col <= c2:
+                lo, hi = bisect_left(rows, r1), bisect_right(rows, r2)
+                inside += hi - lo
+                self.g.add_edges_from((rnode, f"{sheet}!{addr(r, col)}") for r in rows[lo:hi])
+                self._tick(hi - lo + 1)
+        self.range_info[rnode] = {"sheet": sheet, "range": f"{addr(r1, c1)}:{addr(r2, c2)}", "cells": size,
+                                  "reason": reason, "refs": 1, "inside": inside}
 
     def cycles(self, max_cycles: int) -> tuple[list[DependencyCycle], bool]:
         """Representative cycles. Range nodes are traversed but not listed (cells are 'Sheet!A1' only)."""
@@ -297,3 +342,9 @@ class DependencyGraphBuilder:
         return DependencyGraphSummary(node_count=self.g.number_of_nodes(), edge_count=self.g.number_of_edges(),
                                       formula_nodes=self.formula_nodes, range_nodes=len(self.range_nodes),
                                       complete=not reasons, incompleteness_reasons=reasons)
+
+    def range_node_list(self, cap: int = 500) -> list[RangeNodeInfo]:
+        items = sorted(self.range_info.items(), key=lambda kv: (-kv[1]["cells"], kv[0]))
+        return [RangeNodeInfo(node=k, sheet=v["sheet"], range=v["range"], cell_count=v["cells"],
+                              reason=v["reason"], referencing_formulas=v["refs"],
+                              formula_cells_inside=v["inside"]) for k, v in items[:cap]]

@@ -14,7 +14,10 @@ from fastapi import APIRouter, Body, Depends, Query, status
 from app.core.services import Services, get_services
 from app.models.common import Job
 from app.models.workbook_structure import WorkbookStructureRecord
-from app.models.xray import FormulaPatternComparison, XRayDiffRequest, XRayRecord, XRayRequest
+from typing import Literal
+
+from app.models.xray import (FormulaPatternComparison, XRayDiffRequest, XRayException, XRayExceptionCreate, XRayExceptionDeleted,
+                             XRayGraphQuery, XRayIndexStatus, XRayNodeHit, XRayRangeDetail, XRayRecord, XRayRequest)
 from app.storage.xray_store import A1_CELL_RE
 
 router = APIRouter(tags=["workbook-xray"])
@@ -42,6 +45,60 @@ def formula_pattern(project_id: str, file_id: str, svc: Svc,
                     cell: Annotated[str, Query(pattern=A1_CELL_RE, description="A1 address, e.g. 'G24'")],
                     ) -> FormulaPatternComparison:
     return svc.xray.pattern(project_id, file_id, sheet, cell)
+
+
+Ref = Annotated[str, Query(min_length=3, max_length=400, description="'Sheet!A1' or 'Sheet!A1:B9'")]
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/index", response_model=XRayIndexStatus,
+            summary="Whether a dependency index is stored for the latest X-Ray")
+def xray_index_status(project_id: str, file_id: str, svc: Svc) -> XRayIndexStatus:
+    return svc.xray.index_status(project_id, file_id)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/graph", response_model=XRayGraphQuery,
+            summary="Upstream / downstream dependencies of a cell or range (from the stored index, no budget)")
+def xray_graph(project_id: str, file_id: str, svc: Svc, ref: Ref,
+               direction: Annotated[Literal["upstream", "downstream", "both"], Query()] = "both",
+               depth: Annotated[int, Query(ge=1, le=6)] = 2,
+               limit: Annotated[int, Query(ge=1, le=2000)] = 200) -> XRayGraphQuery:
+    return svc.xray.graph(project_id, file_id, ref, direction, depth, limit)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/graph/range", response_model=XRayRangeDetail,
+            summary="Expand a range on demand: its cells and exactly which formulas reference it")
+def xray_range(project_id: str, file_id: str, svc: Svc, ref: Ref,
+               offset: Annotated[int, Query(ge=0)] = 0,
+               limit: Annotated[int, Query(ge=1, le=2000)] = 200) -> XRayRangeDetail:
+    return svc.xray.range_detail(project_id, file_id, ref, offset, limit)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/graph/search", response_model=list[XRayNodeHit],
+            summary="Find a cell, range or sheet in the dependency index")
+def xray_search(project_id: str, file_id: str, svc: Svc,
+                q: Annotated[str, Query(min_length=1, max_length=400)],
+                limit: Annotated[int, Query(ge=1, le=100)] = 20) -> list[XRayNodeHit]:
+    return svc.xray.search(project_id, file_id, q, limit)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/exceptions", response_model=list[XRayException],
+            summary="Approved anomaly exceptions for this workbook (matched or stale against the latest X-Ray)")
+def list_exceptions(project_id: str, file_id: str, svc: Svc) -> list[XRayException]:
+    return svc.xray.list_exceptions(project_id, file_id)
+
+
+@router.post("/projects/{project_id}/files/{file_id}/xray/exceptions", response_model=list[XRayException],
+             status_code=status.HTTP_201_CREATED,
+             summary="Approve findings of the latest X-Ray as reviewed exceptions (they stay listed, marked approved)")
+def add_exceptions(project_id: str, file_id: str, body: XRayExceptionCreate, svc: Svc) -> list[XRayException]:
+    return svc.xray.add_exceptions(project_id, file_id, body)
+
+
+@router.delete("/projects/{project_id}/files/{file_id}/xray/exceptions/{exception_id}",
+               response_model=XRayExceptionDeleted, summary="Withdraw an approved exception")
+def delete_exception(project_id: str, file_id: str, exception_id: str, svc: Svc) -> XRayExceptionDeleted:
+    svc.xray.delete_exception(project_id, file_id, exception_id)
+    return XRayExceptionDeleted()
 
 
 @router.post("/projects/{project_id}/xray/diff", response_model=Job,

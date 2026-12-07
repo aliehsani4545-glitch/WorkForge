@@ -57,6 +57,8 @@ class NameContext:
     workbook_names: set[str] = field(default_factory=set)
     sheet_names: dict[str, set[str]] = field(default_factory=dict)  # sheet lower -> names
     tables: set[str] = field(default_factory=set)
+    # parse_reference memo for this workbook: (raw, formula_sheet) -> ParsedRef (treated as immutable)
+    ref_cache: dict[tuple[str, str], "ParsedRef"] = field(default_factory=dict, repr=False, compare=False)
 
     def is_defined_name(self, name: str, formula_sheet: str, target_sheet: str | None) -> bool:
         key = name.lower()
@@ -125,7 +127,23 @@ def split_prefix(raw: str) -> tuple[str | None, str, str]:
     return None, "", raw
 
 
+REF_CACHE_MAX = 200_000
+
+
 def parse_reference(raw: str, formula_sheet: str, ctx: NameContext) -> ParsedRef:
+    """Parse one reference operand; memoised per workbook context (results must not be mutated)."""
+    key = (raw, formula_sheet)
+    hit = ctx.ref_cache.get(key)
+    if hit is not None:
+        return hit
+    ref = _parse_reference(raw, formula_sheet, ctx)
+    if len(ctx.ref_cache) >= REF_CACHE_MAX:
+        ctx.ref_cache.clear()
+    ctx.ref_cache[key] = ref
+    return ref
+
+
+def _parse_reference(raw: str, formula_sheet: str, ctx: NameContext) -> ParsedRef:
     inner, prefix, rest = split_prefix(raw)
     sheet: str | None = None
     external: str | None = None

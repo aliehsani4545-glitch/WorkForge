@@ -405,4 +405,36 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         "CREATE INDEX ix_workflow_runs_workflow ON workflow_runs(workflow_id, seq)",
     ),
+    # v18: Workbook X-Ray dependency index (derived data, only the latest per file is kept; cascades with its X-Ray
+    # record and its file), approved X-Ray anomaly exceptions (per file, keyed by a finding key that includes both
+    # formula forms, so an approval goes stale when the formula changes), and the local history of analysis exports
+    # (what was exported, from which source, in which format and mode, with which settings; no telemetry).
+    (
+        """CREATE TABLE xray_indexes (
+            xray_id TEXT PRIMARY KEY REFERENCES workbook_xrays(id) ON DELETE CASCADE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            format TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            data BLOB NOT NULL
+        )""",
+        "CREATE INDEX ix_xray_indexes_file ON xray_indexes(file_id)",
+        """CREATE TABLE xray_exceptions (
+            id TEXT PRIMARY KEY,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            finding_key TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            record TEXT NOT NULL,
+            UNIQUE (file_id, finding_key)
+        )""",
+        """CREATE TABLE analysis_exports (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            module TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_analysis_exports_module ON analysis_exports(module, seq)",
+    ),
 ]
