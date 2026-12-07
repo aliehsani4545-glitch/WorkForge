@@ -1,6 +1,6 @@
 {
   "name": "ultimate-workforge",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Ultimate WorkForge - local-first analytical desktop platform",
   "main": "desktop/dist/main.cjs",
@@ -20,7 +20,7 @@
     "smoke:portable": "node scripts/smoke-portable.mjs",
     "test:desktop": "vitest run --config desktop/vitest.config.ts",
     "check:reproducible": "node scripts/check-reproducible.mjs",
-    "licences": "backend\\.venv\\Scripts\\python.exe scripts/licence_inventory.py"
+    "licences": "backend\\.venv\\Scripts\\python.exe scripts/licence_inventory.py --sbom docs/sbom/workforge.cdx.json"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

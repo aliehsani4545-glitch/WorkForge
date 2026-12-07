@@ -59,6 +59,12 @@ cpSync(path.join(root, 'frontend', 'dist'), path.join(appDir, 'frontend', 'dist'
 log('copying the backend source');
 const skipPy = (src) => !/[\\/](__pycache__|\.pytest_cache|tests)([\\/]|$)/.test(src) && !src.endsWith('.pyc');
 cpSync(path.join(root, 'backend', 'app'), path.join(res, 'backend', 'app'), { recursive: true, filter: skipPy });
+// The Review Protocol (WRP) JSON Schemas and examples: the backend resolves them as <root>/shared/schemas/wrp,
+// where <root> is four levels above app/engines/review_protocol/schemas.py (resources/ in the package).
+cpSync(path.join(root, 'shared', 'schemas'), path.join(res, 'shared', 'schemas'), { recursive: true });
+for (const f of ['review_package.schema.json', 'review_response.schema.json', 'verification_result.schema.json']) {
+  if (!existsSync(path.join(res, 'shared', 'schemas', 'wrp', '1.0', f))) throw new Error(`WRP schema ${f} missing from the package`);
+}
 
 // ---------------------------------------------------------------- 5. python runtime
 const venv = path.join(root, 'backend', '.venv');
@@ -93,7 +99,7 @@ cpSync(path.join(venv, 'Lib', 'site-packages'), path.join(py, 'Lib', 'site-packa
 });
 
 // ---------------------------------------------------------------- 5b. per-user installer scripts
-for (const f of ['Install-WorkForge.ps1', 'Uninstall-WorkForge.ps1']) {
+for (const f of ['Install-WorkForge.ps1', 'Uninstall-WorkForge.ps1', 'Install WorkForge.cmd']) {
   cpSync(path.join(root, 'scripts', 'installer', f), path.join(outDir, f));
 }
 
@@ -119,14 +125,14 @@ walk(outDir);
 writeFileSync(path.join(outDir, 'SHA256SUMS.txt'), `${sums.sort((a, b) => a.slice(66).localeCompare(b.slice(66))).join('\n')}\n`);
 writeFileSync(path.join(outDir, 'BUILD-INFO.json'), JSON.stringify({
   product: 'WorkForge', version: pkg.version, built_at: new Date().toISOString(), electron: pkg.devDependencies.electron,
-  python: /^version\s*=\s*(.+)$/m.exec(cfg)?.[1].trim(), signed: false, installer: 'per-user PowerShell script (unsigned)', files, bytes,
+  python: /^version\s*=\s*(.+)$/m.exec(cfg)?.[1].trim(), signed: false, installer: 'per-user PowerShell script with Settings > Apps entry (unsigned)', files, bytes,
 }, null, 2));
 writeFileSync(path.join(outDir, 'README-PORTABLE.txt'), [
   `WorkForge ${pkg.version} - portable build (Windows x64)`,
   '',
   'Start: WorkForge.exe. No installation and no network connection are needed.',
-  'Optional per-user install (Start Menu shortcut, no admin rights):',
-  '  powershell -ExecutionPolicy Bypass -File Install-WorkForge.ps1   (remove with Uninstall-WorkForge.ps1)',
+  'Install for this user (Start Menu and desktop shortcuts, Settings > Apps entry, no admin rights):',
+  '  double-click "Install WorkForge.cmd"  (uninstall: Settings > Apps > WorkForge, or Uninstall-WorkForge.ps1)',
   'Data folder: %APPDATA%\\ultimate-workforge\\data (or set WORKFORGE_DATA_DIR before starting).',
   '',
   'This build is NOT code-signed. Windows SmartScreen or Smart App Control may warn or block it.',

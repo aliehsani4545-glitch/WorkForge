@@ -1,6 +1,8 @@
 ; Inno Setup definition for a per-user WorkForge installer.
 ;
-; STATUS: written, NOT built and NOT tested. Inno Setup is not installed on the development machine, and an unsigned
+; STATUS: alternative definition, NOT built and NOT tested. The tested installer is Install-WorkForge.ps1
+; ("Install WorkForge.cmd"), which adds the same shortcuts and Settings > Apps entry without any extra tool.
+; Inno Setup is not installed on the development machine, and an unsigned
 ; installer would be blocked by Smart App Control there (docs/RELEASE_PREREQUISITES.md). Build it on the release
 ; machine, after the portable folder has been signed (every PE file) and SHA256SUMS.txt regenerated:
 ;
@@ -19,7 +21,7 @@
 ;   outside the per-user uninstall entry that Inno Setup writes.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "1.0.0"
 #endif
 #ifndef PortableDir
   #define PortableDir "..\..\out\WorkForge-" + AppVersion + "-win-x64-portable"
@@ -55,7 +57,7 @@ RestartApplications=no
 [Files]
 ; The whole signed portable folder. The PowerShell install scripts are not needed inside an installed copy.
 Source: "{#PortableDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; \
-  Excludes: "Install-WorkForge.ps1,Uninstall-WorkForge.ps1,install-manifest.json"
+  Excludes: "Install-WorkForge.ps1,Uninstall-WorkForge.ps1,Install WorkForge.cmd,install-manifest.json"
 
 [InstallDelete]
 ; On upgrade, remove the previous version's program files first so no stale module from the old version survives
@@ -64,6 +66,7 @@ Type: filesandordirs; Name: "{app}\resources"
 
 [Icons]
 Name: "{autoprograms}\WorkForge"; Filename: "{app}\WorkForge.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\WorkForge"; Filename: "{app}\WorkForge.exe"; WorkingDir: "{app}"
 
 [Run]
 Filename: "{app}\WorkForge.exe"; Description: "Start WorkForge"; Flags: nowait postinstall skipifsilent

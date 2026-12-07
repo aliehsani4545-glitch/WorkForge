@@ -13,11 +13,16 @@ export interface LaunchedApp {
   dataDir: string;
 }
 
+/**
+ * Launch the app with a temporary (or given) data folder. By default this is the development build from this
+ * checkout. Set WF_APP_EXE to a packaged or installed WorkForge.exe to run the same specs against that build
+ * (its bundled Python backend and frontend are used; nothing from the checkout is loaded).
+ */
 export async function launchApp(dataDir?: string): Promise<LaunchedApp> {
   const dir = dataDir ?? mkdtempSync(path.join(os.tmpdir(), 'workforge-e2e-'));
+  const exe = process.env.WF_APP_EXE;
   const app = await electron.launch({
-    args: [REPO_ROOT],
-    cwd: REPO_ROOT,
+    ...(exe ? { executablePath: exe, args: [], cwd: path.dirname(exe) } : { args: [REPO_ROOT], cwd: REPO_ROOT }),
     env: { ...process.env, WORKFORGE_DATA_DIR: dir } as Record<string, string>,
   });
   const page = await app.firstWindow();
