@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveAnalysisExportArgs, validateSaveExportArgs, validateSaveScheduleExportArgs } from '../electron/ipc-validation';
+import { extensionForMediaType, isTrustedSenderUrl, MAX_BODY_BYTES, safeDefaultFileName, validateApiRequest, validatePickOptions, validateSaveAnalysisExportArgs, validateSaveExportArgs, validateSaveScheduleExportArgs } from '../electron/ipc-validation';
 
 describe('validateApiRequest', () => {
   it('accepts normal API calls', () => {
@@ -136,6 +136,18 @@ describe('validateSaveAnalysisExportArgs', () => {
     expect(safeDefaultFileName('WorkForge-Workbook-X-Ray-Schema-Asa-20261207-1030.pdf', 'x.pdf')).toBe('WorkForge-Workbook-X-Ray-Schema-Asa-20261207-1030.pdf');
     expect(safeDefaultFileName('chart.png', 'x.pdf')).toBe('chart.png');
     expect(safeDefaultFileName('chart.svg', 'x.pdf')).toBe('chart.svg');
+  });
+
+  it('falls back to the extension of the content type, not always .pdf', () => {
+    expect(extensionForMediaType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe('xlsx');
+    expect(extensionForMediaType('text/csv; charset=utf-8')).toBe('csv');
+    expect(extensionForMediaType('application/zip')).toBe('zip');
+    expect(extensionForMediaType('Application/PDF')).toBe('pdf');
+    expect(extensionForMediaType('image/svg+xml')).toBe('svg');
+    expect(extensionForMediaType(null)).toBe('bin');
+    expect(extensionForMediaType('application/x-unknown')).toBe('bin');
+    const fallback = `EXP-20261207-abcd1234.${extensionForMediaType('application/zip')}`;
+    expect(safeDefaultFileName('../bad name.zip', fallback)).toBe('EXP-20261207-abcd1234.zip');
   });
 });
 

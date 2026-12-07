@@ -299,3 +299,21 @@ def test_renderers_tick_between_tables_and_a_tick_can_stop_rendering():
     assert f"r{MAX_HTML_ROWS - 1:05d}" in html.decode() and f"r{MAX_HTML_ROWS:05d}" not in html.decode()
     data, _n = render_json(doc)
     assert b'\n' not in data[:200] and json.loads(data)["sections"][0]["blocks"][0]["rows"][-1][0] == f"r{TICK_ROWS * 2 + 9:05d}"
+
+
+def test_csv_escapes_text_a_spreadsheet_would_run_as_a_formula():
+    t = TableBlock(id="t", title="Svar", columns=[Column("text", "Text"), Column("n", "Tal", "number")],
+                   rows=[["=HYPERLINK(\"http://example.invalid\",\"x\")", -1.5], ["+1+1", float("-inf")],
+                         ["-2", 3], ["@SUM(A1)", None], ["vanlig text", 0.0]], key_column=None)
+    data, notes, _ext = render_csv(_doc([Section("a", "Svar", [t])]))
+    z = zipfile.ZipFile(io.BytesIO(data))
+    meta = json.loads(z.read("metadata.json"))
+    rows = list(csv.reader(io.StringIO(z.read(meta["tables"][0]["file"]).decode("utf-8-sig"))))
+    assert [r[0] for r in rows[1:]] == ["'=HYPERLINK(\"http://example.invalid\",\"x\")", "'+1+1", "'-2", "'@SUM(A1)",
+                                        "vanlig text"]
+    assert [r[1] for r in rows[1:]] == ["-1.5", "'-inf", "3", "", "0.0"]   # real numbers are not touched
+    assert any("apostrophe" in n and "5 text field(s)" in n for n in notes)
+    assert "apostrophe" in z.read("README.txt").decode()
+    # the JSON export keeps the exact text
+    out = json.loads(render_json(_doc([Section("a", "Svar", [t])]))[0])
+    assert out["sections"][0]["blocks"][0]["rows"][0][0].startswith("=HYPERLINK")

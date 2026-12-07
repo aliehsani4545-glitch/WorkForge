@@ -4,11 +4,12 @@
   with its data type and unit), one sheet per table with typed cells (numbers stay numbers, text that starts with
   '=' is stored as text and never becomes a formula) and one sheet per chart with its data. Missing values are
   empty cells.
-* CSV: mode "view" -> one CSV file (UTF-8 with BOM) of the view table. Mode "full" -> a ZIP with one CSV per table,
-  ``metadata.json`` (status, warnings, parameters) and ``README.txt``. Numbers are written with full precision
-  (``repr``); an empty field means no value (missing, unknown or not computable), never 0. Formula text is written
-  exactly as stored: a spreadsheet program may evaluate fields that start with '=' when it opens a CSV; use XLSX to
-  keep them as text.
+* CSV: always a ZIP (both modes) with one CSV per table (UTF-8 with BOM), ``metadata.json`` (status, warnings,
+  parameters, view filters) and ``README.txt``. Numbers are written with full precision (``repr``); an empty field
+  means no value (missing, unknown or not computable), never 0. Text that a spreadsheet would run as a formula (it
+  starts with =, +, -, @, tab or carriage return) gets a leading apostrophe, as in the Report Studio CSV, so that
+  opening the file cannot run formulas or DDE commands from imported text. The README says so; the JSON and XLSX
+  exports keep such text exactly.
 * JSON: the whole document plus the exact engine payload (``payload``) and its SHA-256.
 * HTML: one self-contained file (inline CSS, inline SVG charts, no scripts, no external resources).
 * SVG / PNG: charts; several charts become a ZIP with one file per chart.
@@ -159,24 +160,38 @@ def render_xlsx(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, l
 
 
 # ---------------------------------------------------------------- CSV
-def csv_value(v: Any) -> str:
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_text(text: str, escaped: list[int] | None = None) -> str:
+    """Text a spreadsheet would read as a formula gets a leading apostrophe (CSV/DDE injection guard)."""
+    if text[:1] in FORMULA_PREFIXES:
+        if escaped is not None:
+            escaped[0] += 1
+        return "'" + text
+    return text
+
+
+def csv_value(v: Any, escaped: list[int] | None = None) -> str:
     if v is None:
         return ""
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, float):
-        return repr(v)
+        return repr(v) if math.isfinite(v) else csv_text(repr(v), escaped)   # -1.5 stays a number; -inf is text
+    if isinstance(v, int):
+        return str(v)
     if isinstance(v, (dict, list)):
         return json.dumps(json_safe(v), ensure_ascii=False, default=str)
-    return str(v)
+    return csv_text(str(v), escaped)
 
 
-def table_csv(t: TableBlock) -> bytes:
+def table_csv(t: TableBlock, escaped: list[int] | None = None) -> bytes:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow([c.label + (f" ({c.unit})" if c.unit else "") for c in t.columns])
+    w.writerow([csv_text(c.label + (f" ({c.unit})" if c.unit else ""), escaped) for c in t.columns])
     for r in t.rows:
-        w.writerow([csv_value(v) for v in r])
+        w.writerow([csv_value(v, escaped) for v in r])
     return ("﻿" + buf.getvalue()).encode("utf-8")
 
 
@@ -184,8 +199,8 @@ def render_csv(doc: ExportDocument) -> tuple[bytes, list[str], str]:
     """(bytes, notes, 'zip'): one CSV per table plus metadata.json and README.txt, so that the status, warnings and
     (for a current-view export) the statement that the rows are filtered always travel with the data."""
     tables = doc.tables()
-    notes = ["CSV keeps formula text exactly as stored; a spreadsheet program may evaluate fields that start with "
-             "'=' when it opens the file. Use the XLSX export to keep them as text."]
+    notes: list[str] = []
+    escaped = [0]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         names = []
@@ -194,7 +209,12 @@ def render_csv(doc: ExportDocument) -> tuple[bytes, list[str], str]:
             names.append({"file": name, "table": t.id, "title": t.title, "rows": len(t.rows),
                           "columns": [{"key": c.key, "label": c.label, "type": c.type, "unit": c.unit}
                                       for c in t.columns]})
-            z.writestr(name, table_csv(t))
+            z.writestr(name, table_csv(t, escaped))
+        if escaped[0]:
+            notes.append(f"{escaped[0]:,} text field(s) start with =, +, -, @, tab or carriage return (for example "
+                         "formula text). In the CSV files they begin with an added apostrophe (') so that a "
+                         "spreadsheet program does not run them as formulas. The JSON and XLSX exports hold the "
+                         "exact text.")
         meta = {"schema": EXPORT_SCHEMA, "title": doc.title, "module": doc.module, "mode": doc.mode,
                 "complete": doc.complete, "status_reasons": doc.status_reasons, "warnings": doc.warnings,
                 "view_description": doc.view_description, "metadata": [[k, display(v)] for k, v in doc.metadata],

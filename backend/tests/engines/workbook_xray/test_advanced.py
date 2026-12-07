@@ -401,3 +401,38 @@ def test_large_workbook_exports_to_every_format(large_book):
     js, _n = render_json(doc)
     assert json.loads(js)["payload"]["xray"]["formula_count"] == 100_001
     assert time.perf_counter() - started < 120
+
+
+def test_error_code_inside_a_string_literal_is_not_an_error_literal():
+    # "#N/A" typed as display text is a text difference, not a hard-coded error value
+    assert difference('=IFERROR(R[0]C[-2]/R[0]C[-1],"#N/A")', '=IFERROR(R[0]C[-2]/R[0]C[-1],"")') == "text_literal_only"
+    assert difference('=IF(R[0]C[-1]="","#REF!",R[0]C[-1])', '=IF(R[0]C[-1]="","",R[0]C[-1])') == "text_literal_only"
+    # a bare error value outside quotes still is one, even when the formula also holds text
+    assert difference('=IF(R[0]C[-1]>0,"ok",#N/A)', '=IF(R[0]C[-1]>0,"ok",R[0]C[-2])') == "error_literal"
+
+
+def test_run_break_scan_reports_truncation_for_both_directions():
+    from app.engines.workbook_xray.anomalies import run_breaks
+    cells = {(r, c): ("=R[0]C[-1]*2", f"=X{r}*2") for r in range(1, 30) for c in (2, 3, 4)}
+    del cells[(10, 2)]
+    found, cut = run_breaks("S", cells, {(10, 2): ("number", "7")}, 2)
+    assert cut == [] and any(f.cell == "B10" for f in found)
+    _found, cut = run_breaks("S", cells, {}, 2, max_scan=10)
+    assert cut == ["column", "row"]   # each direction gets its own share; the row pass is not skipped
+
+
+def test_truncated_run_break_scan_marks_the_analysis_incomplete(tmp_path, monkeypatch):
+    import app.engines.workbook_xray.engine as engine_mod
+    from app.engines.workbook_xray.anomalies import run_breaks as real_run_breaks
+
+    def build(wb):
+        ws = wb.active
+        for r in range(2, 20):
+            ws[f"A{r}"] = r
+            ws[f"B{r}"] = f"=A{r}*2"
+    monkeypatch.setattr(engine_mod, "run_breaks", lambda *a, **k: real_run_breaks(*a, **k, max_scan=4))
+    x = analyze_workbook(save(tmp_path, build))
+    assert x.analysis.complete is False
+    assert any("formula runs stopped at its limit" in r for r in x.analysis.incomplete_reasons)
+    assert "formula_run_break_scan_truncated" in {d.code for d in x.diagnostics}
+    assert x.anomaly_summary.note.startswith("NOT every cell was scanned")

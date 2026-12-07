@@ -95,6 +95,23 @@ export function validateSaveReportArgs(projectId: unknown, reportId: unknown, fo
   return { ok: true, value: { projectId, reportId, format: format as ReportFormat } };
 }
 
+const EXTENSION_BY_MEDIA_TYPE: Readonly<Record<string, string>> = {
+  'application/pdf': 'pdf',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/zip': 'zip',
+  'application/json': 'json',
+  'text/csv': 'csv',
+  'text/html': 'html',
+  'image/png': 'png',
+  'image/svg+xml': 'svg',
+};
+
+/** The file extension for a download's Content-Type (parameters such as charset ignored); 'bin' if unknown. */
+export function extensionForMediaType(contentType: string | null): string {
+  const media = (contentType ?? '').split(';')[0].trim().toLowerCase();
+  return EXTENSION_BY_MEDIA_TYPE[media] ?? 'bin';
+}
+
 /** Keep only a safe base name for the Save dialog default. */
 export function safeDefaultFileName(name: string | null, fallback: string): string {
   const base = (name ?? '').split(/[\\/]/).pop() ?? '';

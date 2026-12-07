@@ -33,7 +33,7 @@ from app.models.xray import (
     WorkbookXRay,
 )
 
-from .anomalies import CLASS_ORDER, classify, run_breaks
+from .anomalies import CLASS_ORDER, MAX_RUN_BREAK_SCAN, classify, run_breaks
 from .architecture import build_architecture
 from .cached import read_cached_states
 from .formula import ParsedFormula, parse_formula
@@ -153,6 +153,7 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
     step("parse")
     report(0.5, "Comparing and classifying formula patterns")
     groups, inconsistencies, breaks = [], [], []
+    breaks_truncated: list[str] = []   # "Sheet (row direction)" for every scan that stopped at its cap
     for sheet in model.sheet_order:
         cells = cells_by_sheet.get(sheet)
         if not cells:
@@ -160,7 +161,9 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
         groups.extend(compute_groups(sheet, cells, cancel_check))
         inconsistencies.extend(classify(f, cells, min_neighbors)
                                for f in compute_inconsistencies(sheet, cells, min_neighbors, cancel_check))
-        breaks.extend(run_breaks(sheet, cells, wb.constants.get(sheet, {}), min_neighbors, cancel_check))
+        sheet_breaks, cut = run_breaks(sheet, cells, wb.constants.get(sheet, {}), min_neighbors, cancel_check)
+        breaks.extend(sheet_breaks)
+        breaks_truncated.extend(f"{sheet} ({d} direction)" for d in cut)
     step("patterns")
 
     # ---------------------------------------------------------------- references + graph
@@ -421,7 +424,10 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
         by_class=by_class, by_kind=dict(sorted(by_kind.items())),
         unique_cells=len({(f.sheet, f.cell) for f in all_findings}),
         by_sheet={k: dict(v) for k, v in sorted(by_sheet.items())},
-        note="Every candidate is listed; none is hidden. 'Likely intentional' means the formula structure explains "
+        note=("NOT every cell was scanned for breaks in formula runs (scan limit reached: "
+              + ", ".join(breaks_truncated) + "); findings there may be missing. " if breaks_truncated else
+              "Every candidate is listed; none is hidden. ")
+             + "'Likely intentional' means the formula structure explains "
              "the deviation (for example each column keeps its own consistent formula); it is still shown so it can "
              "be reviewed and approved as an exception.")
 
@@ -456,6 +462,10 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
         incomplete.append("Cached values could not be read; every formula result is unknown.")
     if parse_errors:
         incomplete.append(f"{len(parse_errors)} formula(s) could not be tokenised.")
+    if breaks_truncated:
+        incomplete.append(f"The scan for constants or gaps inside formula runs stopped at its limit "
+                          f"({MAX_RUN_BREAK_SCAN // 2:,} formula cells per direction) in: "
+                          + ", ".join(breaks_truncated) + ".")
     if propagation == "not_run" and missing_nodes:
         incomplete.append("Fast mode: the effect of missing cached values on other formulas was not traced.")
     analysis_info = XRayAnalysisInfo(
@@ -475,6 +485,11 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
     if not cached_ok:
         diagnostics.append(_diag(DiagnosticLevel.warning, "cached_values_unreadable",
                                  f"Cached values could not be read ({cached_error}); every formula result is unknown."))
+    if breaks_truncated:
+        diagnostics.append(_diag(DiagnosticLevel.warning, "formula_run_break_scan_truncated",
+                                 "The scan for constants or gaps inside formula runs stopped at its limit in: "
+                                 + ", ".join(breaks_truncated) + ". Breaks in the unscanned cells are not listed.",
+                                 {"scopes": breaks_truncated}))
     if breaks:
         diagnostics.append(_diag(DiagnosticLevel.info, "formula_run_breaks",
                                  f"{len(breaks)} constant or empty cell(s) interrupt a run of identical formulas."))

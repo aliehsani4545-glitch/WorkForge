@@ -184,7 +184,7 @@ export class BackendManager extends EventEmitter {
   }
 
   /** Authenticated binary GET (main process only), capped at maxBytes. */
-  async download(apiPath: string, maxBytes = 512 * 1024 * 1024): Promise<{ ok: true; bytes: Buffer; fileName: string | null } | { ok: false; status: number; error: { code: string; message: string } }> {
+  async download(apiPath: string, maxBytes = 512 * 1024 * 1024): Promise<{ ok: true; bytes: Buffer; fileName: string | null; contentType: string | null } | { ok: false; status: number; error: { code: string; message: string } }> {
     if (this.port === null) {
       return { ok: false, status: 503, error: { code: 'backend_unavailable', message: `Backend is ${this.status.state}` } };
     }
@@ -202,7 +202,7 @@ export class BackendManager extends EventEmitter {
       if (buf.byteLength > maxBytes) return { ok: false, status: 413, error: { code: 'download_too_large', message: 'Download exceeds limit' } };
       const cd = res.headers.get('content-disposition') ?? '';
       const m = /filename="?([^";]+)"?/i.exec(cd);
-      return { ok: true, bytes: buf, fileName: m ? m[1] : null };
+      return { ok: true, bytes: buf, fileName: m ? m[1] : null, contentType: res.headers.get('content-type') };
     } catch (e) {
       return { ok: false, status: 0, error: { code: 'network_error', message: (e as Error).message } };
     }

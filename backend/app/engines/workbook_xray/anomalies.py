@@ -93,11 +93,12 @@ def _functions(norm: str) -> set[str]:
 
 
 def difference(own: str, expected: str) -> Difference:
-    up_own, up_exp = own.upper(), expected.upper()
-    if any(e in up_own for e in ERRORS) and not any(e in up_exp for e in ERRORS):
-        return "error_literal"
     m_own, s_own = _mask_strings(own)
     m_exp, s_exp = _mask_strings(expected)
+    # Error codes are looked for outside string literals only: "#N/A" typed as display text is not an error value.
+    up_own, up_exp = m_own.upper(), m_exp.upper()
+    if any(e in up_own for e in ERRORS) and not any(e in up_exp for e in ERRORS):
+        return "error_literal"
     refs_own, refs_exp = _REF_RE.findall(m_own), _REF_RE.findall(m_exp)
     sk_own, sk_exp = _REF_RE.sub("@", m_own), _REF_RE.sub("@", m_exp)
     if sk_own == sk_exp and s_own == s_exp:
@@ -317,7 +318,8 @@ def summarize(findings: list[FormulaInconsistency]) -> dict[str, int]:
 
 # ---------------------------------------------------------------- run breaks (constant / empty inside a formula run)
 def run_breaks(sheet: str, cells: SheetCells, constants: SheetConstants, min_neighbors: int,
-               cancel_check: Callable[[], None] | None = None) -> list[FormulaInconsistency]:
+               cancel_check: Callable[[], None] | None = None,
+               max_scan: int = MAX_RUN_BREAK_SCAN) -> tuple[list[FormulaInconsistency], list[str]]:
     """Non-formula cells sitting between identical formulas along a column or row.
 
     A constant (or empty cell) at X is reported when the cells directly before and after X along a line hold the
@@ -325,18 +327,24 @@ def run_breaks(sheet: str, cells: SheetCells, constants: SheetConstants, min_nei
     boolean -> high (a hard-coded value replaces the formula); text -> low (may be a label); empty -> low; any of
     these lined up with the same break in the neighbouring lines (a whole row/column of values or gaps) ->
     likely_intentional (a section boundary).
+
+    Returns ``(findings, truncated_directions)``. Each direction scans at most ``max_scan // 2`` formula cells; a
+    direction that stopped early is named in ``truncated_directions`` so the caller can mark the result incomplete.
     """
     out: list[tuple[tuple[int, int, int], FormulaInconsistency]] = []
     breaks: dict[str, set[tuple[int, int]]] = {"column": set(), "row": set()}
     candidates: list[tuple[str, int, int, str, int, int]] = []
-    scanned = 0
-    for d_idx, direction in enumerate(("column", "row")):
+    per_direction = max(1, max_scan // 2)
+    truncated: list[str] = []
+    for direction in ("column", "row"):
         dr, dc = (1, 0) if direction == "column" else (0, 1)
+        scanned = 0
         for (r, c), (norm, _formula) in cells.items():
             scanned += 1
             if cancel_check is not None and scanned % 20_000 == 0:
                 cancel_check()
-            if scanned > MAX_RUN_BREAK_SCAN:
+            if scanned > per_direction:
+                truncated.append(direction)
                 break
             x = (r + dr, c + dc)
             nxt = (r + 2 * dr, c + 2 * dc)
@@ -393,4 +401,4 @@ def run_breaks(sheet: str, cells: SheetCells, constants: SheetConstants, min_nei
         f = f.model_copy(update={"finding_key": finding_key(f)})
         out.append(((r, c, 0 if direction == "column" else 1), f))
     out.sort(key=lambda t: t[0])
-    return [f for _, f in out]
+    return [f for _, f in out], truncated

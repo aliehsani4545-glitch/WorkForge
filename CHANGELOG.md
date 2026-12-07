@@ -43,6 +43,17 @@
   - **Current view** on the X-Ray anomalies table and the Review Center findings tab (`eeecb09`).
   - **Fixed:** ticking a row collapsed the anomaly rows shown by "Show more"; covered by a regression test
     (`23259f7`).
+- **Fixed after the branch review:**
+  - Deep mode is no longer labelled "complete" in the app or in the Swedish guide; it can still run out of
+    expansion budget on very large workbooks, and the result then says so.
+  - An error code that only appears inside a string literal (for example `"#N/A"` as display text) is no longer
+    classed Critical as a hard-coded error.
+  - The scan for constants and gaps in formula runs gives each direction its own limit. When a limit is reached, the
+    analysis is marked incomplete with a warning, instead of stopping silently and skipping the row direction.
+  - CSV exports put an apostrophe before text that starts with `=`, `+`, `-`, `@`, tab or carriage return, as the
+    Report Studio CSV already does, so opening the file cannot run formulas or DDE commands from imported text. The
+    README says so; JSON and XLSX keep the exact text.
+  - The Save dialog's fallback name takes its extension from the export's content type instead of always `.pdf`.
   - **Fixed:** a late "analysis finished" event remounted the X-Ray viewer, which closed an open dialog and reset the
     tab. The record is now reloaded in place (`02b99bb`).
 - **Tests and evidence:**

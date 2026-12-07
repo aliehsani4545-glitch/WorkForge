@@ -12,7 +12,7 @@ export interface AnalysisOptionsProps {
 }
 
 const MODE_OPTIONS: ReadonlyArray<{ value: AnalysisMode; label: string }> = [
-  { value: 'deep', label: 'Deep (complete, slower)' },
+  { value: 'deep', label: 'Deep (thorough, slower)' },
   { value: 'fast', label: 'Fast (limited, marked incomplete)' },
 ];
 
@@ -76,7 +76,7 @@ export function AnalysisOptions({ draft, onChange }: AnalysisOptionsProps) {
               options={MODE_OPTIONS}
               onChange={(m) => onChange({ ...draft, mode: m })}
               hint={mode === 'deep'
-                ? 'Deep: full range-expansion budget and cell-level propagation of unknown cached values.'
+                ? 'Deep: full range-expansion budget and cell-level propagation of unknown cached values. A very large workbook can still use up the budget; the result then says it is incomplete.'
                 : 'Fast: smaller expansion budget and no unknown propagation; the result is marked incomplete. Parsing the file takes the same time in both modes.'}
             />
           </div>

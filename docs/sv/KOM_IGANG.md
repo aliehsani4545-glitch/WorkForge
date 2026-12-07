@@ -49,7 +49,8 @@ datorn. Programmets menyer är på engelska.
   värde räknas som okänt, aldrig som 0.
 - **Architecture** visar bladens roller och flaskhalsar. Rollerna är strukturella gissningar, inte affärsbetydelse.
 - Under *Analysis options* väljer du läge:
-  - **Deep** är fullständigt.
+  - **Deep** är grundligare men kan ändå bli ofullständigt i mycket stora arbetsböcker, när
+    expansionsbudgeten tar slut. Resultatet säger då att analysen är ofullständig.
   - **Fast** begränsar expansionen och märks som ofullständigt. Det är inte nödvändigtvis mycket snabbare, eftersom
     det mesta av tiden går åt till att läsa filen.
 
@@ -67,6 +68,8 @@ datorn. Programmets menyer är på engelska.
 Bra att veta om exporten:
 - En ofullständig analys märks tydligt i filen.
 - En export av aktuell vy talar om vilka filter som gällde.
+- I CSV-filer får text som börjar med `=`, `+`, `-` eller `@` en apostrof först, så att Excel inte kör den som en
+  formel. JSON- och Excel-exporten behåller texten exakt.
 - Varje export sparas i projektets lokala exporthistorik. Inget skickas någonstans.
 
 ## Bra att veta
