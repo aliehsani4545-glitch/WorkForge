@@ -191,4 +191,14 @@ against the installed build. Details: [PRIVATE_RELEASE_HANDOFF.md](PRIVATE_RELEA
 
 ## 11. Publication record
 
-__PUBLICATION_RECORD__
+- 2026-12-07: created `https://github.com/aliehsani4545-glitch/WorkForge` as a **public** repository with
+  `gh repo create`. Only `main` was pushed (`git push -u origin main`), with no force push.
+- **Published commit:** `bd682b8` (`bd682b80dc3eb4583c1d2da6bcf4e79d910ff717`). This record was added in the
+  next commit.
+- **[auto]** Checked after the push:
+  - `gh repo view` reports `visibility: PUBLIC`;
+  - `git ls-remote origin refs/heads/main` equals the local `main`;
+  - the remote has only `main` (no other branches and no tags).
+- Before the push, `scripts/scan_history.py --refs main` reported 0 HIGH findings, and `git log main` showed only
+  the no-reply address.
+- Not published: the installer (no GitHub Release), the release folder, user data and the real workbook.
