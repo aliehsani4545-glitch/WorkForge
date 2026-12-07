@@ -44,8 +44,8 @@ FORMATS = [
                      "warnings; very long tables are capped (the other formats hold every row)", needs_chart=False),
     ExportFormatInfo(format="xlsx", label="Excel workbook", description="One sheet per table with typed columns, a "
                      "report sheet, a column dictionary and chart data", needs_chart=False),
-    ExportFormatInfo(format="csv", label="CSV", description="UTF-8 CSV; several tables are zipped with metadata.json",
-                     needs_chart=False),
+    ExportFormatInfo(format="csv", label="CSV (ZIP)", description="UTF-8 CSV files in a ZIP with metadata.json and "
+                     "README.txt (status, warnings and, for a current view, the filters)", needs_chart=False),
     ExportFormatInfo(format="json", label="JSON", description="The complete engine payload plus the document",
                      needs_chart=False),
     ExportFormatInfo(format="html", label="HTML", description="A self-contained page with inline SVG charts",
@@ -177,6 +177,9 @@ class AnalysisExportService:
                                    f"'{req.source.kind}' source", code="source_not_supported")
         if req.mode == "view" and req.view is None:
             raise ValidationFailed("A current-view export needs the view", code="view_required")
+        if req.mode == "view" and req.format in ("png", "svg"):
+            raise ValidationFailed("Charts are part of the full report; a current-view export holds one table "
+                                   "(choose PDF, XLSX, CSV, JSON or HTML)", code="charts_not_in_view")
 
         def job(ctx: JobContext) -> dict[str, Any]:
             ctx.report(0.05, "Reading the stored result")

@@ -177,12 +177,11 @@ def table_csv(t: TableBlock) -> bytes:
 
 
 def render_csv(doc: ExportDocument) -> tuple[bytes, list[str], str]:
-    """(bytes, notes, extension) - 'csv' for one view table, 'zip' for a full report."""
+    """(bytes, notes, 'zip'): one CSV per table plus metadata.json and README.txt, so that the status, warnings and
+    (for a current-view export) the statement that the rows are filtered always travel with the data."""
     tables = doc.tables()
     notes = ["CSV keeps formula text exactly as stored; a spreadsheet program may evaluate fields that start with "
              "'=' when it opens the file. Use the XLSX export to keep them as text."]
-    if doc.mode == "view" and len(tables) == 1:
-        return table_csv(tables[0]), notes, "csv"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         names = []
@@ -198,7 +197,8 @@ def render_csv(doc: ExportDocument) -> tuple[bytes, list[str], str]:
                 "parameters": json_safe(doc.parameters), "source_sha256": doc.source_sha256, "tables": names,
                 "notes": notes}
         z.writestr("metadata.json", json.dumps(meta, ensure_ascii=False, indent=2))
-        readme = [doc.title, "", "Full report" if doc.mode == "full" else "Current view (filtered)",
+        readme = [doc.title, "", "Full report" if doc.mode == "full" else
+                  f"CURRENT VIEW (FILTERED): {doc.view_description or ''}",
                   "COMPLETE" if doc.complete else "INCOMPLETE ANALYSIS: " + " ".join(doc.status_reasons), ""]
         readme += [f"Warning: {w}" for w in doc.warnings]
         readme += ["", "An empty field means no value (missing, unknown or not computable); it is never 0.", *notes]

@@ -238,3 +238,35 @@ def test_view_rules_match_the_shared_parity_fixture():
 def test_cell_text_matches_javascript_number_formatting():
     assert [cell_text(v) for v in (30.0, 1e-7, 1e21, 0.1, -3.0, 1e300, True, None)] == \
         ["30", "1e-7", "1e+21", "0.1", "-3", "1e+300", "true", ""]
+
+
+def test_xray_anomalies_table_uses_the_shared_view_columns(tmp_path):
+    """The X-Ray screen filters with the keys in shared/contracts/xray-export-view.json; the export must match."""
+    import openpyxl
+
+    from app.engines.export.adapters import Ctx, xray_document
+    from app.engines.workbook_xray import analyze_workbook
+    from app.models.xray import XRayRecord, XRayRequest
+
+    spec = json.loads((REPO / "shared" / "contracts" / "xray-export-view.json").read_text(encoding="utf-8"))
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for r in range(1, 13):
+        ws[f"A{r}"], ws[f"B{r}"] = r, r * 2
+        ws[f"C{r}"] = f"=A{r}+B{r}" if r != 6 else f"=A{r}*B{r}"
+    ws["C9"] = 5  # a constant inside the formula run (run break)
+    path = tmp_path / "book.xlsx"
+    wb.save(path)
+    x = analyze_workbook(path)
+    rec = XRayRecord(xray_id="xry_0000000000000002", file_id="pfl_1", project_id="p", created_at=NOW,
+                     sha256=x.sha256, parameters=XRayRequest(), xray=x)
+    doc = xray_document(rec, [], Ctx("P", "1.0.0", NOW), "book.xlsx")
+    table = next(t for t in doc.tables() if t.id == spec["table"])
+    keys = [c.key for c in table.columns]
+    assert table.key_column == spec["key_column"] and set(spec["fields"]) <= set(keys)
+    findings = {f.finding_key: f for f in list(x.inconsistencies) + list(x.run_breaks)}
+    assert len(table.rows) == len(findings) >= 2
+    for row in table.rows:
+        f = findings[row[keys.index("key")]]
+        for col, field in spec["fields"].items():
+            assert row[keys.index(col)] == getattr(f, field), (col, field)

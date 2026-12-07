@@ -176,7 +176,11 @@ def test_xray_current_view_export_is_filtered_and_says_so(client, tmp_path):
             text = " ".join(pdf_text(data))
             assert "CURRENT VIEW" in text and "filtered" in text.lower() and g24["finding_key"] in text
         if fmt == "csv":
-            rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
+            z = zipfile.ZipFile(io.BytesIO(data))
+            meta = json.loads(z.read("metadata.json"))
+            assert meta["mode"] == "view" and meta["view_description"].startswith("CURRENT VIEW (filtered export)")
+            assert "CURRENT VIEW (FILTERED)" in z.read("README.txt").decode("utf-8")
+            rows = list(csv.reader(io.StringIO(z.read(meta["tables"][0]["file"]).decode("utf-8-sig"))))
             assert rows[0] == ["Finding key", "Class", "Sheet", "Cell"]
             assert [r[3] for r in rows[1:]] == ["G24"] * (len(rows) - 1)
         if fmt == "json":
@@ -189,6 +193,10 @@ def test_xray_current_view_export_is_filtered_and_says_so(client, tmp_path):
                                 "mode": "view", "format": "csv",
                                 "view": {"table": "anomalies", "filters": [{"column": "nope", "op": "eq"}]}}, ok=False)
     assert job["status"] == "failed" and job["error"]["code"] == "unknown_view_column"
+    for fmt in ("png", "svg"):  # charts belong to the full report; refused before a job starts
+        r = client.post(f"{P}/{pid}{E}", json={"module": "workbook_xray", "source": {"kind": "xray", "file_id": fid},
+                                               "mode": "view", "format": fmt, "view": view})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "charts_not_in_view"
 
 
 def test_xray_charts_as_png_and_svg(client, tmp_path):

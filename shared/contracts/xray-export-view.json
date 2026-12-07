@@ -1,0 +1,15 @@
+{
+  "description": "The Workbook X-Ray anomalies table as the export document names it. The X-Ray screen filters findings with these column keys (frontend/src/pages/workbook-xray) and sends the same keys as the current view; backend/tests/engines/export/test_export_engine.py checks that the export document's table uses them and that each key holds the named finding field unchanged.",
+  "table": "anomalies",
+  "key_column": "key",
+  "fields": {
+    "key": "finding_key",
+    "class": "anomaly_class",
+    "sheet": "sheet",
+    "cell": "cell",
+    "direction": "direction",
+    "kind": "kind",
+    "difference": "difference",
+    "position": "position"
+  }
+}
