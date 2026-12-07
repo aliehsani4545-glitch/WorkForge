@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 import { useBackendApi } from '@/api/backendStatus';
 import { endpoints } from '@/api/endpoints';
@@ -31,7 +31,10 @@ export function FileTablePicker({ projectId, files, value, onChange, label, disa
   // Only trust a list fetched for the currently selected file (stale data survives a file switch for one render).
   const list = value.file_id && tables.data?.fileId === value.file_id && !tables.error ? tables.data.tables : undefined;
 
-  useEffect(() => {
+  // A layout effect, not a passive one: a passive effect runs after paint with the `value` of the render it belongs
+  // to, so a file the user picked in between was overwritten by {old file, first table} (found as an intermittent
+  // e2e failure: Comparison Studio compared a file with itself). A layout effect runs before any further event.
+  useLayoutEffect(() => {
     if (!autoSelect || !list || list.length === 0) return;
     if (!list.includes(value.table_id)) onChange({ file_id: value.file_id, table_id: list[0]! });
   }, [autoSelect, list, value.file_id, value.table_id, onChange]);

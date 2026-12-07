@@ -1,5 +1,10 @@
 /** Input pickers for each comparison kind. Each form reports a complete request, or null while incomplete. */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+
+// Each form reports its request with useLayoutEffect, not useEffect: a passive effect runs after paint, so for a
+// moment after a selection changes the page still holds the PREVIOUS request and "Run comparison" is enabled for
+// it. A quick click then compared the wrong pair (found by the e2e run against the installed build: a file was
+// compared with itself). A layout effect updates the request before the browser handles the next event.
 
 import { useBackendApi } from '@/api/backendStatus';
 import type { ComparisonRequest, ModelFamily, ScheduleSideRef } from '@/api/comparisonTypes';
@@ -22,7 +27,7 @@ const MAX_SIDES = 10;
 export function ResultsForm({ projectId, onRequest }: FormProps) {
   const list = useBackendApi(() => resultsApi.list(projectId, { limit: 300 }), [projectId]);
   const [chosen, setChosen] = useState<string[]>([]);
-  useEffect(() => onRequest(chosen.length >= 2 ? { kind: 'results', result_ids: chosen } : null), [chosen, onRequest]);
+  useLayoutEffect(() => onRequest(chosen.length >= 2 ? { kind: 'results', result_ids: chosen } : null), [chosen, onRequest]);
   return (
     <QueryView
       state={list}
@@ -70,7 +75,7 @@ export function DatasetsForm({ projectId, onRequest }: FormProps) {
     setBase((b) => (b.file_id ? b : { file_id: files.data![0]!.id, table_id: '' }));
     setCur((c) => (c.file_id ? c : { file_id: files.data![Math.min(1, files.data!.length - 1)]!.id, table_id: '' }));
   }, [files.data]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onRequest(base.file_id && base.table_id && cur.file_id && cur.table_id ? { kind: 'datasets', baseline: base, current: cur } : null);
   }, [base, cur, onRequest]);
   return (
@@ -89,7 +94,7 @@ export function WorkbooksForm({ projectId, onRequest }: FormProps) {
   const files = useFiles(projectId);
   const [left, setLeft] = useState('');
   const [right, setRight] = useState('');
-  useEffect(() => onRequest(left && right && left !== right ? { kind: 'workbooks', left_file_id: left, right_file_id: right } : null), [left, right, onRequest]);
+  useLayoutEffect(() => onRequest(left && right && left !== right ? { kind: 'workbooks', left_file_id: left, right_file_id: right } : null), [left, right, onRequest]);
   return (
     <QueryView state={files} resource="files" compact isEmpty={(d) => d.length === 0} empty={<p className="text-xs text-fg-subtle">Attach .xlsx or .xlsm workbooks to this project first.</p>}>
       {(list) => {
@@ -134,7 +139,7 @@ export function SchedulesForm({ projectId, onRequest }: FormProps) {
     { run: '', scenario: '' },
     { run: '', scenario: '' },
   ]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const refs: ScheduleSideRef[] = sides.map((s) => ({ run_id: s.run, scenario_id: s.scenario || null }));
     const keys = new Set(refs.map((r) => `${r.run_id}:${r.scenario_id ?? ''}`));
     onRequest(refs.every((r) => r.run_id) && keys.size === refs.length ? { kind: 'schedules', sides: refs } : null);
@@ -175,7 +180,7 @@ export function ReviewsForm({ projectId, onRequest }: FormProps) {
   const imports = useBackendApi(() => endpoints.listReviewImports(projectId), [projectId]);
   const [a, setA] = useState('');
   const [b, setB] = useState('');
-  useEffect(() => onRequest(a && b && a !== b ? { kind: 'reviews', import_a: a, import_b: b } : null), [a, b, onRequest]);
+  useLayoutEffect(() => onRequest(a && b && a !== b ? { kind: 'reviews', import_a: a, import_b: b } : null), [a, b, onRequest]);
   return (
     <QueryView state={imports} resource="imported reviews" compact isEmpty={(d) => d.length < 2} empty={<p className="text-xs text-fg-subtle">Import at least two external reviews in Review Center to compare them.</p>}>
       {(list) => {
@@ -199,7 +204,7 @@ export function GraphsForm({ projectId, onRequest }: FormProps) {
   const list = useBackendApi(() => resultsApi.list(projectId, { module: 'graph_intelligence', kind: 'graph_build', limit: 300 }), [projectId]);
   const [a, setA] = useState('');
   const [b, setB] = useState('');
-  useEffect(() => onRequest(a && b && a !== b ? { kind: 'graphs', baseline_result_id: a, current_result_id: b } : null), [a, b, onRequest]);
+  useLayoutEffect(() => onRequest(a && b && a !== b ? { kind: 'graphs', baseline_result_id: a, current_result_id: b } : null), [a, b, onRequest]);
   return (
     <QueryView state={list} resource="graphs" compact isEmpty={(d) => d.length < 2} empty={<p className="text-xs text-fg-subtle">Build at least two graphs in Graph Studio to compare them.</p>}>
       {(items) => {
@@ -231,7 +236,7 @@ export function ModelsForm({ projectId, onRequest }: FormProps) {
     const [family, model_id] = v.split('|');
     return { family: family as ModelFamily, model_id: model_id ?? '' };
   };
-  useEffect(() => onRequest(a && b && a !== b ? { kind: 'models', baseline: ref(a), current: ref(b) } : null), [a, b, onRequest]);
+  useLayoutEffect(() => onRequest(a && b && a !== b ? { kind: 'models', baseline: ref(a), current: ref(b) } : null), [a, b, onRequest]);
   if (options.length < 3) return <p className="text-xs text-fg-subtle">Save at least two models in Optimization Lab, Scheduling Lab or Simulation Lab to compare them.</p>;
   return (
     <div className="flex flex-wrap gap-3">
