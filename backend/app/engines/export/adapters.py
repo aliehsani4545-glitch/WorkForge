@@ -262,14 +262,23 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
     if arch is not None:
         sections.append(Section("architecture", "Workbook engine architecture (technical roles)", [
             TextBlock(arch.disclaimer, "meta"),
+            *([TextBlock("How roles are derived: " + arch.method, "meta")] if arch.method else
+              [TextBlock("This X-Ray was made before roles had a confidence and before visibility was kept apart "
+                         "from the role ('hidden_support' is a visibility, not a role). Re-analyse the workbook for "
+                         "the current classification.", "warning")]),
             BulletBlock([f"Layer {i}: " + ", ".join(names) for i, names in enumerate(arch.layers)]),
             _t("architecture_sheets", "Sheet roles and evidence",
-               [("name", "Sheet", "text"), ("role", "Technical role", "text"), ("state", "State", "text"),
+               [("name", "Sheet", "text"), ("role", "Technical role", "text"),
+                ("confidence", "Confidence", "text"), ("alternatives", "Also fits", "text"),
+                ("name_hint", "Name suggests", "text"), ("state", "State", "text"),
+                ("hidden_support", "Hidden support", "boolean"),
                 ("layer", "Layer", "integer"), ("precedents", "Reads", "text"), ("dependents", "Read by", "text"),
                 ("betweenness", "Betweenness", "number"), ("articulation", "Articulation point", "boolean"),
                 ("evidence", "Evidence", "text")],
-               [[s.name, s.role, s.state, s.layer, ", ".join(s.precedent_sheets), ", ".join(s.dependent_sheets),
-                 s.betweenness, s.articulation_point, "; ".join(s.evidence)] for s in arch.sheets], key="name"),
+               [[s.name, s.role, s.confidence or "not recorded", ", ".join(s.alternatives), s.name_hint, s.state,
+                 s.hidden_support or s.role == "hidden_support", s.layer, ", ".join(s.precedent_sheets),
+                 ", ".join(s.dependent_sheets), s.betweenness, s.articulation_point, "; ".join(s.evidence)]
+                for s in arch.sheets], key="name"),
             _t("bottlenecks", "Bottlenecks (where many dependencies meet)",
                [("kind", "Kind", "text"), ("ref", "Where", "text"), ("metric", "Metric", "text"),
                 ("value", "Value", "number"), ("explanation", "Explanation", "text")],
@@ -403,13 +412,13 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
                 "workbook to list them all).")
         n_dep, n_dep_listed = vs.depends_on_unknown, len(vs.depends_on_unknown_cells)
         if n_dep and not n_dep_listed:
-            depends_title = "Formulas depending on unknown values (cells not recorded)"
+            depends_title = "Unknown-dependent formula cells (not recorded)"
             depends_note = "This X-Ray was made before the cells were stored; re-analyse the workbook to list them."
         elif n_dep_listed < n_dep:
-            depends_title = f"Formulas depending on unknown values (first {n_dep_listed:,} of {n_dep:,})"
+            depends_title = f"Unknown-dependent formula cells (first {n_dep_listed:,} of {n_dep:,})"
             depends_note = "The record lists at most 5,000 cells; the count above covers all of them."
         else:
-            depends_title, depends_note = f"Formulas depending on unknown values (all {n_dep:,})", None
+            depends_title, depends_note = f"Unknown-dependent formula cells (all {n_dep:,})", None
         sections.append(Section("values", "Cached values, unknown results and empty cells", [
             TextBlock(vs.explanation, "meta"),
             ChartBlock("value_states", "Formula cells by cached-value state", "hbar", categories=list(fs.keys()),

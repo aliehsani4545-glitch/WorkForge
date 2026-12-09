@@ -158,6 +158,26 @@ describe('coverage and architecture panels', () => {
     expect(within(vs).getByText('no cached value (unknown, not 0)')).toBeTruthy();
     expect(within(vs).getByText('3 (unknown, never treated as 0)')).toBeTruthy();
     expect(screen.getByTestId('architecture').textContent).toContain('Roles are structural heuristics.');
+    expect(screen.getByTestId('architecture-legacy').textContent).toContain('Re-analyse');   // no method: older record
+  });
+
+  it('show role confidence, hidden support apart from the role, alternatives and the method', () => {
+    const sheet = {
+      name: 'Settings', state: 'hidden' as const, role: 'configuration' as const, confidence: 'high' as const, hidden_support: true,
+      name_hint: 'configuration', alternatives: ['input'], evidence: ['20 constant cells'], layer: 0, formula_count: 0,
+      constant_count: 20, precedent_sheets: [], dependent_sheets: ['A', 'B', 'C'], betweenness: 0, articulation_point: false,
+    };
+    const x = xray({ architecture: { sheets: [sheet, { ...sheet, name: 'Old', role: 'hidden_support', confidence: null, hidden_support: undefined, alternatives: undefined }],
+      bottlenecks: [], layers: [], sheet_cycles: [], disclaimer: 'Structural only.', method: 'Signals: formula cells F ...' } });
+    render(<ArchitecturePanel xray={x} />);
+    const panel = screen.getByTestId('architecture');
+    expect(panel.textContent).toContain('Configuration');
+    expect(panel.textContent).toContain('high confidence');
+    expect(panel.textContent).toContain('hidden support');
+    expect(panel.textContent).toContain('also fits: input');
+    expect(panel.textContent).toContain('Hidden support (older record)');
+    expect(panel.textContent).toContain('How roles and confidence are derived');
+    expect(screen.queryByTestId('architecture-legacy')).toBeNull();
   });
 });
 

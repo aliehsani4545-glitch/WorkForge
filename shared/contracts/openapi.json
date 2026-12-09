@@ -19887,6 +19887,14 @@
       "SheetArchitecture": {
         "additionalProperties": false,
         "properties": {
+          "alternatives": {
+            "description": "Other roles the same structure fits",
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
           "articulation_point": {
             "title": "Articulation Point",
             "type": "boolean"
@@ -19894,6 +19902,23 @@
           "betweenness": {
             "title": "Betweenness",
             "type": "number"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How strongly the structural signals support the role (None in older records)",
+            "title": "Confidence"
           },
           "constant_count": {
             "title": "Constant Count",
@@ -19918,6 +19943,12 @@
             "title": "Formula Count",
             "type": "integer"
           },
+          "hidden_support": {
+            "default": false,
+            "description": "Hidden or very hidden sheet that other sheets read",
+            "title": "Hidden Support",
+            "type": "boolean"
+          },
           "layer": {
             "description": "Position in the sheet flow (0 = reads no other sheet)",
             "title": "Layer",
@@ -19926,6 +19957,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "name_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Role suggested by the sheet name, if any. A name hint only adjusts confidence; it never decides a role alone with high confidence",
+            "title": "Name Hint"
           },
           "precedent_sheets": {
             "description": "Sheets this sheet reads",
@@ -19936,13 +19979,17 @@
             "type": "array"
           },
           "role": {
+            "description": "Technical role from dependency structure. 'hidden_support' appears only in records made before visibility became the separate hidden_support flag",
             "enum": [
-              "central_calculation",
               "input",
-              "output",
+              "configuration",
+              "central_calculation",
               "intermediate_calculation",
-              "hidden_support",
-              "isolated"
+              "output",
+              "log_history",
+              "documentation",
+              "isolated",
+              "hidden_support"
             ],
             "title": "Role",
             "type": "string"
@@ -23397,6 +23444,12 @@
             },
             "title": "Layers",
             "type": "array"
+          },
+          "method": {
+            "default": "",
+            "description": "How roles and confidence are derived (thresholds included)",
+            "title": "Method",
+            "type": "string"
           },
           "sheet_cycles": {
             "items": {

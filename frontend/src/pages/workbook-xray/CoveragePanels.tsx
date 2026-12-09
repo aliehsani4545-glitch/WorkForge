@@ -12,13 +12,18 @@ import { VALUE_STATE_LABEL } from './explorerModel';
 const OLD = 'This X-Ray was made by an earlier engine version. Re-analyse the workbook to see this.';
 
 export const ROLE_LABEL: Record<string, string> = {
-  central_calculation: 'Central calculation',
   input: 'Input',
-  output: 'Output',
+  configuration: 'Configuration',
+  central_calculation: 'Central calculation',
   intermediate_calculation: 'Intermediate calculation',
-  hidden_support: 'Hidden support',
+  output: 'Output',
+  log_history: 'Log / history',
+  documentation: 'Documentation',
   isolated: 'Isolated',
+  hidden_support: 'Hidden support (older record)',
 };
+
+const CONFIDENCE_TONE = { high: 'success', medium: 'neutral', low: 'warning' } as const;
 
 function countRows(counts: Record<string, number>): Array<{ state: string; n: number }> {
   return Object.entries(counts).filter(([, n]) => n > 0).map(([state, n]) => ({ state, n }));
@@ -115,7 +120,16 @@ export function ArchitecturePanel({ xray }: { xray: WorkbookXRay }) {
   const sheetCols: ReadonlyArray<Column<SheetArchitecture>> = [
     { key: 'layer', header: 'Layer', align: 'right', render: (s) => s.layer },
     { key: 'name', header: 'Sheet', render: (s) => <span className="break-all">{s.name}{s.state !== 'visible' && <Badge tone="warning">{s.state}</Badge>}</span> },
-    { key: 'role', header: 'Role', render: (s) => ROLE_LABEL[s.role] ?? s.role },
+    {
+      key: 'role', header: 'Role', render: (s) => (
+        <span className="flex flex-wrap items-center gap-1">
+          {ROLE_LABEL[s.role] ?? s.role}
+          {s.confidence && <Badge tone={CONFIDENCE_TONE[s.confidence]}>{s.confidence} confidence</Badge>}
+          {s.hidden_support && <Badge tone="warning">hidden support</Badge>}
+          {(s.alternatives?.length ?? 0) > 0 && <span className="text-[11px] text-fg-subtle">also fits: {s.alternatives!.join(', ')}</span>}
+        </span>
+      ),
+    },
     { key: 'evidence', header: 'Evidence', render: (s) => <span className="text-xs text-fg-muted">{s.evidence.join('; ')}</span> },
     { key: 'formulas', header: 'Formulas', align: 'right', render: (s) => s.formula_count.toLocaleString() },
     { key: 'reads', header: 'Reads from', align: 'right', render: (s) => s.precedent_sheets.length },
@@ -134,6 +148,9 @@ export function ArchitecturePanel({ xray }: { xray: WorkbookXRay }) {
   return (
     <div className="flex flex-col gap-3" data-testid="architecture">
       <p role="note" className="rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-fg-muted">{a.disclaimer}</p>
+      {a.method
+        ? <details className="text-xs text-fg-muted"><summary className="cursor-pointer">How roles and confidence are derived</summary><p className="mt-1">{a.method}</p></details>
+        : <p role="note" data-testid="architecture-legacy" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">This X-Ray was made before roles had a confidence and before visibility was kept apart from the role. Re-analyse the workbook for the current classification.</p>}
       <div className="max-h-[420px] overflow-auto rounded-md border border-line">
         <Table caption="Sheet roles" columns={sheetCols} rows={a.sheets} rowKey={(s) => s.name} />
       </div>

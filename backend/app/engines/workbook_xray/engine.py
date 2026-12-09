@@ -9,6 +9,7 @@ formula cell of the workbook.
 from __future__ import annotations
 
 import time
+import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
@@ -57,6 +58,15 @@ CANCEL_EVERY = 2_000
 
 def _diag(level: DiagnosticLevel, code: str, message: str, location: dict | None = None) -> Diagnostic:
     return Diagnostic(level=level, code=code, message=message, location=location)
+
+
+def _has_vba(path: Path) -> bool:
+    """True when the package holds a VBA project (it is only detected, never read or run)."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return any(n.lower().endswith("vbaproject.bin") for n in zf.namelist())
+    except (zipfile.BadZipFile, OSError):
+        return False
 
 
 def _cell_sort_key(node: str) -> tuple[str, int, int]:
@@ -460,7 +470,8 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
             "it answers from the stored reference index, which has no expansion budget. Gaps in formula "
             "dependencies come only from references that cannot be resolved statically (listed here)."))
     sheets_for_arch = sheets
-    architecture = build_architecture(sheets_for_arch, sheet_edges, builder.g, dict(range_refs))
+    architecture = build_architecture(sheets_for_arch, sheet_edges, builder.g, dict(range_refs),
+                                      has_macros=_has_vba(path))
     step("architecture")
 
     incomplete: list[str] = []

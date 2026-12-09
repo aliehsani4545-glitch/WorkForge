@@ -546,12 +546,20 @@ export interface ValueStateReport {
   explanation: string;
 }
 
-export type SheetRole = 'central_calculation' | 'input' | 'output' | 'intermediate_calculation' | 'hidden_support' | 'isolated';
+/** 'hidden_support' only appears in records made before visibility became the separate `hidden_support` flag. */
+export type SheetRole =
+  | 'input' | 'configuration' | 'central_calculation' | 'intermediate_calculation' | 'output'
+  | 'log_history' | 'documentation' | 'isolated' | 'hidden_support';
 
 export interface SheetArchitecture {
   name: string;
   state: SheetState;
   role: SheetRole;
+  /** null/absent in records made before roles had a confidence. */
+  confidence?: 'high' | 'medium' | 'low' | null;
+  hidden_support?: boolean;
+  name_hint?: string | null;
+  alternatives?: string[];
   evidence: string[];
   layer: number;
   formula_count: number;
@@ -576,6 +584,8 @@ export interface WorkbookArchitecture {
   layers: string[][];
   sheet_cycles: string[][];
   disclaimer: string;
+  /** How roles and confidence are derived; empty in older records. */
+  method?: string;
 }
 
 export interface FormulaPatternComparison {

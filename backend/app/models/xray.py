@@ -233,7 +233,18 @@ class ValueStateReport(ApiModel):
 class SheetArchitecture(ApiModel):
     name: str
     state: Literal["visible", "hidden", "veryHidden"]
-    role: Literal["central_calculation", "input", "output", "intermediate_calculation", "hidden_support", "isolated"]
+    role: Literal["input", "configuration", "central_calculation", "intermediate_calculation", "output",
+                  "log_history", "documentation", "isolated",
+                  "hidden_support"] = Field(description="Technical role from dependency structure. 'hidden_support' "
+                                                        "appears only in records made before visibility became the "
+                                                        "separate hidden_support flag")
+    confidence: Literal["high", "medium", "low"] | None = Field(
+        default=None, description="How strongly the structural signals support the role (None in older records)")
+    hidden_support: bool = Field(default=False, description="Hidden or very hidden sheet that other sheets read")
+    name_hint: str | None = Field(default=None, description="Role suggested by the sheet name, if any. A name hint "
+                                                            "only adjusts confidence; it never decides a role alone "
+                                                            "with high confidence")
+    alternatives: list[str] = Field(default_factory=list, description="Other roles the same structure fits")
     evidence: list[str]
     layer: int = Field(description="Position in the sheet flow (0 = reads no other sheet)")
     formula_count: int
@@ -256,6 +267,7 @@ class WorkbookArchitecture(ApiModel):
     sheets: list[SheetArchitecture]
     bottlenecks: list[Bottleneck]
     layers: list[list[str]]
+    method: str = Field(default="", description="How roles and confidence are derived (thresholds included)")
     sheet_cycles: list[list[str]]
     disclaimer: str
 

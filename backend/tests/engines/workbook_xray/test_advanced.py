@@ -316,8 +316,15 @@ def test_architecture_roles_and_bottlenecks(tmp_path):
         notes["A1"] = "free text"
     x = analyze_workbook(save(tmp_path, build))
     roles = {s.name: s.role for s in x.architecture.sheets}
-    assert roles == {"Inputs": "input", "Calc": "central_calculation", "Helper": "hidden_support",
+    # visibility is not a role: the very hidden Helper is an input that is also flagged as hidden support
+    assert roles == {"Inputs": "input", "Calc": "central_calculation", "Helper": "input",
                      "Lists": "input", "Report": "output", "Notes": "isolated"}
+    by = {s.name: s for s in x.architecture.sheets}
+    assert by["Helper"].hidden_support and not any(s.hidden_support for n, s in by.items() if n != "Helper")
+    assert {n: s.confidence for n, s in by.items()} == {
+        "Inputs": "high", "Calc": "medium", "Helper": "high", "Lists": "high", "Notes": "high",
+        "Report": "high"}   # an end point with one formula (medium), raised one step because its name agrees
+    assert all(s.evidence for s in by.values()) and "betweenness" in x.architecture.method
     calc = next(s for s in x.architecture.sheets if s.name == "Calc")
     assert calc.precedent_sheets == ["Helper", "Inputs", "Lists"] and calc.dependent_sheets == ["Report"]
     assert calc.articulation_point and calc.layer == 1
@@ -396,7 +403,9 @@ def test_large_workbook_exports_to_every_format(large_book):
     pdf, notes = render_pdf(doc)
     assert pdf.startswith(b"%PDF") and any("first 1,500" in n for n in notes)
     data, _n = render_xlsx(doc)
-    ws = load_workbook(io.BytesIO(data), read_only=True)["Formulas"]
+    book = load_workbook(io.BytesIO(data), read_only=True)
+    assert formulas.title == f"Formulas (first {len(x.formulas):,} of 100,001)"   # no index given: capped and said so
+    ws = book[next(n for n in book.sheetnames if n.startswith("Formulas ("))]
     assert sum(1 for _r in ws.iter_rows(values_only=True)) == len(x.formulas) + 1  # every listed formula, not only the PDF's first 1,500
     js, _n = render_json(doc)
     assert json.loads(js)["payload"]["xray"]["formula_count"] == 100_001
@@ -436,3 +445,67 @@ def test_truncated_run_break_scan_marks_the_analysis_incomplete(tmp_path, monkey
     assert any("formula runs stopped at its limit" in r for r in x.analysis.incomplete_reasons)
     assert "formula_run_break_scan_truncated" in {d.code for d in x.diagnostics}
     assert x.anomaly_summary.note.startswith("NOT every cell was scanned")
+
+
+def test_architecture_configuration_log_documentation_and_name_hints(tmp_path):
+    """Settings read by many sheets are configuration; a constant-heavy end point is log/history (low confidence);
+    an unreferenced read-me is documentation only because of its name (never high); a name that contradicts the
+    structure lowers confidence and is listed as an alternative."""
+    from app.engines.workbook_xray.architecture import name_hint
+
+    def build(wb):
+        settings = wb.active
+        settings.title = "Grundinställning"
+        for r in range(1, 21):
+            settings[f"A{r}"], settings[f"B{r}"] = f"param {r}", r
+        readers = []
+        for i in range(5):
+            ws = wb.create_sheet(f"Calc{i}")
+            for r in range(1, 11):
+                ws[f"A{r}"] = f"=Grundinställning!B{r}*{i + 1}"
+            readers.append(ws.title)
+        log = wb.create_sheet("History")
+        log["A1"] = "=Calc0!A1"
+        for r in range(2, 60):
+            log[f"A{r}"], log[f"B{r}"] = f"entry {r}", r
+        readme = wb.create_sheet("Read me")
+        readme["A1"] = "How to use this workbook"
+        report = wb.create_sheet("Input view")        # the name says input; structurally an output
+        for r in range(1, 21):
+            report[f"A{r}"] = "=" + "+".join(f"{n}!A{(r - 1) % 10 + 1}" for n in readers)
+    x = analyze_workbook(save(tmp_path, build))
+    by = {s.name: s for s in x.architecture.sheets}
+    assert (by["Grundinställning"].role, by["Grundinställning"].confidence) == ("configuration", "high")
+    assert by["Grundinställning"].name_hint == "configuration"
+    assert (by["History"].role, by["History"].confidence) == ("log_history", "medium")   # low, raised by its name
+    assert (by["Read me"].role, by["Read me"].confidence) == ("documentation", "medium")
+    assert any("name suggests documentation" in e for e in by["Read me"].evidence)
+    out = by["Input view"]
+    assert out.role == "output" and out.confidence == "medium" and out.alternatives[0] == "input"
+    assert any("does not show" in e for e in out.evidence)
+    assert name_hint("Körlogg") == "log_history" and name_hint("Kalkyl") is None
+    assert name_hint("Helper") is None and name_hint("Catalog") is None   # no generic or partial-word hints
+    from app.engines.workbook_xray.architecture import classify_sheet
+    from app.models.xray import SheetSummary
+    calc = SheetSummary.model_construct(name="Plan data", state="visible", formula_count=500, constant_cell_count=20)
+    role, conf, alts, ev, hint = classify_sheet(calc, ["A", "B"], ["C"], 0.0, 1.0, False)
+    assert (role, conf, alts, hint) == ("intermediate_calculation", "medium", [], "input")   # 'data' never lowers
+    assert any("loosely suggests" in e for e in ev)
+
+
+def test_architecture_mentions_macros_for_unread_sheets(tmp_path):
+    from app.engines.workbook_xray.architecture import build_architecture
+    from app.models.xray import SheetEdge, SheetSummary
+
+    import networkx as nx
+
+    def sheet(name, f, c):
+        return SheetSummary.model_construct(name=name, state="visible", formula_count=f, constant_cell_count=c)
+
+    sheets = [sheet("Src", 0, 50), sheet("Sink", 0, 40)]
+    edges = [SheetEdge.model_construct(source_sheet="Sink", target_sheet="Src", reference_count=1, external=False)]
+    a = build_architecture(sheets, edges, nx.DiGraph(), {}, has_macros=True)
+    sink = next(s for s in a.sheets if s.name == "Sink")
+    assert sink.role == "log_history" and sink.confidence == "low"
+    assert any("VBA macros" in e for e in sink.evidence)
+    assert not any("VBA macros" in e for e in next(s for s in a.sheets if s.name == "Src").evidence)

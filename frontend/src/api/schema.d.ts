@@ -9727,10 +9727,20 @@ export interface components {
         };
         /** SheetArchitecture */
         SheetArchitecture: {
+            /**
+             * Alternatives
+             * @description Other roles the same structure fits
+             */
+            alternatives?: string[];
             /** Articulation Point */
             articulation_point: boolean;
             /** Betweenness */
             betweenness: number;
+            /**
+             * Confidence
+             * @description How strongly the structural signals support the role (None in older records)
+             */
+            confidence?: ("high" | "medium" | "low") | null;
             /** Constant Count */
             constant_count: number;
             /**
@@ -9743,6 +9753,12 @@ export interface components {
             /** Formula Count */
             formula_count: number;
             /**
+             * Hidden Support
+             * @description Hidden or very hidden sheet that other sheets read
+             * @default false
+             */
+            hidden_support: boolean;
+            /**
              * Layer
              * @description Position in the sheet flow (0 = reads no other sheet)
              */
@@ -9750,15 +9766,21 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Name Hint
+             * @description Role suggested by the sheet name, if any. A name hint only adjusts confidence; it never decides a role alone with high confidence
+             */
+            name_hint?: string | null;
+            /**
              * Precedent Sheets
              * @description Sheets this sheet reads
              */
             precedent_sheets: string[];
             /**
              * Role
+             * @description Technical role from dependency structure. 'hidden_support' appears only in records made before visibility became the separate hidden_support flag
              * @enum {string}
              */
-            role: "central_calculation" | "input" | "output" | "intermediate_calculation" | "hidden_support" | "isolated";
+            role: "input" | "configuration" | "central_calculation" | "intermediate_calculation" | "output" | "log_history" | "documentation" | "isolated" | "hidden_support";
             /**
              * State
              * @enum {string}
@@ -11221,6 +11243,12 @@ export interface components {
             disclaimer: string;
             /** Layers */
             layers: string[][];
+            /**
+             * Method
+             * @description How roles and confidence are derived (thresholds included)
+             * @default
+             */
+            method: string;
             /** Sheet Cycles */
             sheet_cycles: string[][];
             /** Sheets */
