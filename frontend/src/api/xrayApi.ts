@@ -1,9 +1,10 @@
 /** Workbook X-Ray 2.0 endpoints: dependency explorer (persisted index) and approved exceptions. */
 import { call } from './endpoints';
 import { apiPath, seg } from './paths';
+import type { Job } from './types';
 import type {
-  GraphDirection, XRayException, XRayExceptionCreate, XRayExceptionDeleted, XRayGraphQuery, XRayIndexStatus, XRayNodeHit,
-  XRayRangeDetail,
+  GraphDirection, XRayException, XRayExceptionCreate, XRayExceptionDeleted, XRayFocusRecord, XRayFocusRequest, XRayGraphQuery,
+  XRayIndexStatus, XRayNodeHit, XRayRangeDetail,
 } from './xrayTypes';
 
 const base = (projectId: string, fileId: string) => `/projects/${seg(projectId)}/files/${seg(fileId)}/xray`;
@@ -21,4 +22,9 @@ export const xrayApi = {
     call<XRayException[]>('POST', apiPath(`${base(projectId, fileId)}/exceptions`), body),
   deleteException: (projectId: string, fileId: string, id: string) =>
     call<XRayExceptionDeleted>('DELETE', apiPath(`${base(projectId, fileId)}/exceptions/${seg(id)}`)),
+  startFocus: (projectId: string, fileId: string, body: XRayFocusRequest) =>
+    call<Job>('POST', apiPath(`${base(projectId, fileId)}/focus`), body),
+  listFocus: (projectId: string, fileId: string) => call<XRayFocusRecord[]>('GET', apiPath(`${base(projectId, fileId)}/focus`)),
+  getFocus: (projectId: string, fileId: string, focusId: string) =>
+    call<XRayFocusRecord>('GET', apiPath(`${base(projectId, fileId)}/focus/${seg(focusId)}`)),
 };

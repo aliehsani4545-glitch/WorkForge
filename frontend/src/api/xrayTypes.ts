@@ -90,3 +90,76 @@ export interface XRayNodeHit {
   kind: 'formula' | 'constant' | 'range' | 'sheet';
   sheet: string;
 }
+
+// ---------------------------------------------------------------- focused analysis (from the stored index)
+export type FocusDirection = 'upstream' | 'downstream' | 'both';
+
+export interface XRayFocusRequest {
+  /** Sheet names ('Calc') or ranges ('Calc!A1:H500', 'Calc!A:C'); 1 to 50. */
+  targets: string[];
+  direction?: FocusDirection;
+  /** Formula cells per unit (100 to 50,000); each finished unit is saved. */
+  unit_size?: number;
+  list_limit?: number;
+}
+
+export interface FocusInputs {
+  formula_cells: number;
+  constant_cells: number;
+  empty_cells: number;
+  ranges_read: number;
+}
+
+export interface FocusUnit {
+  unit_id: string;
+  target: string;
+  sheet: string;
+  area: string;
+  formula_cells: number;
+  approximate_cells: number;
+  missing_cache_cells: number;
+  depends_on_unknown_cells: number;
+  depends_on_unknown_examples: string[];
+  upstream_formulas: number | null;
+  upstream_by_sheet: Record<string, number>;
+  upstream_missing_cache: number | null;
+  upstream_dynamic_examples: string[];
+  downstream_formulas: number | null;
+  downstream_by_sheet: Record<string, number>;
+  downstream_examples: string[];
+  inputs: FocusInputs;
+  seconds: number;
+}
+
+export interface FocusCoverage {
+  target_formula_cells: number;
+  analysed: number;
+  approximate: number;
+  not_analysed: number;
+  units_total: number;
+  units_done: number;
+  fraction_analysed: number;
+  workbook_formula_cells: number;
+  outside_targets: number;
+  explanation: string;
+}
+
+export interface XRayFocusRecord {
+  focus_id: string;
+  xray_id: string;
+  file_id: string;
+  created_at: string;
+  updated_at: string;
+  sha256: string;
+  status: 'running' | 'partial' | 'complete';
+  /** A newer X-Ray exists: this result can be read but not resumed. */
+  stale?: boolean;
+  request: XRayFocusRequest;
+  targets_resolved: string[];
+  units: FocusUnit[];
+  pending_units: string[];
+  coverage: FocusCoverage;
+  workbook_depends_on_unknown: number;
+  workbook_depends_on_unknown_with_cache: number;
+  method: string;
+}

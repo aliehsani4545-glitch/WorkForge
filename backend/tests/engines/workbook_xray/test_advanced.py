@@ -509,3 +509,22 @@ def test_architecture_mentions_macros_for_unread_sheets(tmp_path):
     assert sink.role == "log_history" and sink.confidence == "low"
     assert any("VBA macros" in e for e in sink.evidence)
     assert not any("VBA macros" in e for e in next(s for s in a.sheets if s.name == "Src").evidence)
+
+
+def test_whole_column_priority_reserves_only_the_used_rows(tmp_path):
+    """'Data!A:A' as a priority range used to reserve min(1,048,576, budget) cells, i.e. the whole budget, so no other
+    range could be expanded. It now reserves only the used rows of the column."""
+    def build(wb):
+        data = wb.active
+        data.title = "Data"
+        for r in range(1, 11):
+            data[f"A{r}"] = r
+        data["B1"] = "=SUM(A1:A10)"
+        other = wb.create_sheet("Other")
+        for r in range(1, 51):
+            other[f"A{r}"] = r
+        other["B1"] = "=SUM(A1:A50)"
+    x = analyze_workbook(save(tmp_path, build), max_expanded_cells=100, priority_ranges=["Data!A:A"])
+    assert x.analysis.priority_ranges_expanded == ["Data!A1:A1048576"]
+    assert not x.analysis.budget_exhausted                     # Other!A1:A50 still fits in the general budget
+    assert "Other!A1:A50" not in {r.node for r in x.graph_coverage.range_nodes}

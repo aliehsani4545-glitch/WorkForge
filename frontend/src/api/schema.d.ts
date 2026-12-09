@@ -699,6 +699,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Focused analyses of this workbook, newest first (results of an older X-Ray are marked stale) */
+        get: operations["list_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_get"];
+        put?: never;
+        /** Start (or resume) a focused cell-level analysis of chosen sheets or ranges from the stored index */
+        post: operations["start_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/focus/{focus_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One focused analysis */
+        get: operations["get_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus__focus_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/files/{file_id}/xray/graph": {
         parameters: {
             query?: never;
@@ -5002,6 +5037,121 @@ export interface components {
             kind: "fixed";
             /** Value */
             value: number;
+        };
+        /**
+         * FocusCoverage
+         * @description Distinct formula cells in the targets. analysed + approximate + not_analysed == target_formula_cells.
+         */
+        FocusCoverage: {
+            /**
+             * Analysed
+             * @description Cell-level dependencies complete (no dynamic or unresolved reference upstream)
+             */
+            analysed: number;
+            /**
+             * Approximate
+             * @description Analysed, but a dynamic or unresolved reference upstream may hide dependencies
+             */
+            approximate: number;
+            /** Explanation */
+            explanation: string;
+            /**
+             * Fraction Analysed
+             * @description (analysed + approximate) / target_formula_cells
+             */
+            fraction_analysed: number;
+            /**
+             * Not Analysed
+             * @description In units not run yet (cancelled or still running)
+             */
+            not_analysed: number;
+            /**
+             * Outside Targets
+             * @description Formula cells of the workbook outside every target (not part of this focused analysis; the main X-Ray still covers them)
+             */
+            outside_targets: number;
+            /** Target Formula Cells */
+            target_formula_cells: number;
+            /** Units Done */
+            units_done: number;
+            /** Units Total */
+            units_total: number;
+            /** Workbook Formula Cells */
+            workbook_formula_cells: number;
+        };
+        /**
+         * FocusInputs
+         * @description Distinct cells read directly by the unit's formulas (single cells and every cell of every range).
+         */
+        FocusInputs: {
+            /** Constant Cells */
+            constant_cells: number;
+            /** Empty Cells */
+            empty_cells: number;
+            /** Formula Cells */
+            formula_cells: number;
+            /** Ranges Read */
+            ranges_read: number;
+        };
+        /** FocusUnit */
+        FocusUnit: {
+            /**
+             * Approximate Cells
+             * @description Formula cells whose upstream contains a dynamic (INDIRECT/OFFSET) or unresolved reference: their dependencies may be incomplete
+             */
+            approximate_cells: number;
+            /**
+             * Area
+             * @description First to last formula cell of the unit (row order)
+             */
+            area: string;
+            /**
+             * Depends On Unknown Cells
+             * @description Formula cells that depend (transitively) on a formula without a cached value
+             */
+            depends_on_unknown_cells: number;
+            /** Depends On Unknown Examples */
+            depends_on_unknown_examples: string[];
+            /** Downstream By Sheet */
+            downstream_by_sheet: {
+                [key: string]: number;
+            };
+            /** Downstream Examples */
+            downstream_examples: string[];
+            /**
+             * Downstream Formulas
+             * @description Formula cells outside the unit that depend on it
+             */
+            downstream_formulas: number | null;
+            /** Formula Cells */
+            formula_cells: number;
+            inputs: components["schemas"]["FocusInputs"];
+            /** Missing Cache Cells */
+            missing_cache_cells: number;
+            /** Seconds */
+            seconds: number;
+            /** Sheet */
+            sheet: string;
+            /** Target */
+            target: string;
+            /**
+             * Unit Id
+             * @description '<target index>:<chunk index>'; stable for the same request and index
+             */
+            unit_id: string;
+            /** Upstream By Sheet */
+            upstream_by_sheet: {
+                [key: string]: number;
+            };
+            /** Upstream Dynamic Examples */
+            upstream_dynamic_examples: string[];
+            /**
+             * Upstream Formulas
+             * @description Formula cells outside the unit it depends on; None when upstream was not requested
+             */
+            upstream_formulas: number | null;
+            /** Upstream Missing Cache */
+            upstream_missing_cache: number | null;
         };
         /** FormulaCell */
         FormulaCell: {
@@ -11999,6 +12149,96 @@ export interface components {
              */
             status: "deleted";
         };
+        /** XRayFocusRecord */
+        XRayFocusRecord: {
+            coverage: components["schemas"]["FocusCoverage"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** File Id */
+            file_id: string;
+            /** Focus Id */
+            focus_id: string;
+            /** Method */
+            method: string;
+            /**
+             * Pending Units
+             * @description unit_id of every unit not run yet
+             */
+            pending_units: string[];
+            request: components["schemas"]["XRayFocusRequest"];
+            /**
+             * Sha256
+             * @description Workbook hash of the X-Ray the index belongs to; checked before every run
+             */
+            sha256: string;
+            /**
+             * Stale
+             * @description True when a newer X-Ray exists: the result belongs to an older analysis and cannot be resumed
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "partial" | "complete";
+            /**
+             * Targets Resolved
+             * @description Each target as resolved: 'Sheet!A1:XFD1048576' for a sheet
+             */
+            targets_resolved: string[];
+            /** Units */
+            units: components["schemas"]["FocusUnit"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Workbook Depends On Unknown
+             * @description Formula cells in the whole workbook that depend on a formula without a cached value (exact, from the index)
+             */
+            workbook_depends_on_unknown: number;
+            /**
+             * Workbook Depends On Unknown With Cache
+             * @description Of those, cells that have a cached value (it may be stale)
+             */
+            workbook_depends_on_unknown_with_cache: number;
+            /** Xray Id */
+            xray_id: string;
+        };
+        /**
+         * XRayFocusRequest
+         * @description Cell-level analysis of chosen sheets or ranges, answered from the stored dependency index (no re-analysis).
+         */
+        XRayFocusRequest: {
+            /**
+             * Direction
+             * @default both
+             * @enum {string}
+             */
+            direction: "upstream" | "downstream" | "both";
+            /**
+             * List Limit
+             * @description Cells listed per list in each unit
+             * @default 200
+             */
+            list_limit: number;
+            /**
+             * Targets
+             * @description Sheet names ('Calc') or ranges ('Calc!A1:H500', 'Calc!A:C')
+             */
+            targets: string[];
+            /**
+             * Unit Size
+             * @description Formula cells per unit; each finished unit is saved, so a cancelled run resumes from the next unit
+             * @default 5000
+             */
+            unit_size: number;
+        };
         /** XRayGraphEdge */
         XRayGraphEdge: {
             /**
@@ -14065,6 +14305,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["XRayExceptionDeleted"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayFocusRecord"][];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XRayFocusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus__focus_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                file_id: string;
+                focus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XRayFocusRecord"];
                 };
             };
             /** @description Error envelope */

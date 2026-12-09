@@ -105,7 +105,8 @@ class AnalysisExportService:
             record = svc.xray.latest(project_id, file_id)
             name = svc.project_files.get(project_id, file_id).name
             return ad.xray_document(record, svc.xray.list_exceptions(project_id, file_id), ctx, name,
-                                    index=svc.xray.index_for(project_id, file_id, record.xray_id))
+                                    index=svc.xray.index_for(project_id, file_id, record.xray_id),
+                                    focus=[f for f in svc.xray.list_focus(project_id, file_id) if not f.stale])
         if src.kind == "result":
             item = svc.results.get(project_id, self._require(src.result_id, "result_id"))
             owner = ad.RESULT_MODULES.get(item.result.module)

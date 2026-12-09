@@ -9,13 +9,14 @@ import { BrokenReferencesTable } from './BrokenReferencesTable';
 import { AnalysisInfoPanel, ArchitecturePanel, GraphCoveragePanel, ValueStatesPanel } from './CoveragePanels';
 import { CyclesList } from './CyclesList';
 import { DependencyExplorer } from './DependencyExplorer';
+import { FocusPanel } from './FocusPanel';
 import { FormulaGroupsTable } from './FormulaGroupsTable';
 import { FormulasTable } from './FormulasTable';
 import { FunctionUsageChart } from './FunctionUsageChart';
 import { InconsistenciesTable } from './InconsistenciesTable';
 import { NamedRangesTable } from './NamedRangesTable';
 
-type TabId = 'inconsistencies' | 'anomalies' | 'explorer' | 'coverage' | 'architecture' | 'groups' | 'formulas' | 'cycles' | 'broken' | 'names' | 'functions';
+type TabId = 'inconsistencies' | 'anomalies' | 'explorer' | 'focus' | 'coverage' | 'architecture' | 'groups' | 'formulas' | 'cycles' | 'broken' | 'names' | 'functions';
 
 function Count({ n, tone = 'neutral' }: { n: number; tone?: 'neutral' | 'warning' | 'danger' }) {
   return <Badge tone={n > 0 ? tone : 'neutral'}>{n.toLocaleString()}</Badge>;
@@ -36,6 +37,7 @@ export function XRayTabs({ record, projectId, anomalyView, onAnomalyViewChange }
     { value: 'inconsistencies' as const, label: <span className="inline-flex items-center gap-1.5">Inconsistencies <Count n={x.inconsistencies.length} tone="warning" /></span> },
     { value: 'anomalies' as const, label: <span className="inline-flex items-center gap-1.5">Anomalies <Count n={x.inconsistencies.length + (x.run_breaks?.length ?? 0)} tone="warning" /></span> },
     { value: 'explorer' as const, label: 'Dependency explorer' },
+    { value: 'focus' as const, label: 'Focused analysis' },
     { value: 'coverage' as const, label: 'Coverage and values' },
     { value: 'architecture' as const, label: 'Architecture' },
     { value: 'groups' as const, label: <span className="inline-flex items-center gap-1.5">Formula groups <Count n={x.groups.length} /></span> },
@@ -55,6 +57,7 @@ export function XRayTabs({ record, projectId, anomalyView, onAnomalyViewChange }
               view={anomalyView} onViewChange={onAnomalyViewChange} />
           )}
           {tab === 'explorer' && <DependencyExplorer projectId={projectId} fileId={record.file_id} />}
+          {tab === 'focus' && <FocusPanel projectId={projectId} fileId={record.file_id} xray={x} />}
           {tab === 'coverage' && (
             <div className="flex flex-col gap-4">
               <AnalysisInfoPanel xray={x} />

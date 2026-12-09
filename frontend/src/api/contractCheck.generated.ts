@@ -352,6 +352,11 @@ export const res_XRayGraphQuery: Fits<Out<S['XRayGraphQuery']>, xrayTypes.XRayGr
 export const res_XRayRangeDetail: Fits<Out<S['XRayRangeDetail']>, xrayTypes.XRayRangeDetail> = true;
 export const res_XRayIndexStatus: Fits<Out<S['XRayIndexStatus']>, xrayTypes.XRayIndexStatus> = true;
 export const res_XRayNodeHit: Fits<Out<S['XRayNodeHit']>, xrayTypes.XRayNodeHit> = true;
+export const req_XRayFocusRequest: Fits<xrayTypes.XRayFocusRequest, In<S['XRayFocusRequest']>> = true;
+export const res_FocusInputs: Fits<Out<S['FocusInputs']>, xrayTypes.FocusInputs> = true;
+export const res_FocusUnit: Fits<Out<S['FocusUnit']>, xrayTypes.FocusUnit> = true;
+export const res_FocusCoverage: Fits<Out<S['FocusCoverage']>, xrayTypes.FocusCoverage> = true;
+export const res_XRayFocusRecord: Fits<Out<S['XRayFocusRecord']>, xrayTypes.XRayFocusRecord> = true;
 export const res_ExportSource: Fits<Out<S['ExportSource']>, exportTypes.ExportSource> = true;
 export const res_ViewFilter: Fits<Out<S['ViewFilter']>, exportTypes.ViewFilter> = true;
 export const res_ViewSort: Fits<Out<S['ViewSort']>, exportTypes.ViewSort> = true;

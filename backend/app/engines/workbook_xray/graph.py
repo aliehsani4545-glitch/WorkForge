@@ -210,15 +210,23 @@ class DependencyGraphBuilder:
     def __init__(self, formula_index: dict[str, dict[int, list[int]]], range_expansion_limit: int,
                  cancel_check: Callable[[], None] | None = None,
                  max_expanded_cells: int = MAX_EXPANDED_CELLS,
-                 priority_areas: list[tuple[str, tuple[int, int, int, int]]] | None = None) -> None:
+                 priority_areas: list[tuple[str, tuple[int, int, int, int]]] | None = None,
+                 used_extent: dict[str, tuple[int, int]] | None = None) -> None:
+        """``used_extent``: sheet -> (last used row, last used column). A priority range reserves budget only for
+        its cells inside the used range, so a whole-column priority ('Calc!A:C') does not take the entire budget
+        from every other range."""
         self.g: nx.DiGraph = nx.DiGraph()
         self.formula_index = formula_index   # sheet -> col -> sorted formula rows
         self.limit = range_expansion_limit
         self.max_expanded = max_expanded_cells
         self.priority = list(priority_areas or [])
         reserved = 0
-        for _s, (c1, r1, c2, r2) in self.priority:
-            reserved += (c2 - c1 + 1) * (r2 - r1 + 1)
+        for ps, (c1, r1, c2, r2) in self.priority:
+            if used_extent is not None:
+                last_row, last_col = used_extent.get(ps, (0, 0))
+                r2, c2 = min(r2, last_row), min(c2, last_col)
+            if r2 >= r1 and c2 >= c1:
+                reserved += (c2 - c1 + 1) * (r2 - r1 + 1)
         self.reserved = min(reserved, max_expanded_cells)
         self.budget = max_expanded_cells - self.reserved
         self.cancel_check = cancel_check

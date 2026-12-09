@@ -459,3 +459,85 @@ class XRayRecord(ApiModel):
 class XRayDiffRequest(ApiModel):
     left_file_id: str
     right_file_id: str
+
+
+# ---------------------------------------------------------------- focused analysis (from the stored index)
+class XRayFocusRequest(ApiModel):
+    """Cell-level analysis of chosen sheets or ranges, answered from the stored dependency index (no re-analysis)."""
+    targets: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(
+        min_length=1, max_length=50, description="Sheet names ('Calc') or ranges ('Calc!A1:H500', 'Calc!A:C')")
+    direction: Literal["upstream", "downstream", "both"] = "both"
+    unit_size: int = Field(default=5_000, ge=100, le=50_000,
+                           description="Formula cells per unit; each finished unit is saved, so a cancelled run "
+                                       "resumes from the next unit")
+    list_limit: int = Field(default=200, ge=0, le=5_000, description="Cells listed per list in each unit")
+
+
+class FocusInputs(ApiModel):
+    """Distinct cells read directly by the unit's formulas (single cells and every cell of every range)."""
+    formula_cells: int
+    constant_cells: int
+    empty_cells: int
+    ranges_read: int
+
+
+class FocusUnit(ApiModel):
+    unit_id: str = Field(description="'<target index>:<chunk index>'; stable for the same request and index")
+    target: str
+    sheet: str
+    area: str = Field(description="First to last formula cell of the unit (row order)")
+    formula_cells: int
+    approximate_cells: int = Field(description="Formula cells whose upstream contains a dynamic (INDIRECT/OFFSET) or "
+                                               "unresolved reference: their dependencies may be incomplete")
+    missing_cache_cells: int
+    depends_on_unknown_cells: int = Field(description="Formula cells that depend (transitively) on a formula "
+                                                      "without a cached value")
+    depends_on_unknown_examples: list[str]
+    upstream_formulas: int | None = Field(description="Formula cells outside the unit it depends on; None when "
+                                                      "upstream was not requested")
+    upstream_by_sheet: dict[str, int]
+    upstream_missing_cache: int | None
+    upstream_dynamic_examples: list[str]
+    downstream_formulas: int | None = Field(description="Formula cells outside the unit that depend on it")
+    downstream_by_sheet: dict[str, int]
+    downstream_examples: list[str]
+    inputs: FocusInputs
+    seconds: float
+
+
+class FocusCoverage(ApiModel):
+    """Distinct formula cells in the targets. analysed + approximate + not_analysed == target_formula_cells."""
+    target_formula_cells: int
+    analysed: int = Field(description="Cell-level dependencies complete (no dynamic or unresolved reference upstream)")
+    approximate: int = Field(description="Analysed, but a dynamic or unresolved reference upstream may hide "
+                                         "dependencies")
+    not_analysed: int = Field(description="In units not run yet (cancelled or still running)")
+    units_total: int
+    units_done: int
+    fraction_analysed: float = Field(description="(analysed + approximate) / target_formula_cells")
+    workbook_formula_cells: int
+    outside_targets: int = Field(description="Formula cells of the workbook outside every target (not part of this "
+                                             "focused analysis; the main X-Ray still covers them)")
+    explanation: str
+
+
+class XRayFocusRecord(ApiModel):
+    focus_id: str
+    xray_id: str
+    file_id: str
+    created_at: datetime
+    updated_at: datetime
+    sha256: str = Field(description="Workbook hash of the X-Ray the index belongs to; checked before every run")
+    status: Literal["running", "partial", "complete"]
+    stale: bool = Field(default=False, description="True when a newer X-Ray exists: the result belongs to an older "
+                                                   "analysis and cannot be resumed")
+    request: XRayFocusRequest
+    targets_resolved: list[str] = Field(description="Each target as resolved: 'Sheet!A1:XFD1048576' for a sheet")
+    units: list[FocusUnit]
+    pending_units: list[str] = Field(description="unit_id of every unit not run yet")
+    coverage: FocusCoverage
+    workbook_depends_on_unknown: int = Field(description="Formula cells in the whole workbook that depend on a "
+                                                         "formula without a cached value (exact, from the index)")
+    workbook_depends_on_unknown_with_cache: int = Field(description="Of those, cells that have a cached value (it may "
+                                                                    "be stale)")
+    method: str

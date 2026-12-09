@@ -144,9 +144,11 @@ def _warnings_section(warnings: list[str], limitations: list[str]) -> Section:
 
 # ---------------------------------------------------------------- Workbook X-Ray
 def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str | None = None,
-                  index: Any = None) -> ExportDocument:
+                  index: Any = None, focus: list[Any] | None = None) -> ExportDocument:
     """``index``: the record's stored dependency index (XRayIndex) or None. With it, the formula inventory and the
-    list of formulas without a cached value hold every cell; without it they hold what the record lists."""
+    list of formulas without a cached value hold every cell; without it they hold what the record lists.
+    ``focus``: focused analyses (XRayFocusRecord) of this X-Ray. They get their own section with their own coverage;
+    they never make the document complete, since they cover only the chosen targets."""
     x = record.xray
     a = x.analysis
     vs = x.value_states
@@ -469,6 +471,36 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
                                          if x.formulas_truncated else ""), formula_cols,
                [[f.sheet, f.cell, f.formula, f.normalized, ", ".join(f.functions), f.is_volatile,
                  f.has_dynamic_reference, f.has_error_literal] for f in x.formulas])]))
+    focus_here = [f for f in (focus or []) if f.xray_id == record.xray_id]
+    if focus_here:
+        sections.append(Section("focus", "Focused analysis", [
+            TextBlock("Cell-level analysis of chosen sheets and ranges, answered from the dependency index stored with "
+                      "this X-Ray. Each run covers only its targets: analysed, approximate (depends on a dynamic "
+                      "reference that cannot be resolved statically) and not analysed (unit not run, e.g. cancelled) "
+                      "cells are counted apart. These runs do not change the completeness of the X-Ray above.", "meta"),
+            _t("focus_runs", "Focused analysis runs",
+               [("focus_id", "Run", "text"), ("status", "Status", "text"), ("targets", "Targets", "text"),
+                ("direction", "Direction", "text"), ("target_cells", "Formula cells in targets", "integer"),
+                ("analysed", "Analysed", "integer"), ("approximate", "Approximate", "integer"),
+                ("not_analysed", "Not analysed", "integer"), ("units", "Units done / total", "text"),
+                ("updated_at", "Updated", "datetime"), ("explanation", "Coverage", "text")],
+               [[f.focus_id, f.status, ", ".join(f.targets_resolved), f.request.direction,
+                 f.coverage.target_formula_cells, f.coverage.analysed, f.coverage.approximate,
+                 f.coverage.not_analysed, f"{f.coverage.units_done} / {f.coverage.units_total}",
+                 f.updated_at.isoformat(timespec="seconds"), f.coverage.explanation] for f in focus_here]),
+            _t("focus_units", "Focused analysis units",
+               [("focus_id", "Run", "text"), ("area", "Area", "text"), ("cells", "Formula cells", "integer"),
+                ("approximate", "Approximate", "integer"), ("missing", "No cached value", "integer"),
+                ("depends", "Depend on unknown", "integer"), ("up", "Upstream formulas", "integer"),
+                ("up_sheets", "Upstream by sheet", "text"), ("down", "Downstream formulas", "integer"),
+                ("down_sheets", "Downstream by sheet", "text"), ("inputs_const", "Constant inputs", "integer"),
+                ("inputs_empty", "Empty inputs", "integer"), ("inputs_formula", "Formula inputs", "integer")],
+               [[f.focus_id, u.area, u.formula_cells, u.approximate_cells, u.missing_cache_cells,
+                 u.depends_on_unknown_cells, u.upstream_formulas,
+                 ", ".join(f"{k} {v}" for k, v in u.upstream_by_sheet.items()), u.downstream_formulas,
+                 ", ".join(f"{k} {v}" for k, v in u.downstream_by_sheet.items()), u.inputs.constant_cells,
+                 u.inputs.empty_cells, u.inputs.formula_cells] for f in focus_here for u in f.units],
+               note="Pending units of a partial run are not listed; they are counted as not analysed above.")]))
     sections.append(Section("exceptions", "Approved exceptions", [
         TextBlock("Findings a reviewer approved as intentional. 'stale' means the formula changed or the finding is no "
                   "longer flagged, so the approval no longer applies.", "meta"),
@@ -479,6 +511,9 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
            [[e.finding_key, e.status, e.sheet, e.cell, e.anomaly_class, e.note,
              e.created_at.isoformat(timespec="seconds")] for e in exceptions])]))
     warnings = [f"[{d.level}] {d.code}: {d.message}" for d in x.diagnostics]
+    warnings += [f"[warning] focus_{f.status}: focused analysis {f.focus_id} is {f.status}: "
+                 f"{f.coverage.not_analysed:,} of {f.coverage.target_formula_cells:,} target formula cells not analysed"
+                 for f in focus_here if f.status != "complete"]
     limitations = ["Formulas are analysed as text; no formula is evaluated and no macro is executed.",
                    "Dynamic references (INDIRECT/OFFSET) and names that are formulas are not resolved statically.",
                    "Anomaly classes and sheet roles are structural heuristics, not statements about business meaning.",

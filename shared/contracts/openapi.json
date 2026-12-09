@@ -7412,6 +7412,241 @@
         "title": "FixedDist",
         "type": "object"
       },
+      "FocusCoverage": {
+        "additionalProperties": false,
+        "description": "Distinct formula cells in the targets. analysed + approximate + not_analysed == target_formula_cells.",
+        "properties": {
+          "analysed": {
+            "description": "Cell-level dependencies complete (no dynamic or unresolved reference upstream)",
+            "title": "Analysed",
+            "type": "integer"
+          },
+          "approximate": {
+            "description": "Analysed, but a dynamic or unresolved reference upstream may hide dependencies",
+            "title": "Approximate",
+            "type": "integer"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "fraction_analysed": {
+            "description": "(analysed + approximate) / target_formula_cells",
+            "title": "Fraction Analysed",
+            "type": "number"
+          },
+          "not_analysed": {
+            "description": "In units not run yet (cancelled or still running)",
+            "title": "Not Analysed",
+            "type": "integer"
+          },
+          "outside_targets": {
+            "description": "Formula cells of the workbook outside every target (not part of this focused analysis; the main X-Ray still covers them)",
+            "title": "Outside Targets",
+            "type": "integer"
+          },
+          "target_formula_cells": {
+            "title": "Target Formula Cells",
+            "type": "integer"
+          },
+          "units_done": {
+            "title": "Units Done",
+            "type": "integer"
+          },
+          "units_total": {
+            "title": "Units Total",
+            "type": "integer"
+          },
+          "workbook_formula_cells": {
+            "title": "Workbook Formula Cells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_formula_cells",
+          "analysed",
+          "approximate",
+          "not_analysed",
+          "units_total",
+          "units_done",
+          "fraction_analysed",
+          "workbook_formula_cells",
+          "outside_targets",
+          "explanation"
+        ],
+        "title": "FocusCoverage",
+        "type": "object"
+      },
+      "FocusInputs": {
+        "additionalProperties": false,
+        "description": "Distinct cells read directly by the unit's formulas (single cells and every cell of every range).",
+        "properties": {
+          "constant_cells": {
+            "title": "Constant Cells",
+            "type": "integer"
+          },
+          "empty_cells": {
+            "title": "Empty Cells",
+            "type": "integer"
+          },
+          "formula_cells": {
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "ranges_read": {
+            "title": "Ranges Read",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "formula_cells",
+          "constant_cells",
+          "empty_cells",
+          "ranges_read"
+        ],
+        "title": "FocusInputs",
+        "type": "object"
+      },
+      "FocusUnit": {
+        "additionalProperties": false,
+        "properties": {
+          "approximate_cells": {
+            "description": "Formula cells whose upstream contains a dynamic (INDIRECT/OFFSET) or unresolved reference: their dependencies may be incomplete",
+            "title": "Approximate Cells",
+            "type": "integer"
+          },
+          "area": {
+            "description": "First to last formula cell of the unit (row order)",
+            "title": "Area",
+            "type": "string"
+          },
+          "depends_on_unknown_cells": {
+            "description": "Formula cells that depend (transitively) on a formula without a cached value",
+            "title": "Depends On Unknown Cells",
+            "type": "integer"
+          },
+          "depends_on_unknown_examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On Unknown Examples",
+            "type": "array"
+          },
+          "downstream_by_sheet": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Downstream By Sheet",
+            "type": "object"
+          },
+          "downstream_examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Downstream Examples",
+            "type": "array"
+          },
+          "downstream_formulas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formula cells outside the unit that depend on it",
+            "title": "Downstream Formulas"
+          },
+          "formula_cells": {
+            "title": "Formula Cells",
+            "type": "integer"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/FocusInputs"
+          },
+          "missing_cache_cells": {
+            "title": "Missing Cache Cells",
+            "type": "integer"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "unit_id": {
+            "description": "'<target index>:<chunk index>'; stable for the same request and index",
+            "title": "Unit Id",
+            "type": "string"
+          },
+          "upstream_by_sheet": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Upstream By Sheet",
+            "type": "object"
+          },
+          "upstream_dynamic_examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Upstream Dynamic Examples",
+            "type": "array"
+          },
+          "upstream_formulas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formula cells outside the unit it depends on; None when upstream was not requested",
+            "title": "Upstream Formulas"
+          },
+          "upstream_missing_cache": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Missing Cache"
+          }
+        },
+        "required": [
+          "unit_id",
+          "target",
+          "sheet",
+          "area",
+          "formula_cells",
+          "approximate_cells",
+          "missing_cache_cells",
+          "depends_on_unknown_cells",
+          "depends_on_unknown_examples",
+          "upstream_formulas",
+          "upstream_by_sheet",
+          "upstream_missing_cache",
+          "upstream_dynamic_examples",
+          "downstream_formulas",
+          "downstream_by_sheet",
+          "downstream_examples",
+          "inputs",
+          "seconds"
+        ],
+        "title": "FocusUnit",
+        "type": "object"
+      },
       "FormulaCell": {
         "additionalProperties": false,
         "properties": {
@@ -25267,6 +25502,164 @@
         "title": "XRayExceptionDeleted",
         "type": "object"
       },
+      "XRayFocusRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/FocusCoverage"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "focus_id": {
+            "title": "Focus Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "pending_units": {
+            "description": "unit_id of every unit not run yet",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pending Units",
+            "type": "array"
+          },
+          "request": {
+            "$ref": "#/components/schemas/XRayFocusRequest"
+          },
+          "sha256": {
+            "description": "Workbook hash of the X-Ray the index belongs to; checked before every run",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "stale": {
+            "default": false,
+            "description": "True when a newer X-Ray exists: the result belongs to an older analysis and cannot be resumed",
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "partial",
+              "complete"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "targets_resolved": {
+            "description": "Each target as resolved: 'Sheet!A1:XFD1048576' for a sheet",
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets Resolved",
+            "type": "array"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/FocusUnit"
+            },
+            "title": "Units",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workbook_depends_on_unknown": {
+            "description": "Formula cells in the whole workbook that depend on a formula without a cached value (exact, from the index)",
+            "title": "Workbook Depends On Unknown",
+            "type": "integer"
+          },
+          "workbook_depends_on_unknown_with_cache": {
+            "description": "Of those, cells that have a cached value (it may be stale)",
+            "title": "Workbook Depends On Unknown With Cache",
+            "type": "integer"
+          },
+          "xray_id": {
+            "title": "Xray Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "focus_id",
+          "xray_id",
+          "file_id",
+          "created_at",
+          "updated_at",
+          "sha256",
+          "status",
+          "request",
+          "targets_resolved",
+          "units",
+          "pending_units",
+          "coverage",
+          "workbook_depends_on_unknown",
+          "workbook_depends_on_unknown_with_cache",
+          "method"
+        ],
+        "title": "XRayFocusRecord",
+        "type": "object"
+      },
+      "XRayFocusRequest": {
+        "additionalProperties": false,
+        "description": "Cell-level analysis of chosen sheets or ranges, answered from the stored dependency index (no re-analysis).",
+        "properties": {
+          "direction": {
+            "default": "both",
+            "enum": [
+              "upstream",
+              "downstream",
+              "both"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "list_limit": {
+            "default": 200,
+            "description": "Cells listed per list in each unit",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "List Limit",
+            "type": "integer"
+          },
+          "targets": {
+            "description": "Sheet names ('Calc') or ranges ('Calc!A1:H500', 'Calc!A:C')",
+            "items": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Targets",
+            "type": "array"
+          },
+          "unit_size": {
+            "default": 5000,
+            "description": "Formula cells per unit; each finished unit is saved, so a cancelled run resumes from the next unit",
+            "maximum": 50000.0,
+            "minimum": 100.0,
+            "title": "Unit Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "targets"
+        ],
+        "title": "XRayFocusRequest",
+        "type": "object"
+      },
       "XRayGraphEdge": {
         "additionalProperties": false,
         "properties": {
@@ -28806,6 +29199,180 @@
           }
         },
         "summary": "Withdraw an approved exception",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/focus": {
+      "get": {
+        "operationId": "list_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/XRayFocusRecord"
+                  },
+                  "title": "Response List Xray Focus Api V1 Projects  Project Id  Files  File Id  Xray Focus Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Focused analyses of this workbook, newest first (results of an older X-Ray are marked stale)",
+        "tags": [
+          "workbook-xray"
+        ]
+      },
+      "post": {
+        "operationId": "start_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/XRayFocusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "Start (or resume) a focused cell-level analysis of chosen sheets or ranges from the stored index",
+        "tags": [
+          "workbook-xray"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/files/{file_id}/xray/focus/{focus_id}": {
+      "get": {
+        "operationId": "get_xray_focus_api_v1_projects__project_id__files__file_id__xray_focus__focus_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "focus_id",
+            "required": true,
+            "schema": {
+              "title": "Focus Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XRayFocusRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope"
+          }
+        },
+        "summary": "One focused analysis",
         "tags": [
           "workbook-xray"
         ]

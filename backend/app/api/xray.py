@@ -17,7 +17,8 @@ from app.models.workbook_structure import WorkbookStructureRecord
 from typing import Literal
 
 from app.models.xray import (FormulaPatternComparison, XRayDiffRequest, XRayException, XRayExceptionCreate, XRayExceptionDeleted,
-                             XRayGraphQuery, XRayIndexStatus, XRayNodeHit, XRayRangeDetail, XRayRecord, XRayRequest)
+                             XRayFocusRecord, XRayFocusRequest, XRayGraphQuery, XRayIndexStatus, XRayNodeHit,
+                             XRayRangeDetail, XRayRecord, XRayRequest)
 from app.storage.xray_store import A1_CELL_RE
 
 router = APIRouter(tags=["workbook-xray"])
@@ -48,6 +49,25 @@ def formula_pattern(project_id: str, file_id: str, svc: Svc,
 
 
 Ref = Annotated[str, Query(min_length=3, max_length=400, description="'Sheet!A1' or 'Sheet!A1:B9'")]
+
+
+@router.post("/projects/{project_id}/files/{file_id}/xray/focus", response_model=Job,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Start (or resume) a focused cell-level analysis of chosen sheets or ranges from the stored index")
+def start_xray_focus(project_id: str, file_id: str, svc: Svc, body: XRayFocusRequest) -> Job:
+    return svc.xray.start_focus(project_id, file_id, body)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/focus", response_model=list[XRayFocusRecord],
+            summary="Focused analyses of this workbook, newest first (results of an older X-Ray are marked stale)")
+def list_xray_focus(project_id: str, file_id: str, svc: Svc) -> list[XRayFocusRecord]:
+    return svc.xray.list_focus(project_id, file_id)
+
+
+@router.get("/projects/{project_id}/files/{file_id}/xray/focus/{focus_id}", response_model=XRayFocusRecord,
+            summary="One focused analysis")
+def get_xray_focus(project_id: str, file_id: str, focus_id: str, svc: Svc) -> XRayFocusRecord:
+    return svc.xray.get_focus(project_id, file_id, focus_id)
 
 
 @router.get("/projects/{project_id}/files/{file_id}/xray/index", response_model=XRayIndexStatus,

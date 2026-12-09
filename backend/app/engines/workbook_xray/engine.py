@@ -222,7 +222,13 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
         si, b = t
         priority_areas.append((sheet_titles[si], b))
         priority_labels.append(f"{sheet_titles[si]}!{addr(b[1], b[0])}:{addr(b[3], b[2])}")
-    builder = DependencyGraphBuilder(formula_index, range_expansion_limit, cancel_check, budget, priority_areas)
+    used_extent: dict[str, tuple[int, int]] = {}
+    for sheet in sheet_titles:
+        cells_here = list(cells_by_sheet.get(sheet, {})) + list(wb.constants.get(sheet, {}))
+        if cells_here:
+            used_extent[sheet] = (max(r for r, _c in cells_here), max(c for _r, c in cells_here))
+    builder = DependencyGraphBuilder(formula_index, range_expansion_limit, cancel_check, budget, priority_areas,
+                                     used_extent)
     index = IndexBuilder(sheet_titles) if build_index else None
     range_refs: Counter[str] = Counter()
     empty_refs: set[str] = set()

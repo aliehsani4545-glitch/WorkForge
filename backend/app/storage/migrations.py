@@ -437,4 +437,21 @@ PROJECT_MIGRATIONS: list[MigrationStep] = [
         )""",
         "CREATE INDEX ix_analysis_exports_module ON analysis_exports(module, seq)",
     ),
+    # v19: focused X-Ray analyses (cell-level results for chosen sheets/ranges, answered from the dependency index).
+    # One row per run, updated after every finished unit so a cancelled run resumes where it stopped. Cascades with
+    # its X-Ray record (a newer X-Ray deletes the older index, so older focus results can be read but not resumed).
+    (
+        """CREATE TABLE xray_focus (
+            id TEXT PRIMARY KEY,
+            xray_id TEXT NOT NULL REFERENCES workbook_xrays(id) ON DELETE CASCADE,
+            file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+            request_key TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            status TEXT NOT NULL,
+            record TEXT NOT NULL
+        )""",
+        "CREATE INDEX ix_xray_focus_file ON xray_focus(file_id, updated_at)",
+        "CREATE INDEX ix_xray_focus_request ON xray_focus(xray_id, request_key)",
+    ),
 ]

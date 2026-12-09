@@ -17,6 +17,8 @@ workbook with very many formulas yields a record of several MB (bounded by
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import secrets
 import sqlite3
@@ -31,12 +33,14 @@ from app.engines.workbook_xray import SUPPORTED_EXTENSIONS, compare_formula_patt
 from app.engines.workbook_xray.engine import analyze_workbook_with_index as analyze_workbook
 from app.engines.workbook_xray.index import FORMAT as INDEX_FORMAT
 from app.engines.workbook_xray.index import XRayIndex
+from app.engines.file_intelligence.hashing import sha256_file
+from app.engines.workbook_xray import focus as focus_engine
 from app.jobs.context import JobContext
 from app.jobs.manager import JobRunner
 from app.models.common import Job
-from app.models.xray import (FormulaInconsistency, FormulaPatternComparison, WorkbookXRay, XRayException,
-                             XRayExceptionCreate, XRayGraphQuery, XRayIndexStatus, XRayNodeHit, XRayRangeDetail,
-                             XRayRecord, XRayRequest)
+from app.models.xray import (FormulaInconsistency, FormulaPatternComparison, FocusUnit, WorkbookXRay, XRayException,
+                             XRayExceptionCreate, XRayFocusRecord, XRayFocusRequest, XRayGraphQuery, XRayIndexStatus,
+                             XRayNodeHit, XRayRangeDetail, XRayRecord, XRayRequest)
 from app.storage.audit import AuditService, ProjectDatabases
 from app.storage.db import transaction
 from app.storage.grants import GrantService
@@ -46,6 +50,8 @@ from app.storage.timeutil import to_db, utcnow
 
 XRAY_JOB_KIND = "workbook.xray"
 DIFF_JOB_KIND = "workbook.diff"
+FOCUS_JOB_KIND = "workbook.xray.focus"
+FOCUS_ID_RE = re.compile(r"xfc_[0-9a-f]{16}")
 
 XRAY_ID_RE = re.compile(r"xry_[0-9a-f]{16}")
 A1_CELL_RE = r"^[A-Za-z]{1,3}[0-9]{1,7}$"
@@ -74,6 +80,8 @@ class XRayService:
         self._jobs = jobs
         self._index_cache: OrderedDict[str, XRayIndex] = OrderedDict()
         self._index_lock = threading.Lock()
+        self._focus_graph: tuple[str, focus_engine.FocusGraph] | None = None   # (xray_id, graph): the latest only
+        self._focus_lock = threading.Lock()
 
     # ------------------------------------------------------------- helpers
     def _file_row(self, project_id: str, file_id: str) -> sqlite3.Row:
@@ -250,6 +258,134 @@ class XRayService:
             return self._run_xray(ctx, project_id, file_id, grant_id, params)
 
         return self._jobs.submit(XRAY_JOB_KIND, run, project_id=project_id)
+
+    # ------------------------------------------------------------- focused analysis
+    def start_focus(self, project_id: str, file_id: str, request: XRayFocusRequest) -> Job:
+        """Cell-level analysis of chosen sheets/ranges from the stored index. An unfinished run with the same targets
+        and settings on the latest X-Ray is resumed (finished units are kept); a finished one is returned as is."""
+        row = self._workbook_row(project_id, file_id)
+        record, index = self._index(project_id, file_id)       # NotFoundError index_not_available / not_analyzed
+        focus_engine.resolve_targets(index, request.targets)   # invalid targets fail now, not inside the job
+        grant_id = str(row["grant_id"])
+
+        def run(ctx: JobContext) -> dict[str, Any]:
+            return self._run_focus(ctx, project_id, file_id, grant_id, request)
+
+        return self._jobs.submit(FOCUS_JOB_KIND, run, project_id=project_id)
+
+    def list_focus(self, project_id: str, file_id: str) -> list[XRayFocusRecord]:
+        self._file_row(project_id, file_id)
+        latest = self._latest_xray_id(project_id, file_id)
+        with self._dbs.connect(project_id) as conn:
+            rows = conn.execute("SELECT record FROM xray_focus WHERE file_id = ? ORDER BY updated_at DESC, id",
+                                (file_id,)).fetchall()
+        out = []
+        for r in rows:
+            rec = XRayFocusRecord.model_validate_json(r["record"])
+            out.append(rec.model_copy(update={"stale": rec.xray_id != latest}))
+        return out
+
+    def get_focus(self, project_id: str, file_id: str, focus_id: str) -> XRayFocusRecord:
+        self._file_row(project_id, file_id)
+        if not FOCUS_ID_RE.fullmatch(focus_id):
+            raise NotFoundError("Focused analysis not found", code="focus_not_found")
+        with self._dbs.connect(project_id) as conn:
+            row = conn.execute("SELECT record FROM xray_focus WHERE id = ? AND file_id = ?",
+                               (focus_id, file_id)).fetchone()
+        if row is None:
+            raise NotFoundError("Focused analysis not found", code="focus_not_found")
+        rec = XRayFocusRecord.model_validate_json(row["record"])
+        return rec.model_copy(update={"stale": rec.xray_id != self._latest_xray_id(project_id, file_id)})
+
+    def _latest_xray_id(self, project_id: str, file_id: str) -> str | None:
+        with self._dbs.connect(project_id) as conn:
+            row = conn.execute("SELECT id FROM workbook_xrays WHERE file_id = ? ORDER BY seq DESC LIMIT 1",
+                               (file_id,)).fetchone()
+        return None if row is None else str(row["id"])
+
+    def _graph_for(self, xray_id: str, index: XRayIndex, ctx: JobContext) -> focus_engine.FocusGraph:
+        with self._focus_lock:
+            if self._focus_graph is not None and self._focus_graph[0] == xray_id:
+                return self._focus_graph[1]
+        graph = focus_engine.build_graph(index, ctx.check_cancelled,
+                                         lambda f, m: ctx.report(0.05 + 0.35 * f, m))
+        with self._focus_lock:
+            self._focus_graph = (xray_id, graph)
+        return graph
+
+    def _save_focus(self, project_id: str, rec: XRayFocusRecord, request_key: str, insert: bool = False) -> None:
+        with self._dbs.connect(project_id) as conn:
+            with transaction(conn):
+                if insert:
+                    conn.execute("INSERT INTO xray_focus (id, xray_id, file_id, request_key, created_at, updated_at,"
+                                 " status, record) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                 (rec.focus_id, rec.xray_id, rec.file_id, request_key, to_db(rec.created_at),
+                                  to_db(rec.updated_at), rec.status, rec.model_dump_json()))
+                else:
+                    conn.execute("UPDATE xray_focus SET updated_at = ?, status = ?, record = ? WHERE id = ?",
+                                 (to_db(rec.updated_at), rec.status, rec.model_dump_json(), rec.focus_id))
+
+    def _run_focus(self, ctx: JobContext, project_id: str, file_id: str, grant_id: str,
+                   request: XRayFocusRequest) -> dict[str, Any]:
+        ctx.report(0.0, "Checking that the workbook is unchanged")
+        record, index = self._index(project_id, file_id)
+        path = self._grants.resolve_grant(grant_id)
+        current = sha256_file(path, ctx.check_cancelled)
+        if current != record.sha256:
+            raise ValidationFailed("The workbook has changed since its latest X-Ray (the SHA-256 differs), so the "
+                                   "stored index no longer describes it. Re-analyse the workbook first.",
+                                   code="file_changed", details={"xray_sha256": record.sha256, "file_sha256": current})
+        resolved, units, target_mask = focus_engine.plan_units(index, request)
+        request_key = hashlib.sha256(json.dumps(
+            {"targets": resolved, "direction": request.direction, "unit_size": request.unit_size,
+             "list_limit": request.list_limit}, sort_keys=True).encode("utf-8")).hexdigest()
+        with self._dbs.connect(project_id) as conn:
+            row = conn.execute("SELECT record FROM xray_focus WHERE xray_id = ? AND request_key = ?"
+                               " ORDER BY updated_at DESC LIMIT 1", (record.xray_id, request_key)).fetchone()
+        existing = XRayFocusRecord.model_validate_json(row["record"]) if row is not None else None
+        if existing is not None and existing.status == "complete":
+            return {"focus_id": existing.focus_id, "file_id": file_id, "resumed": False, "already_complete": True}
+        graph = self._graph_for(record.xray_id, index, ctx)
+        now = utcnow()
+        units_done: list[FocusUnit] = list(existing.units) if existing is not None else []
+        done = {u.unit_id for u in units_done}
+        dep_all, dep_cached = focus_engine.unknown_summary(index, graph)
+
+        def snapshot(status: str) -> XRayFocusRecord:
+            order = {u.unit_id: i for i, u in enumerate(units)}
+            return XRayFocusRecord(
+                focus_id=existing.focus_id if existing is not None else rec_id, xray_id=record.xray_id,
+                file_id=file_id, created_at=existing.created_at if existing is not None else now, updated_at=utcnow(),
+                sha256=record.sha256, status=status, request=request, targets_resolved=resolved,  # type: ignore[arg-type]
+                units=sorted(units_done, key=lambda u: order.get(u.unit_id, 0)),
+                pending_units=[u.unit_id for u in units if u.unit_id not in done],
+                coverage=focus_engine.coverage(index, graph, units, done, target_mask),
+                workbook_depends_on_unknown=dep_all, workbook_depends_on_unknown_with_cache=dep_cached,
+                method=focus_engine.METHOD)
+
+        rec_id = existing.focus_id if existing is not None else "xfc_" + secrets.token_hex(8)
+        self._save_focus(project_id, snapshot("running"), request_key, insert=existing is None)
+
+        def on_unit(unit: FocusUnit) -> None:
+            units_done.append(unit)
+            done.add(unit.unit_id)
+            self._save_focus(project_id, snapshot("running"), request_key)
+
+        finished = False
+        try:
+            focus_engine.run_units(index, graph, units, request, done, on_unit, ctx.check_cancelled,
+                                   lambda f, m: ctx.report(0.4 + 0.6 * f, m))
+            finished = True
+        finally:
+            final = snapshot("complete" if finished else "partial")
+            self._save_focus(project_id, final, request_key)
+        self._audit.record_audit(project_id, "user", FOCUS_JOB_KIND, target=file_id,
+                                 details={"focus_id": final.focus_id, "xray_id": record.xray_id,
+                                          "targets": len(resolved), "units": len(units),
+                                          "resumed": existing is not None,
+                                          "fraction_analysed": final.coverage.fraction_analysed})
+        return {"focus_id": final.focus_id, "file_id": file_id, "resumed": existing is not None,
+                "already_complete": False}
 
     def start_diff(self, project_id: str, left_file_id: str, right_file_id: str) -> Job:
         left = self._workbook_row(project_id, left_file_id)
