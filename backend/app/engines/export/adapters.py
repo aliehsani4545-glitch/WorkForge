@@ -19,6 +19,8 @@ from typing import Any
 
 from app.engines.export.document import (BulletBlock, ChartBlock, Column, ExportDocument, KeyValueBlock, Section,
                                          TableBlock, TextBlock, canonical_sha256)
+from app.engines.file_intelligence.cached_values import MISSING_DEFINITION
+from app.engines.workbook_xray.index import FLAG_DYNAMIC
 
 MODULE_LABELS = {
     "workbook_xray": "Workbook X-Ray", "data_studio": "Data Studio", "rule_builder": "Rule Builder",
@@ -141,7 +143,10 @@ def _warnings_section(warnings: list[str], limitations: list[str]) -> Section:
 
 
 # ---------------------------------------------------------------- Workbook X-Ray
-def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str | None = None) -> ExportDocument:
+def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str | None = None,
+                  index: Any = None) -> ExportDocument:
+    """``index``: the record's stored dependency index (XRayIndex) or None. With it, the formula inventory and the
+    list of formulas without a cached value hold every cell; without it they hold what the record lists."""
     x = record.xray
     a = x.analysis
     vs = x.value_states
@@ -166,6 +171,12 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
         reasons.append("This X-Ray was made by an earlier engine version: anomaly classes, cached-value states and "
                        "the architecture view are not available. Re-analyse the workbook to get them.")
         complete = False
+    full_inventory = index is not None and index.formula_count == x.formula_count
+    if full_inventory and x.formulas_truncated:
+        # the record caps its formula list; this export lists every formula from the index, so that reason does
+        # not apply to the file (every other reason, e.g. an exhausted expansion budget, stays)
+        reasons = [r for r in reasons if not (r.startswith("Only ") and "formulas are listed" in r)]
+        complete = not reasons
     by_class = Counter(f.anomaly_class or "unclassified" for f in findings)
     meta: list[tuple[str, Any]] = [
         ("Analysis", "Workbook X-Ray (static formula analysis; nothing evaluated, no macros executed)"),
@@ -376,32 +387,79 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
     # 9 values
     if vs is not None:
         fs = vs.formula_cells
+        if index is not None:
+            rows_m = [[sh, cell, text] for sh, cell, text, _st, _fl in index.formula_rows("missing_cache")]
+            missing_table = _t("missing_cache", f"Formula cells without a cached value (all {len(rows_m):,})",
+                               [("sheet", "Sheet", "text"), ("cell", "Cell", "text"),
+                                ("formula", "Formula", "formula_text")], rows_m,
+                               note="Every formula cell without a stored result, from the dependency index.")
+        else:
+            listed = len(vs.missing_cache_cells)
+            missing_table = _t(
+                "missing_cache", f"Formula cells without a cached value (first {listed:,} of {vs.missing_cache_total:,})",
+                [("cell", "Cell", "text")], [[c] for c in vs.missing_cache_cells],
+                note=None if listed >= vs.missing_cache_total else
+                "Only the cells stored in the record are listed: this X-Ray has no dependency index (re-analyse the "
+                "workbook to list them all).")
+        n_dep, n_dep_listed = vs.depends_on_unknown, len(vs.depends_on_unknown_cells)
+        if n_dep and not n_dep_listed:
+            depends_title = "Formulas depending on unknown values (cells not recorded)"
+            depends_note = "This X-Ray was made before the cells were stored; re-analyse the workbook to list them."
+        elif n_dep_listed < n_dep:
+            depends_title = f"Formulas depending on unknown values (first {n_dep_listed:,} of {n_dep:,})"
+            depends_note = "The record lists at most 5,000 cells; the count above covers all of them."
+        else:
+            depends_title, depends_note = f"Formulas depending on unknown values (all {n_dep:,})", None
         sections.append(Section("values", "Cached values, unknown results and empty cells", [
             TextBlock(vs.explanation, "meta"),
             ChartBlock("value_states", "Formula cells by cached-value state", "hbar", categories=list(fs.keys()),
                        series=[("Formula cells", [float(v) for v in fs.values()])], value_label="formula cells"),
             KeyValueBlock([("Missing cached values (unknown results)", vs.missing_cache_total),
+                           ("Formulas returning empty text (a known value, not missing)",
+                            fs.get("cached_empty_text", 0)),
+                           ("Definition", MISSING_DEFINITION),
                            ("Formulas depending on an unknown value", vs.depends_on_unknown),
                            ("Propagation complete", vs.propagation_complete),
                            ("Empty cells read by single-cell references", vs.referenced_empty_cells),
                            ("Constant cells by kind", ", ".join(f"{k} {v}" for k, v in vs.constant_cells.items()))]),
-            _t("missing_cache", "Formula cells without a cached value (first 200)", [("cell", "Cell", "text")],
-               [[c] for c in vs.missing_cache_cells]),
+            missing_table,
             _t("depends_on_unknown", "Formulas depending on unknown values, by sheet",
                [("sheet", "Sheet", "text"), ("cells", "Formula cells", "integer")],
-               [[k, v] for k, v in vs.depends_on_unknown_by_sheet.items()])]))
+               [[k, v] for k, v in vs.depends_on_unknown_by_sheet.items()]),
+            _t("depends_on_unknown_cells", depends_title, [("cell", "Cell", "text")],
+               [[c] for c in vs.depends_on_unknown_cells], note=depends_note)]))
 
     # 10 formulas, tables, exceptions
-    sections.append(Section("formulas", "Formula inventory", [
-        TextBlock(f"{len(x.formulas):,} of {x.formula_count:,} formula cells are stored in this record"
-                  + (" (the list is capped by max_formulas; every count and finding above covers all formulas)."
-                     if x.formulas_truncated else "."), "warning" if x.formulas_truncated else "meta"),
-        _t("formulas", "Formulas", [("sheet", "Sheet", "text"), ("cell", "Cell", "text"),
-                                    ("formula", "Formula", "formula_text"), ("normalized", "Relative form", "formula_text"),
-                                    ("functions", "Functions", "text"), ("volatile", "Volatile", "boolean"),
-                                    ("dynamic", "Dynamic reference", "boolean"), ("error", "Error literal", "boolean")],
-           [[f.sheet, f.cell, f.formula, f.normalized, ", ".join(f.functions), f.is_volatile,
-             f.has_dynamic_reference, f.has_error_literal] for f in x.formulas])]))
+    formula_cols = [("sheet", "Sheet", "text"), ("cell", "Cell", "text"), ("formula", "Formula", "formula_text"),
+                    ("normalized", "Relative form", "formula_text"), ("functions", "Functions", "text"),
+                    ("volatile", "Volatile", "boolean"), ("dynamic", "Dynamic reference", "boolean"),
+                    ("error", "Error literal", "boolean")]
+    if full_inventory:
+        listed = {(f.sheet, f.cell): f for f in x.formulas}
+        f_rows = []
+        for sh, cell, text, state, flags in index.formula_rows():
+            f = listed.get((sh, cell))
+            f_rows.append([sh, cell, text, f.normalized if f else None, ", ".join(f.functions) if f else None,
+                           f.is_volatile if f else None, bool(flags & FLAG_DYNAMIC),
+                           f.has_error_literal if f else None, state])
+        inventory_text = (f"All {x.formula_count:,} formula cells, read from the dependency index"
+                          + (f". The record itself lists {len(x.formulas):,} (capped by max_formulas): relative form, "
+                             "functions, volatile and error-literal are empty for the others, as only the record holds "
+                             "them." if x.formulas_truncated else "."))
+        sections.append(Section("formulas", "Formula inventory", [
+            TextBlock(inventory_text, "meta"),
+            _t("formulas", f"Formulas (all {x.formula_count:,})",
+               formula_cols + [("cached_state", "Cached value", "text")], f_rows)]))
+    else:
+        sections.append(Section("formulas", "Formula inventory", [
+            TextBlock(f"{len(x.formulas):,} of {x.formula_count:,} formula cells are stored in this record"
+                      + (" (the list is capped by max_formulas and this X-Ray has no dependency index to list the rest; "
+                         "every count and finding above covers all formulas)." if x.formulas_truncated else "."),
+                      "warning" if x.formulas_truncated else "meta"),
+            _t("formulas", "Formulas" + (f" (first {len(x.formulas):,} of {x.formula_count:,})"
+                                         if x.formulas_truncated else ""), formula_cols,
+               [[f.sheet, f.cell, f.formula, f.normalized, ", ".join(f.functions), f.is_volatile,
+                 f.has_dynamic_reference, f.has_error_literal] for f in x.formulas])]))
     sections.append(Section("exceptions", "Approved exceptions", [
         TextBlock("Findings a reviewer approved as intentional. 'stale' means the formula changed or the finding is no "
                   "longer flagged, so the approval no longer applies.", "meta"),

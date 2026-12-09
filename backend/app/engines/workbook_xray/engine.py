@@ -48,6 +48,7 @@ FAST_RANGE_LIMIT = 1_000
 FAST_MAX_EXPANDED = 100_000
 FAST_MAX_LISTED = 10_000
 MAX_LISTED_MISSING = 200
+MAX_LISTED_DEPENDS = 5_000
 CancelCheck = Callable[[], None] | None
 Progress = Callable[[float | None, str | None], None] | None
 MAX_LISTED = 20
@@ -56,6 +57,17 @@ CANCEL_EVERY = 2_000
 
 def _diag(level: DiagnosticLevel, code: str, message: str, location: dict | None = None) -> Diagnostic:
     return Diagnostic(level=level, code=code, message=message, location=location)
+
+
+def _cell_sort_key(node: str) -> tuple[str, int, int]:
+    """'Sheet!B12' -> (sheet, row, column) so that cell lists sort like a spreadsheet, not as text."""
+    sheet, _, cell = node.rpartition("!")
+    letters = cell.rstrip("0123456789")
+    digits = cell[len(letters):]
+    col = 0
+    for ch in letters.upper():
+        col = col * 26 + (ord(ch) - 64)
+    return sheet, int(digits) if digits else 0, col
 
 
 def _listing(items: list[str]) -> str:
@@ -364,6 +376,7 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
             missing_nodes.append(f"{sheet}!{addr(row, col)}")
     constant_states: Counter[str] = Counter(k for consts in wb.constants.values() for k, _t in consts.values())
     depends_unknown: Counter[str] = Counter()
+    depends_unknown_cells: list[str] = []
     propagation = "not_run"
     if mode == "deep" and missing_nodes:
         propagation = "cell_level"
@@ -386,6 +399,7 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
                 continue
             sh, _, ad = n.rpartition("!")
             depends_unknown[sh] += 1
+            depends_unknown_cells.append(n)
     elif mode == "deep":
         propagation = "cell_level"
     dyn_gap = bool(dynamic_cells) or any("cannot be resolved" in r or "could not be resolved" in r
@@ -395,6 +409,7 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
         constant_cells=dict(sorted(constant_states.items())), missing_cache_cells=missing_nodes[:MAX_LISTED_MISSING],
         missing_cache_total=len(missing_nodes), depends_on_unknown=sum(depends_unknown.values()),
         depends_on_unknown_by_sheet=dict(sorted(depends_unknown.items())),
+        depends_on_unknown_cells=sorted(depends_unknown_cells, key=_cell_sort_key)[:MAX_LISTED_DEPENDS],
         referenced_empty_cells=len(empty_refs), referenced_empty_examples=sorted(empty_refs)[:MAX_LISTED],
         propagation_complete=propagation == "cell_level" and not dyn_gap,
         explanation=(

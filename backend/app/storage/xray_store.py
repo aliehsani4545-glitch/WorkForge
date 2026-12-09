@@ -134,6 +134,15 @@ class XRayService:
                 self._index_cache.popitem(last=False)
         return record, index
 
+    def index_for(self, project_id: str, file_id: str, xray_id: str) -> XRayIndex | None:
+        """The stored index of exactly this X-Ray record (an index is keyed by its record), or None if there is none
+        (records made before indexes existed, or an index of another format)."""
+        try:
+            record, index = self._index(project_id, file_id)
+        except NotFoundError:
+            return None
+        return index if record.xray_id == xray_id else None
+
     def index_status(self, project_id: str, file_id: str) -> XRayIndexStatus:
         record = self.latest(project_id, file_id)
         with self._dbs.connect(project_id) as conn:

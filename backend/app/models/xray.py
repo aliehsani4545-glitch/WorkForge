@@ -221,6 +221,9 @@ class ValueStateReport(ApiModel):
     depends_on_unknown: int = Field(description="Formula cells whose cached value depends (transitively) on a formula "
                                                 "without a cached value; their stored value may be stale")
     depends_on_unknown_by_sheet: dict[str, int]
+    depends_on_unknown_cells: list[str] = Field(
+        default_factory=list, description="Formula cells that depend on an unknown value (at most 5,000 listed, sorted); "
+                                          "empty in records made before this was stored")
     referenced_empty_cells: int = Field(description="Distinct empty cells read by single-cell references (empty, not 0)")
     referenced_empty_examples: list[str]
     propagation_complete: bool

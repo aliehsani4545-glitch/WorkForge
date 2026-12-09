@@ -418,3 +418,24 @@ def test_review_findings_current_view_matches_the_findings_tab_filters(client, s
     rows = list(csv.reader(io.StringIO(z.read(next(n for n in z.namelist() if n.endswith(".csv"))).decode("utf-8-sig"))))
     assert [r[0] for r in rows[1:]] == [f.id for f in tab]
     assert "Severity: high" in z.read("README.txt").decode("utf-8")
+
+
+def test_xray_xlsx_lists_every_formula_from_the_stored_index(client, tmp_path):
+    """An analysis with a small max_formulas stores a capped record; the export reads the stored dependency index and
+    still lists every formula and every formula without a cached value."""
+    book = _schedule_book(tmp_path / "Index.xlsx")
+    pid = _project(client, "Export index")["id"]
+    fid = _attach_path(client, pid, book)["id"]
+    assert _xray(client, pid, fid, {"max_formulas": 3})["status"] == "succeeded"
+    stored = client.get(f"{P}/{pid}/files/{fid}/xray").json()["xray"]
+    assert stored["formulas_truncated"] and len(stored["formulas"]) == 3 and stored["formula_count"] > 3
+    job = _export(client, pid, {"module": "workbook_xray", "source": {"kind": "xray", "file_id": fid}, "format": "xlsx"})
+    data, rec = _content(client, pid, job["result"]["export_id"])
+    wb = load_workbook(io.BytesIO(data), read_only=True)
+    formulas = list(wb["Formulas (all " + f"{stored['formula_count']:,})"[:28]].iter_rows(values_only=True))
+    assert len(formulas) == stored["formula_count"] + 1 and formulas[0][-1] == "Cached value"
+    missing_title = next(n for n in wb.sheetnames if n.startswith("Formula cells without a cach"))
+    assert sum(1 for _r in wb[missing_title].iter_rows(values_only=True)) == \
+        stored["value_states"]["missing_cache_total"] + 1
+    report = [r for r in wb["Report"].iter_rows(values_only=True)]
+    assert not any("formulas are listed" in str(r[1]) for r in report if r[0] == "Incomplete because")

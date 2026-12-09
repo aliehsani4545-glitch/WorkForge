@@ -317,3 +317,60 @@ def test_csv_escapes_text_a_spreadsheet_would_run_as_a_formula():
     # the JSON export keeps the exact text
     out = json.loads(render_json(_doc([Section("a", "Svar", [t])]))[0])
     assert out["sections"][0]["blocks"][0]["rows"][0][0].startswith("=HYPERLINK")
+
+
+def test_xray_export_lists_every_formula_and_unknown_from_the_index(tmp_path):
+    """The record caps its formula list (max_formulas); with the stored index the export lists every formula and every
+    formula without a cached value, and the 'only N formulas listed' reason no longer applies to the file."""
+    import openpyxl
+
+    from app.engines.export.adapters import Ctx, xray_document
+    from app.engines.workbook_xray.engine import analyze_workbook_with_index
+    from app.engines.workbook_xray.index import XRayIndex
+    from app.models.xray import XRayRecord, XRayRequest
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Calc"
+    for r in range(1, 21):
+        ws[f"A{r}"] = r
+        ws[f"B{r}"] = f"=A{r}*2"          # openpyxl stores no cached result: every formula is unknown
+    path = tmp_path / "capped.xlsx"
+    wb.save(path)
+    x, idx_bytes = analyze_workbook_with_index(path, max_formulas=5)
+    assert x.formulas_truncated and x.formula_count == 20 and len(x.formulas) == 5
+    assert x.value_states.missing_cache_total == 20 and len(x.value_states.missing_cache_cells) == 20
+    rec = XRayRecord(xray_id="xry_0000000000000003", file_id="pfl_1", project_id="p", created_at=NOW,
+                     sha256=x.sha256, parameters=XRayRequest(max_formulas=5), xray=x)
+
+    without = xray_document(rec, [], Ctx("P", "1.0.0", NOW), "capped.xlsx")
+    assert not without.complete and any("formulas are listed" in r for r in without.status_reasons)
+    t = next(t for t in without.tables() if t.id == "formulas")
+    assert len(t.rows) == 5 and t.title == "Formulas (first 5 of 20)"
+
+    doc = xray_document(rec, [], Ctx("P", "1.0.0", NOW), "capped.xlsx", index=XRayIndex(idx_bytes))
+    assert doc.complete and doc.status_reasons == []
+    formulas = next(t for t in doc.tables() if t.id == "formulas")
+    keys = [c.key for c in formulas.columns]
+    assert len(formulas.rows) == 20 and formulas.title == "Formulas (all 20)"
+    assert [r[keys.index("cell")] for r in formulas.rows[:3]] == ["B1", "B2", "B3"]     # spreadsheet order
+    assert {r[keys.index("cached_state")] for r in formulas.rows} == {"missing_cache"}
+    assert formulas.rows[0][keys.index("normalized")] is not None                      # listed in the record
+    assert formulas.rows[-1][keys.index("normalized")] is None                         # only in the index
+    missing = next(t for t in doc.tables() if t.id == "missing_cache")
+    assert len(missing.rows) == 20 and missing.title.endswith("(all 20)")
+    assert missing.rows[0] == ["Calc", "B1", "=A1*2"]
+    values = next(b for s in doc.sections if s.id == "values" for b in s.blocks if isinstance(b, KeyValueBlock))
+    assert dict(values.items)["Formulas returning empty text (a known value, not missing)"] == 0
+
+
+def test_chart_images_of_an_incomplete_analysis_say_so():
+    from app.engines.export.render_data import render_charts
+
+    incomplete = _doc([Section("a", "T", [_bar()])], complete=False)
+    svg, _notes, ext = render_charts(incomplete, "svg", None)
+    assert ext == "svg" and "INCOMPLETE ANALYSIS" in svg.decode() and "Budget exhausted" in svg.decode()
+    complete = _doc([Section("a", "T", [_bar()])])
+    assert "INCOMPLETE" not in render_charts(complete, "svg", None)[0].decode()
+    png, _n, _e = render_charts(incomplete, "png", None)
+    assert png.startswith(b"\x89PNG")

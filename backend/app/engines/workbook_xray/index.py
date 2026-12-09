@@ -181,6 +181,25 @@ class XRayIndex:
     def formula_text(self, pos: int) -> str:
         return bytes(self.f_text[int(self.f_off[pos]):int(self.f_off[pos + 1])]).decode("utf-8")
 
+    @property
+    def formula_count(self) -> int:
+        return len(self.f_keys)
+
+    def formula_rows(self, state: str | None = None):  # type: ignore[no-untyped-def]
+        """(sheet, cell, formula text, cached-value state, flags) for every formula cell, in sheet/row/column order;
+        only cells in ``state`` when given (e.g. 'missing_cache')."""
+        positions = range(len(self.f_keys))
+        if state is not None:
+            if state not in STATE_CODES:
+                return
+            positions = np.nonzero(self.f_state == STATE_CODES.index(state))[0]
+        col_mask = (1 << 14) - 1
+        for p in positions:
+            k = int(self.f_keys[p])
+            si, row, col = k >> SHEET_SHIFT, (k >> 14) & ROW_MASK, k & col_mask
+            yield (self.sheets[si], addr(row, col), self.formula_text(int(p)), STATE_CODES[int(self.f_state[p])],
+                   int(self.f_flags[p]))
+
     def _cell_node(self, si: int, row: int, col: int, depth: int) -> _Node:
         k = key(si, row, col)
         nid = f"{self.sheets[si]}!{addr(row, col)}"

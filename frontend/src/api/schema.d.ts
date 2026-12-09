@@ -10935,6 +10935,11 @@ export interface components {
             depends_on_unknown_by_sheet: {
                 [key: string]: number;
             };
+            /**
+             * Depends On Unknown Cells
+             * @description Formula cells that depend on an unknown value (at most 5,000 listed, sorted); empty in records made before this was stored
+             */
+            depends_on_unknown_cells?: string[];
             /** Explanation */
             explanation: string;
             /**

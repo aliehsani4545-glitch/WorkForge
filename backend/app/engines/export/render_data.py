@@ -25,6 +25,7 @@ import math
 import re
 import unicodedata
 import zipfile
+from dataclasses import replace
 from typing import Any
 
 from openpyxl import Workbook
@@ -352,6 +353,17 @@ def render_html(doc: ExportDocument, tick: Tick | None = None) -> tuple[bytes, l
 
 
 # ---------------------------------------------------------------- SVG / PNG
+def chart_status(doc: ExportDocument) -> tuple[str, str] | None:
+    """(title prefix, note) stamped on chart images of an incomplete analysis or a filtered view; None otherwise."""
+    if not doc.complete:
+        first = doc.status_reasons[0] if doc.status_reasons else "see the full report"
+        more = f" (+{len(doc.status_reasons) - 1} more reason(s) in the report)" if len(doc.status_reasons) > 1 else ""
+        return "INCOMPLETE ANALYSIS", f"Incomplete analysis: {first}{more}"
+    if doc.mode == "view":
+        return "CURRENT VIEW (FILTERED)", f"Filtered view: {doc.view_description or 'see the report'}"
+    return None
+
+
 def render_charts(doc: ExportDocument, fmt: str, chart_id: str | None) -> tuple[bytes, list[str], str]:
     charts = doc.charts()
     if not charts:
@@ -362,15 +374,19 @@ def render_charts(doc: ExportDocument, fmt: str, chart_id: str | None) -> tuple[
             raise LookupError("unknown_chart")
     notes: list[str] = []
     files: list[tuple[str, bytes]] = []
+    status = chart_status(doc)
     for c in charts:
+        name = slug(c.title)
+        if status:   # a bare chart image must not look complete or unfiltered when the result is not
+            c = replace(c, title=f"{status[0]}: {c.title}", note=status[1] + (f" {c.note}" if c.note else ""))
         if fmt == "svg":
-            files.append((f"{slug(c.title)}.svg", to_svg(c).encode("utf-8")))
+            files.append((f"{name}.svg", to_svg(c).encode("utf-8")))
         else:
             data, unknown = to_png(c)
             if unknown:
                 notes.append(f"Chart '{c.title}': {unknown} character(s) have no glyph in the PNG font and are drawn "
                              "as boxes; the SVG export shows them.")
-            files.append((f"{slug(c.title)}.png", data))
+            files.append((f"{name}.png", data))
     if len(files) == 1:
         return files[0][1], notes, fmt
     buf = io.BytesIO()
