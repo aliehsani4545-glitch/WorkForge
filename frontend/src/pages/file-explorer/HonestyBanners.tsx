@@ -41,7 +41,7 @@ export function HonestyBanners({ inspection }: { inspection: FileInspection }) {
       )}
       {f.missingCachedCount > 0 && (
         <Banner tone="warning" icon={FileWarning} testId="banner-missing-cached">
-          {HONESTY_TEXT.missingCached(f.missingCachedCount)}
+          {HONESTY_TEXT.missingCached(f.missingCachedCount, f.emptyTextCount)}
         </Banner>
       )}
       {f.hasMacros && (

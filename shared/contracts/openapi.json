@@ -11262,11 +11262,24 @@
             "title": "Complete",
             "type": "boolean"
           },
+          "empty_text_cells": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formula cells whose cached result is empty text (a known value). None: not determined (older records counted these as missing)",
+            "title": "Empty Text Cells"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
           },
           "missing_cache_cells": {
+            "description": "Formula cells with no stored result (unknown value). Cached empty text is not counted here",
             "title": "Missing Cache Cells",
             "type": "integer"
           },
@@ -23645,8 +23658,20 @@
             "title": "Formula Cell Count",
             "type": "integer"
           },
+          "formulas_with_empty_text_result": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formula cells whose cached result is empty text (a known value, not missing). None: not determined (records inspected before this was counted, where empty text was counted as missing)",
+            "title": "Formulas With Empty Text Result"
+          },
           "formulas_without_cached_value": {
-            "description": "Formula cells whose cached value is missing (e.g. file never opened in Excel)",
+            "description": "Formula cells whose cached value is missing: no stored result, so the value is unknown (e.g. file never opened in Excel). Cached empty text is NOT counted here",
             "title": "Formulas Without Cached Value",
             "type": "integer"
           },

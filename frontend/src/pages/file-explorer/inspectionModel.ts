@@ -22,9 +22,14 @@ export const HONESTY_TEXT = {
   macros: 'This workbook contains macros. Macros are never executed.',
   heuristic:
     'Header and region detection is heuristic: WorkForge inferred where the header row and data region are. Verify column names and ranges before relying on them.',
-  missingCached: (n: number) =>
+  missingCached: (n: number, emptyText: number | null = 0) =>
     `${n.toLocaleString()} formula ${n === 1 ? 'cell has' : 'cells have'} no cached value (for example, the file was never opened and saved in Excel). ` +
-    'Those cells appear as null here; WorkForge does not calculate them.',
+    'Those cells appear as null here; WorkForge does not calculate them.' +
+    (emptyText === null
+      ? ' This inspection was made before WorkForge told formulas that return empty text apart from missing values, so the number may include them. Re-inspect the file to separate them.'
+      : emptyText > 0
+        ? ` ${emptyText.toLocaleString()} other formula ${emptyText === 1 ? 'cell returns' : 'cells return'} empty text: a known value, not counted as missing.`
+        : ''),
 } as const;
 
 export const SUPPORTED_FORMATS_NOTE = 'Supported: XLSX, XLSM, CSV, TSV, JSON / JSON Lines, Parquet; documents TXT, Markdown, XML, DOCX and PDF (inspected, not loaded as tables). Legacy .xls is planned.';
@@ -33,6 +38,8 @@ export const SUPPORTED_FORMATS_NOTE = 'Supported: XLSX, XLSM, CSV, TSV, JSON / J
 export interface HonestyFlags {
   excelCached: boolean;
   missingCachedCount: number;
+  /** Formulas returning empty text; null when the inspection predates the split (then included in missingCachedCount). */
+  emptyTextCount: number | null;
   hasMacros: boolean;
   heuristic: boolean;
 }
@@ -41,6 +48,7 @@ export function honestyFlags(inspection: FileInspection): HonestyFlags {
   return {
     excelCached: inspection.tables.some((t) => t.value_source === 'excel_cached' || t.value_source === 'mixed'),
     missingCachedCount: inspection.workbook?.formulas_without_cached_value ?? 0,
+    emptyTextCount: inspection.workbook ? (inspection.workbook.formulas_with_empty_text_result ?? null) : 0,
     hasMacros: inspection.workbook?.has_macros === true,
     heuristic: inspection.tables.some((t) => t.detection === 'heuristic'),
   };

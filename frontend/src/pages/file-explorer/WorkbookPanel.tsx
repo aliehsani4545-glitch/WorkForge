@@ -48,6 +48,14 @@ export function WorkbookPanel({ workbook }: { workbook: WorkbookMetadata }) {
         <section aria-label="Workbook counts" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           <Count label="Formula cells" value={workbook.formula_cell_count} />
           <Count label="Formulas missing cached value" value={workbook.formulas_without_cached_value} warn />
+          {workbook.formulas_with_empty_text_result === null || workbook.formulas_with_empty_text_result === undefined ? (
+            <div className="rounded-md border border-line bg-surface-2 px-2.5 py-1.5" data-testid="empty-text-not-determined">
+              <div className="text-[11px] text-fg-subtle">Formulas returning empty text</div>
+              <div className="text-xs text-warning">not separated in this inspection (included in the missing count); re-inspect</div>
+            </div>
+          ) : (
+            <Count label="Formulas returning empty text" value={workbook.formulas_with_empty_text_result} />
+          )}
           <Count label="External links" value={workbook.external_link_count} warn />
           <Count label="Merged ranges" value={workbook.merged_cell_range_count} />
           <Count label="Data validations" value={workbook.data_validation_count} />

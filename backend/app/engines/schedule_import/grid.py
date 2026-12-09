@@ -84,9 +84,12 @@ class Sheet:
     name: str
     state: str
     rows: list[list[Any]]           # values (cached results), padded, 0-based
-    unknown: set[tuple[int, int]]   # 0-based (row, col) formula cells without a cached value
+    unknown: set[tuple[int, int]]   # 0-based (row, col) formula cells without a cached value (or cached as "")
     truncated: bool
     formulas: set[tuple[int, int]] = field(default_factory=set)  # every formula cell, cached or not
+    # 0-based cells of ``unknown`` whose cached result is empty text: a known value elsewhere in WorkForge, kept
+    # unknown here on purpose so that a formula returning "" never becomes a day off without confirmation
+    empty_text: set[tuple[int, int]] = field(default_factory=set)
 
     @property
     def nrows(self) -> int:
@@ -119,7 +122,9 @@ def sheet_states(path: Path) -> dict[str, str]:
     return {s.get("name", ""): s.get("state", "visible") for s in root.iter(f"{ns}sheet")}
 
 
-def read_sheet(values_wb: Any, formulas_wb: Any, name: str, state: str = "visible") -> Sheet:
+def read_sheet(values_wb: Any, formulas_wb: Any, name: str, state: str = "visible",
+               empty_text_cells: set[tuple[int, int]] | None = None) -> Sheet:
+    """``empty_text_cells``: 1-based (row, col) formula cells cached as empty text (cached_values)."""
     ws = values_wb[name]
     max_row = min(ws.max_row or 0, MAX_ROWS)
     max_col = min(ws.max_column or 0, MAX_COLS)
@@ -133,6 +138,7 @@ def read_sheet(values_wb: Any, formulas_wb: Any, name: str, state: str = "visibl
             rows.append(r)
     unknown: set[tuple[int, int]] = set()
     formulas: set[tuple[int, int]] = set()
+    empty: set[tuple[int, int]] = set()
     if rows:
         fws = formulas_wb[name]
         for i, row in enumerate(fws.iter_rows(min_row=1, max_row=max_row, max_col=max_col, values_only=True)):
@@ -144,13 +150,15 @@ def read_sheet(values_wb: Any, formulas_wb: Any, name: str, state: str = "visibl
                     formulas.add((i, j))
                     if rows[i][j] is None:
                         unknown.add((i, j))
-    return Sheet(name, state, rows, unknown, truncated, formulas)
+                        if empty_text_cells and (i + 1, j + 1) in empty_text_cells:
+                            empty.add((i, j))
+    return Sheet(name, state, rows, unknown, truncated, formulas, empty)
 
 
 def transpose(sheet: Sheet) -> Sheet:
     cols = [list(c) for c in zip(*sheet.rows)] if sheet.rows else []
     return Sheet(sheet.name, sheet.state, cols, {(j, i) for i, j in sheet.unknown}, sheet.truncated,
-                 {(j, i) for i, j in sheet.formulas})
+                 {(j, i) for i, j in sheet.formulas}, {(j, i) for i, j in sheet.empty_text})
 
 
 # ------------------------------------------------------------------ axis detection
@@ -206,6 +214,7 @@ class Column:
     unknown: int = 0
     include: bool = True
     formulas: int = 0          # formula cells (cached or not)
+    unknown_empty_text: int = 0  # of ``unknown``: formulas whose cached result is empty text
     note: str | None = None
 
 
@@ -260,6 +269,7 @@ def grids_along(sheet: Sheet, axis: Axis, layout: str, line_name: str) -> list[F
             continue
         col = Column(j, label, vals, filled, unknown)
         col.formulas = sum(1 for i in axis.cells if (i, j) in sheet.formulas)
+        col.unknown_empty_text = sum(1 for i in axis.cells if (i, j) in sheet.empty_text)
         cols.append(col)
     if not cols:
         return []
@@ -397,6 +407,7 @@ def find_long_lists(sheet: Sheet) -> list[Found]:
                 col.filled += 1
             elif v is UNKNOWN:
                 col.unknown += 1
+                col.unknown_empty_text += (i, value_col) in sheet.empty_text
         f = Found("long_list", axis, h, list(people.values()), value_column=value_col, person_column=person_col)
         out.append(f)
         break

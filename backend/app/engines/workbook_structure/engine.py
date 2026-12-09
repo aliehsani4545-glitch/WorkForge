@@ -204,12 +204,15 @@ def analyze_structure(path: Path, *, cancel_check: CancelCheck = None, progress:
         total_states = _add(total_states, s.cell_states)
     unresolved_feats = sum(1 for f in wb.formulas if f.parsed.has_structured or f.parsed.dynamic)
     missing = MissingCacheImpact(
-        missing_cache_cells=total_states.formula_missing_cache, affected_downstream_formulas=stale,
+        missing_cache_cells=total_states.formula_missing_cache, empty_text_cells=wb.empty_text_formulas,
+        affected_downstream_formulas=stale,
         affected_by_sheet=dict(affected_by_sheet.most_common()), rounds=rounds,
         complete=converged and unresolved_feats == 0,
         explanation=(f"{total_states.formula_missing_cache} formula cells have no cached result, so their values are "
                      f"unknown. {stale} other formulas read them (directly or through other formulas) and still "
-                     "carry an older cached value that may no longer match their inputs."),
+                     "carry an older cached value that may no longer match their inputs."
+                     + (f" {wb.empty_text_formulas} formula cells return empty text (\"\"): a known value, not counted "
+                        "as missing." if wb.empty_text_formulas else "")),
         recalculation=RECALC_TEXT)
 
     risks = _risks(wb, sheets, regions, edges, cycles, cell_cycle, pkg, missing, inconsistent, rt, fams,

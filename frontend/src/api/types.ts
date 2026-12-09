@@ -224,7 +224,10 @@ export interface WorkbookMetadata {
   very_hidden_sheets: string[];
   defined_names: DefinedName[];
   formula_cell_count: number;
+  /** Formula cells with no stored result (unknown value). Cached empty text is not counted here. */
   formulas_without_cached_value: number;
+  /** Formula cells whose cached result is empty text (a known value). null/absent: not determined (older inspections counted these as missing). */
+  formulas_with_empty_text_result?: number | null;
   has_macros: boolean;
   external_link_count: number;
   merged_cell_range_count: number;

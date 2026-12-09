@@ -87,6 +87,7 @@ export function workbook(over: Partial<WorkbookMetadata> = {}): WorkbookMetadata
     defined_names: [{ name: 'TaxRate', value: 'Calc!$B$1', scope: null, hidden: false }],
     formula_cell_count: 10,
     formulas_without_cached_value: 0,
+    formulas_with_empty_text_result: 0,
     has_macros: false,
     external_link_count: 0,
     merged_cell_range_count: 1,

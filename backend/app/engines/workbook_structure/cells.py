@@ -18,6 +18,8 @@ import openpyxl
 from openpyxl.utils import range_boundaries
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
+from app.engines.file_intelligence.cached_values import empty_text_formula_cells
+
 from .formulas import ParsedFormula, parse
 
 EMPTY, LITERAL, F_CACHED, F_MISSING, F_ERROR, F_UNRESOLVED, F_UNSUPPORTED = range(7)
@@ -80,6 +82,7 @@ class WorkbookData:
     sheets: list[SheetData]
     formulas: list[FormulaCell]
     sheet_pos: dict[str, int]
+    empty_text_formulas: int | None = None   # formulas whose cached result is empty text; None: not determined
 
 
 def _vtype(v: object) -> int:
@@ -112,6 +115,9 @@ def load(path: Path, cancel_check: CancelCheck = None,
         wb_f = openpyxl.load_workbook(path, read_only=False, keep_vba=False, data_only=False, keep_links=True)
         wb_v = openpyxl.load_workbook(path, read_only=True, keep_vba=False, data_only=True, keep_links=True)
     lookup = {name.upper(): name for name in wb_f.sheetnames}
+    # openpyxl returns None for a cached empty text too; it is a known value, not a missing one
+    empty_text = empty_text_formula_cells(path, list(wb_f.sheetnames), cancel_check)
+    empty_text_seen = 0
     sheets: list[SheetData] = []
     formulas: list[FormulaCell] = []
     worksheets = wb_f.worksheets
@@ -173,6 +179,10 @@ def load(path: Path, cancel_check: CancelCheck = None,
                     v = getattr(c, "value", None)
                     if v is not None:
                         cached[(c.row, c.column)] = v
+            for rc in (empty_text or {}).get(ws.title, ()):
+                if rc not in cached:
+                    cached[rc] = ""
+                    empty_text_seen += 1
             ii: list[int] = []
             jj: list[int] = []
             st_l: list[int] = []
@@ -229,4 +239,5 @@ def load(path: Path, cancel_check: CancelCheck = None,
                 sd.text_len[tl_i, tl_j] = tl_v
         sheets.append(sd)
     wb_v.close()
-    return WorkbookData(sheets=sheets, formulas=formulas, sheet_pos={s.name: s.index for s in sheets})
+    return WorkbookData(sheets=sheets, formulas=formulas, sheet_pos={s.name: s.index for s in sheets},
+                        empty_text_formulas=empty_text_seen if empty_text is not None else None)

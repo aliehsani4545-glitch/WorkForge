@@ -42,6 +42,7 @@ from app.core.errors import NotFoundError, ValidationFailed, WorkForgeError
 from app.engines.cross_validation.providers import (Ambiguous, FileRef, FileResolution, NotFound,
                                                    OptimizationModelRef, ResultRef, ScheduleModelRef)
 from app.engines.datasets import LoadedTable, list_tables, load_table
+from app.engines.file_intelligence.cached_values import empty_text_formula_cells
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.optimization.model import fingerprint_model
 from app.models.optimization import SavedOptimizationModel
@@ -70,6 +71,7 @@ class ProjectVerificationContext:
         self._tables: dict[tuple[str, str], LoadedTable] = {}
         self._xrays: dict[str, XRayRecord | None] = {}
         self._workbooks: dict[str, Any] = {}
+        self._empty_text: dict[str, dict[str, set[tuple[int, int]]]] = {}
         self.used_files: dict[str, str | None] = {}
         self.stale_xrays: dict[str, dict[str, str]] = {}
 
@@ -232,9 +234,17 @@ class ProjectVerificationContext:
         if title is None:
             raise NotFoundError(f"Sheet {sheet!r} not found in {f['name']}", code="sheet_not_found")
         ws = wb[title]
+        value = None
         for r in ws.iter_rows(min_row=row, max_row=row, min_col=col, max_col=col, values_only=True):
-            return r[0] if r else None
-        return None
+            value = r[0] if r else None
+            break
+        if value is None:
+            # openpyxl reads a formula's cached empty text as None too; that is a known value ("")
+            if file_id not in self._empty_text:
+                self._empty_text[file_id] = empty_text_formula_cells(self._path(file_id)) or {}
+            if (row, col) in self._empty_text[file_id].get(title, set()):
+                return ""
+        return value
 
     def get_schedule_model(self, model_id: str) -> ScheduleModelRef | None:
         if not isinstance(model_id, str):

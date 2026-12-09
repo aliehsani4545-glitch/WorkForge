@@ -187,7 +187,11 @@ class SheetStructure(ApiModel):
 
 
 class MissingCacheImpact(ApiModel):
-    missing_cache_cells: int
+    missing_cache_cells: int = Field(description="Formula cells with no stored result (unknown value). Cached empty "
+                                                 "text is not counted here")
+    empty_text_cells: int | None = Field(
+        default=None, description="Formula cells whose cached result is empty text (a known value). None: not "
+                                  "determined (older records counted these as missing)")
     affected_downstream_formulas: int = Field(description="Formulas with a cached value that depend on an unknown value")
     affected_by_sheet: dict[str, int]
     rounds: int

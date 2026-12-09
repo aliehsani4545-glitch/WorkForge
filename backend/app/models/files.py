@@ -111,7 +111,12 @@ class WorkbookMetadata(ApiModel):
     defined_names: list[DefinedName]
     formula_cell_count: int
     formulas_without_cached_value: int = Field(
-        description="Formula cells whose cached value is missing (e.g. file never opened in Excel)")
+        description="Formula cells whose cached value is missing: no stored result, so the value is unknown (e.g. "
+                    "file never opened in Excel). Cached empty text is NOT counted here")
+    formulas_with_empty_text_result: int | None = Field(
+        default=None,
+        description="Formula cells whose cached result is empty text (a known value, not missing). None: not "
+                    "determined (records inspected before this was counted, where empty text was counted as missing)")
     has_macros: bool = Field(description="vbaProject present. Macros are NEVER executed.")
     external_link_count: int
     merged_cell_range_count: int

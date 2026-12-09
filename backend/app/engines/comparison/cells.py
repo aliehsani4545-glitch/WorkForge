@@ -31,6 +31,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.core.errors import ValidationFailed
+from app.engines.file_intelligence.cached_values import empty_text_formula_cells
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.workbook_xray.loader import check_path
 from app.models.comparison import (CellChange, CellSnapshot, MovedRow, RowAlignment, SheetCellSummary,
@@ -95,6 +96,18 @@ def _read(path: Path, data_only: bool, cap: int, cancel: Callable[[], None] | No
         return order, sheets, truncated
     finally:
         wb.close()
+
+
+def _add_empty_text(path: Path, formulas: dict[str, Cells], values: dict[str, Cells],
+                    cancel: Callable[[], None] | None) -> None:
+    """Formula cells whose cached result is empty text get the value "" (openpyxl reads them as None, which would
+    make them look unknown). See cached_values.MISSING_DEFINITION."""
+    empty = empty_text_formula_cells(path, list(formulas), cancel)
+    for sheet, cells in (empty or {}).items():
+        f_cells, v_cells = formulas.get(sheet, {}), values.setdefault(sheet, {})
+        for rc in cells:
+            if rc in f_cells and rc not in v_cells:
+                v_cells[rc] = ("", "s")
 
 
 def _formula_text(entry: Any) -> str | None:
@@ -244,6 +257,8 @@ def compare_workbook_cells(left: Path, right: Path, *, max_cells_per_sheet: int 
     _, l_v, l_vt = _read(left, True, max_cells_per_sheet, cancel_check)
     r_order, r_f, r_ft = _read(right, False, max_cells_per_sheet, cancel_check)
     _, r_v, r_vt = _read(right, True, max_cells_per_sheet, cancel_check)
+    _add_empty_text(left, l_f, l_v, cancel_check)
+    _add_empty_text(right, r_f, r_v, cancel_check)
 
     order = list(l_order) + [s for s in r_order if s not in set(l_order)]
     sheets: list[SheetCellSummary] = []

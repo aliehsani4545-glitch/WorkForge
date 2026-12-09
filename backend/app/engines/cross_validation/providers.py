@@ -113,7 +113,8 @@ class VerificationContext(Protocol):
         """Excel's cached value of ``sheet!cell`` (openpyxl ``data_only=True``).
 
         Returns ``None`` when the cell has no cached value (empty, or a formula
-        never calculated/saved by Excel). Raises ``NotFoundError`` (code
+        without a stored result). A formula whose cached result is empty text
+        returns ``""`` (a known value). Raises ``NotFoundError`` (code
         ``sheet_not_found``) for an unknown sheet and ``ValidationFailed`` for an
         invalid address or a non-workbook file.
         """

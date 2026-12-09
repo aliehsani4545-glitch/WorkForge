@@ -18,6 +18,7 @@ from typing import Any
 from openpyxl.utils import get_column_letter as L
 
 from app.core.errors import ValidationFailed
+from app.engines.file_intelligence.cached_values import empty_text_formula_cells
 from app.engines.file_intelligence.hashing import sha256_file
 from app.engines.schedule_import.grid import (UNKNOWN, Found, Sheet, as_date, find_axes, find_long_lists,
                                               grids_along, open_books, read_sheet, sheet_states, transpose)
@@ -160,7 +161,12 @@ def _candidate(found: Found, sheet: Sheet, layout: str) -> GridCandidate:
     if axis.duplicate_days:
         uncertainties.append(f"{axis.duplicate_days} days appear more than once; the first occurrence is used")
     if unknown:
-        uncertainties.append(f"{unknown} formula cells have no cached value: they stay unknown (never 'off')")
+        et = sum(c.unknown_empty_text for c in found.columns)
+        if et:
+            uncertainties.append(f"{unknown - et} formula cells have no cached value and {et} formula cells return "
+                                 "empty text; schedule import keeps both unknown (never 'off') until you confirm")
+        else:
+            uncertainties.append(f"{unknown} formula cells have no cached value: they stay unknown (never 'off')")
     if empty:
         uncertainties.append(f"{empty} empty cells: you must confirm whether empty means 'off' or 'unknown'")
     if axis.span_days > MAX_DAYS:
@@ -213,6 +219,7 @@ def propose(path: Path, file_id: str, file_name: str,
     sha = sha256_file(path)
     states = sheet_states(path)
     values_wb, formulas_wb = open_books(path)
+    empty_text = empty_text_formula_cells(path) or {}
     found: list[Detected] = []
     warnings_: list[str] = []
     try:
@@ -224,7 +231,7 @@ def propose(path: Path, file_id: str, file_name: str,
                 progress(k / max(1, len(names)), f"Scanning sheet {k + 1} of {len(names)}")
             if values_wb[name].__class__.__name__ != "ReadOnlyWorksheet":
                 continue  # chart sheets
-            sheet = read_sheet(values_wb, formulas_wb, name, states.get(name, "visible"))
+            sheet = read_sheet(values_wb, formulas_wb, name, states.get(name, "visible"), empty_text.get(name))
             found.extend(detect_sheet(sheet))
     finally:
         values_wb.close()

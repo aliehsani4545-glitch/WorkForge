@@ -6355,9 +6355,17 @@ export interface components {
              * @description False if references could not be resolved (dynamic references, names)
              */
             complete: boolean;
+            /**
+             * Empty Text Cells
+             * @description Formula cells whose cached result is empty text (a known value). None: not determined (older records counted these as missing)
+             */
+            empty_text_cells?: number | null;
             /** Explanation */
             explanation: string;
-            /** Missing Cache Cells */
+            /**
+             * Missing Cache Cells
+             * @description Formula cells with no stored result (unknown value). Cached empty text is not counted here
+             */
             missing_cache_cells: number;
             /**
              * Recalculation
@@ -11326,8 +11334,13 @@ export interface components {
             /** Formula Cell Count */
             formula_cell_count: number;
             /**
+             * Formulas With Empty Text Result
+             * @description Formula cells whose cached result is empty text (a known value, not missing). None: not determined (records inspected before this was counted, where empty text was counted as missing)
+             */
+            formulas_with_empty_text_result?: number | null;
+            /**
              * Formulas Without Cached Value
-             * @description Formula cells whose cached value is missing (e.g. file never opened in Excel)
+             * @description Formula cells whose cached value is missing: no stored result, so the value is unknown (e.g. file never opened in Excel). Cached empty text is NOT counted here
              */
             formulas_without_cached_value: number;
             /**

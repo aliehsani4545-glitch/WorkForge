@@ -62,6 +62,7 @@ from app.engines.file_intelligence.delimited import (
     repair_header,
     sniff_delimiter,
 )
+from app.engines.file_intelligence.cached_values import empty_text_formula_cells
 from app.engines.file_intelligence.engine import DOCUMENT_EXTENSIONS, SUPPORTED_EXTENSIONS
 from app.engines.file_intelligence.excel import (
     _header_names,
@@ -83,6 +84,7 @@ from app.models.files import Diagnostic, DiagnosticLevel, FileFormat, InferredTy
 
 CancelCheck = Callable[[], None] | None
 ValueSource = Literal["literal", "excel_cached", "mixed"]
+EMPTY_TEXT_FORMULA = 2   # formula flag for a cell whose cached result is empty text (truthy, like 1 = formula)
 
 
 @dataclass
@@ -405,7 +407,8 @@ def _load_excel(path: Path, table_id: str, cancel_check: CancelCheck) -> LoadedT
         width = max_col - min_col + 1
         wb_v = _load_workbook(path, data_only=True, read_only=True, diagnostics=diagnostics)
         values: list[tuple[Any, ...]] = []
-        flags: list[tuple[bool, ...]] = []
+        flags: list[tuple[int, ...]] = []   # 0 no formula, 1 formula, EMPTY_TEXT_FORMULA formula cached as ""
+        empty_text = (empty_text_formula_cells(path, [ws.title], cancel_check) or {}).get(ws.title, set())
         for offset, row in enumerate(wb_v[ws.title].iter_rows(
                 min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col,
                 values_only=True)):
@@ -414,7 +417,8 @@ def _load_excel(path: Path, table_id: str, cancel_check: CancelCheck) -> LoadedT
             r = min_row + offset
             row = tuple(row) + (None,) * (width - len(row)) if len(row) < width else tuple(row[:width])
             values.append(row)
-            flags.append(tuple((r, c) in formula_coords for c in range(min_col, max_col + 1)))
+            flags.append(tuple(EMPTY_TEXT_FORMULA if (r, c) in empty_text else int((r, c) in formula_coords)
+                               for c in range(min_col, max_col + 1)))
         grid = _SheetGrid(min_row, min_col, values, flags)
 
         if target_tbl is None:
@@ -456,7 +460,7 @@ def _load_excel(path: Path, table_id: str, cancel_check: CancelCheck) -> LoadedT
 
         n = len(names)
         kept: list[Sequence[Any]] = []
-        formula_cells = literal_cells = missing_cached = empty = 0
+        formula_cells = literal_cells = missing_cached = empty_text_cached = empty = 0
         for vals, flg in zip(data_v, data_f, strict=True):
             vals = list(vals[:n]) + [None] * (n - len(vals))
             flg = list(flg[:n]) + [False] * (n - len(flg))
@@ -466,7 +470,10 @@ def _load_excel(path: Path, table_id: str, cancel_check: CancelCheck) -> LoadedT
             for v, f in zip(vals, flg, strict=True):
                 if f:
                     formula_cells += 1
-                    missing_cached += v is None
+                    if v is None and f == EMPTY_TEXT_FORMULA:
+                        empty_text_cached += 1    # a known result (empty text), still null in the table
+                    elif v is None:
+                        missing_cached += 1
                 elif v is not None:
                     literal_cells += 1
             kept.append(vals)
@@ -480,8 +487,13 @@ def _load_excel(path: Path, table_id: str, cancel_check: CancelCheck) -> LoadedT
         if missing_cached:
             diagnostics.append(Diagnostic(
                 level=DiagnosticLevel.warning, code="formula_values_missing", location=loc,
-                message=(f"{missing_cached} formula cell(s) have no cached value and are treated "
-                         "as null.")))
+                message=(f"{missing_cached} formula cell(s) have no cached value (their result is unknown) and "
+                         "are treated as null.")))
+        if empty_text_cached:
+            diagnostics.append(Diagnostic(
+                level=DiagnosticLevel.info, code="formula_values_empty_text", location=loc,
+                message=(f"{empty_text_cached} formula cell(s) return empty text; that is a known value, not a "
+                         "missing one. Like empty cells they are null in the table.")))
         value_source: ValueSource = ("literal" if formula_cells == 0 else
                                      "excel_cached" if literal_cells == 0 else "mixed")
         df, types = frame_from_python_rows(names, kept, loc, diagnostics, cancel_check)

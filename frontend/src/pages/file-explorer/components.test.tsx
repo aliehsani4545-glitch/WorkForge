@@ -28,6 +28,18 @@ describe('HonestyBanners', () => {
     expect(screen.getByTestId('banner-missing-cached').textContent).toContain('7 formula cells have no cached value');
   });
 
+  it('keeps empty-text results apart from missing values', () => {
+    render(<HonestyBanners inspection={xlsxInspection({}, { formulas_without_cached_value: 7, formulas_with_empty_text_result: 3 })} />);
+    const text = screen.getByTestId('banner-missing-cached').textContent ?? '';
+    expect(text).toContain('7 formula cells have no cached value');
+    expect(text).toContain('3 other formula cells return empty text: a known value, not counted as missing');
+  });
+
+  it('says that an older inspection may include empty-text results in the missing count', () => {
+    render(<HonestyBanners inspection={xlsxInspection({}, { formulas_without_cached_value: 7, formulas_with_empty_text_result: null })} />);
+    expect(screen.getByTestId('banner-missing-cached').textContent).toContain('the number may include them. Re-inspect the file');
+  });
+
   it('shows the macros banner', () => {
     render(<HonestyBanners inspection={xlsxInspection({}, { has_macros: true })} />);
     expect(screen.getByText(HONESTY_TEXT.macros)).toBeTruthy();

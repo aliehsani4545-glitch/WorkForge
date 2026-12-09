@@ -35,7 +35,7 @@ from app.models.xray import (
 
 from .anomalies import CLASS_ORDER, MAX_RUN_BREAK_SCAN, classify, run_breaks
 from .architecture import build_architecture
-from .cached import read_cached_states
+from app.engines.file_intelligence.cached_values import read_cached_states
 from .formula import ParsedFormula, parse_formula
 from .graph import MAX_EXPANDED_CELLS, DependencyGraphBuilder, resolve
 from .index import FLAG_DYNAMIC, FLAG_PARSE_ERROR, FLAG_UNRESOLVED, IndexBuilder, parse_target

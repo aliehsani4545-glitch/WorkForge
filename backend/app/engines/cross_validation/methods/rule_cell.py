@@ -93,8 +93,8 @@ def cell_value_check(params: dict[str, Any], ctx: VerificationContext, file: Fil
     actual = ctx.read_cell_cached_value(file_id, sheet, cell)
     fname = file.name if file else file_id
     if actual is None:
-        raise NotVerifiable(f"{sheet}!{cell} in {fname} has no cached value (empty, or a formula never "
-                            "calculated and saved by Excel).",
+        raise NotVerifiable(f"{sheet}!{cell} in {fname} has no cached value (an empty cell, or a formula without a "
+                            "stored result, so its value is unknown).",
                             ["Open and save the workbook in Excel so formula results are cached, or choose "
                              "a cell with a value"],
                             tested_proposition=prop, data_references=[ref], limitations=limitations)

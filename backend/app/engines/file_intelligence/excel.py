@@ -11,7 +11,10 @@ Safety and honesty
   (``data_only=True``, read-only streaming). Profiles and previews use the
   cached values. Files written by tools other than Excel (e.g. openpyxl) often
   have *no* cached values; those cells are null and counted in
-  ``formulas_without_cached_value``.
+  ``formulas_without_cached_value``. A formula whose cached result is empty
+  text is *not* missing (openpyxl also returns None for it): an XML pass
+  (``cached_values.empty_text_formula_cells``) separates the two and counts it
+  in ``formulas_with_empty_text_result``.
 
 Memory trade-off
 ----------------
@@ -56,6 +59,7 @@ from app.models.files import (
     WorkbookMetadata,
 )
 
+from .cached_values import MISSING_DEFINITION, empty_text_formula_cells
 from .jsonsafe import to_json_safe
 from .profiling import CANCEL_EVERY_ROWS, ProfileResult, profile_python_rows
 from .result import CancelCheck, FormatResult, Progress
@@ -188,8 +192,11 @@ def _inspect_loaded(path: Path, fmt: FileFormat, wb_f: Any, wb_v: Any, has_macro
     defined: list[DefinedName] = [
         DefinedName(name=name, value=str(dn.attr_text), scope=None, hidden=bool(dn.hidden))
         for name, dn in wb_f.defined_names.items()]
-    formula_total = missing_total = merged_total = dv_total = cf_total = 0
+    formula_total = missing_total = empty_text_total = merged_total = dv_total = cf_total = 0
     missing_cells: list[str] = []
+    # openpyxl returns None both for a missing cached value and for a cached empty text; the XML pass tells them
+    # apart (see cached_values.MISSING_DEFINITION). None means the split could not be made.
+    empty_text = empty_text_formula_cells(path, [ws.title for ws in wb_f.worksheets], cancel_check)
 
     for chart in wb_f.chartsheets:
         diagnostics.append(Diagnostic(
@@ -238,6 +245,7 @@ def _inspect_loaded(path: Path, fmt: FileFormat, wb_f: Any, wb_v: Any, has_macro
 
         values: list[tuple[Any, ...]] = []
         flags: list[tuple[bool, ...]] = []
+        sheet_empty_text = empty_text.get(ws.title, set()) if empty_text is not None else set()
         ws_v = wb_v[ws.title]
         for offset, row in enumerate(ws_v.iter_rows(min_row=min_row, max_row=max_row, min_col=min_col,
                                                     max_col=max_col, values_only=True)):
@@ -249,7 +257,9 @@ def _inspect_loaded(path: Path, fmt: FileFormat, wb_f: Any, wb_v: Any, has_macro
             for c_off, is_f in enumerate(f_row):
                 if is_f:
                     formula_total += 1
-                    if row[c_off] is None:
+                    if row[c_off] is None and (r, min_col + c_off) in sheet_empty_text:
+                        empty_text_total += 1     # a known result: empty text, not a missing value
+                    elif row[c_off] is None:
                         missing_total += 1
                         if len(missing_cells) < MAX_LISTED_CELLS:
                             missing_cells.append(f"{ws.title}!{get_column_letter(min_col + c_off)}{r}")
@@ -339,6 +349,18 @@ def _inspect_loaded(path: Path, fmt: FileFormat, wb_f: Any, wb_v: Any, has_macro
                      "as missing (null) in previews and profiles, which does not mean empty or zero. "
                      "Recalculate a copy in Excel or LibreOffice to obtain them; WorkForge never "
                      "recalculates or runs macros.")))
+    if empty_text_total:
+        diagnostics.append(Diagnostic(
+            level=DiagnosticLevel.info, code="formula_values_empty_text",
+            location={"total": empty_text_total},
+            message=(f"{empty_text_total} formula cell(s) have a cached result of empty text (\"\"). That is a known "
+                     "value, not a missing one, so they are not counted as missing; like empty cells, they show as "
+                     "empty in previews and profiles. " + MISSING_DEFINITION)))
+    if formula_total and empty_text is None:
+        diagnostics.append(Diagnostic(
+            level=DiagnosticLevel.warning, code="empty_text_not_separated",
+            message=("The workbook's cell XML could not be read, so formulas that return empty text could not be "
+                     "told apart from formulas without a cached value; both are counted as missing.")))
     ext = len(getattr(wb_f, "_external_links", []) or [])
     if ext:
         diagnostics.append(Diagnostic(
@@ -352,7 +374,9 @@ def _inspect_loaded(path: Path, fmt: FileFormat, wb_f: Any, wb_v: Any, has_macro
     workbook = WorkbookMetadata(
         sheet_names=list(wb_f.sheetnames), hidden_sheets=hidden, very_hidden_sheets=very_hidden,
         defined_names=defined, formula_cell_count=formula_total,
-        formulas_without_cached_value=missing_total, has_macros=has_macros,
+        formulas_without_cached_value=missing_total,
+        formulas_with_empty_text_result=empty_text_total if empty_text is not None else None,
+        has_macros=has_macros,
         external_link_count=ext, merged_cell_range_count=merged_total,
         data_validation_count=dv_total, conditional_format_count=cf_total, properties=properties)
     return FormatResult(format=fmt, tables=tables, diagnostics=diagnostics, workbook=workbook)

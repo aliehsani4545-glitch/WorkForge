@@ -54,6 +54,9 @@ function Overview({ s }: { s: WorkbookStructure }) {
         <Stat label="Formulas" value={formulas.toLocaleString()} />
         <Stat label="Formula families" value={s.formula_family_total.toLocaleString()} hint="Formulas with the same relative (R1C1) form" />
         <Stat label="Without cached value" value={st.formula_missing_cache.toLocaleString()} hint="Unknown values: never treated as empty or zero" />
+        <Stat label="Returning empty text"
+          value={s.missing_cache.empty_text_cells === null || s.missing_cache.empty_text_cells === undefined ? 'not separated (re-analyse)' : s.missing_cache.empty_text_cells.toLocaleString()}
+          hint="Formulas whose cached result is empty text: a known value, not missing. Records analysed before this was separated include them in 'Without cached value'." />
         <Stat label="Downstream of unknowns" value={s.missing_cache.affected_downstream_formulas.toLocaleString()} hint="Formulas with a cached value that depend on an unknown value" />
         <Stat label="Cross-sheet dependencies" value={String(s.dependency_edges.length)} />
         <Stat label="Sheet loops" value={String(s.sheet_cycles.length)} hint="Sheets that read each other; not by itself a circular reference" />

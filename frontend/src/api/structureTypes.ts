@@ -102,6 +102,8 @@ export interface SheetStructure {
 
 export interface MissingCacheImpact {
   missing_cache_cells: number;
+  /** Formula cells whose cached result is empty text (a known value). null/absent: older record, counted as missing. */
+  empty_text_cells?: number | null;
   affected_downstream_formulas: number;
   affected_by_sheet: Record<string, number>;
   rounds: number;
