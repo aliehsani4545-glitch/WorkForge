@@ -243,3 +243,19 @@ def test_empty_gap_with_typed_inputs_stays_low(tmp_path):
     x = analyze_workbook(save(tmp_path, build))
     f = [b for b in x.run_breaks if b.cell == "O17"]
     assert f and f[0].anomaly_class == "low" and "inputs_absent" not in f[0].signals
+
+
+def test_single_cell_reading_past_an_empty_source_keeps_its_class(tmp_path):
+    """One cell whose intended source row is still empty and that reads the next row instead: a broken copy, even
+    though the pattern's target is empty."""
+    def build(wb):
+        src = wb.active
+        src.title = "Src"
+        for r in range(2, 22):
+            if r != 11:                        # row 11 of the source has no data yet
+                src[f"A{r}"] = r
+        view = wb.create_sheet("View")
+        for r in range(2, 22):
+            view[f"B{r}"] = f"=Src!A{r}*2" if r != 11 else "=Src!A12*2"
+    x = analyze_workbook(save(tmp_path, build))
+    assert classes(x, "B11", "View") == {"high"} and "skips_empty_cell" not in signals(x, "B11", "View")

@@ -16,8 +16,8 @@ Role rules (first match wins; thresholds are the module constants):
   - otherwise -> ``log_history``: recorded values that no formula reads (low; alternatives: an output written by
     macros, or an input read only by macros).
 * c >= 0.8 (constant-heavy) and D >= 1:
-  - C <= 2,000 and D >= 3 -> ``configuration`` (high when D >= 5, else medium): a small block of values many sheets
-    read;
+  - C <= 2,000 and D >= 3 -> ``configuration`` (high when D >= 5 and P <= 1, else medium): a small block of values
+    many sheets read;
   - otherwise -> ``input`` (high when P = 0 and c >= 0.9, else medium).
 * P = 0 and D >= 1 -> ``input`` (medium).
 * F > 0, P >= 1, D >= 1 and a hub (b >= 0.5 * max_b > 0, or P >= 3 and D >= 2) -> ``central_calculation`` (high
@@ -139,7 +139,8 @@ def classify_sheet(s: SheetSummary, precedents: list[str], dependents: list[str]
                       "a log, a history or a register")
     elif share >= CONSTANT_HEAVY:
         if c <= CONFIG_MAX_CONSTANTS and d >= CONFIG_MIN_READERS:
-            role, conf = "configuration", "high" if d >= 5 else "medium"
+            # a settings block that itself reads several sheets is less clearly configuration: at most medium
+            role, conf = "configuration", "high" if d >= 5 and p <= 1 else "medium"
             alternatives = ["input"]
             ev.append(f"a small block of mostly constants ({c} cells) that {d} sheets read: settings or parameters")
         else:

@@ -22,8 +22,8 @@ Classes (``AnomalyClass``)
                         or gaps forming a section boundary; the run's own formulas read the cell through a fixed
                         ($) reference (a header or key of the run); a label formula (text from fixed cells only)
                         at the start or end; an overall total of the same data the run splits by category; a
-                        totals row in which this column keeps its own column formula; a reference that skips an
-                        empty cell the run's pattern would read; an empty gap where the inputs the formula would
+                        totals row in which this column keeps its own column formula; a consistent column/row whose
+                        reference skips an empty cell the run's pattern would read; an empty gap where the inputs the formula would
                         read are absent or computed.
 
 Signals used (all derived from the formula text and cell positions; nothing is evaluated):
@@ -401,7 +401,9 @@ def classify(f: FormulaInconsistency, cells: SheetCells, min_neighbors: int,
         return done("likely_intentional", f"At the {position} of the run, the formula totals the same fixed range "
                                           "that the run's conditional aggregates (SUMIFS, COUNTIFS, ...) split by "
                                           "category: an overall total, not a copied formula.")
-    if diff == "offset_only":
+    if diff == "offset_only" and own_orth >= ORTH_MIN:
+        # only for a whole consistent column/row: a single cell whose intended source is still empty is the classic
+        # broken copy and keeps its class
         skipped = _skips_empty(f.normalized, f.expected_normalized, row, col, occupied)
         if skipped is not None:
             signals.append("skips_empty_cell")
