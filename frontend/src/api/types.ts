@@ -538,7 +538,7 @@ export interface ValueStateReport {
   missing_cache_total: number;
   depends_on_unknown: number;
   depends_on_unknown_by_sheet: Record<string, number>;
-  /** Formula cells depending on an unknown value (at most 5,000; absent in older records). */
+  /** Cached formula values that may be stale: the formula reads a formula without a cached value (at most 5,000; absent in older records). */
   depends_on_unknown_cells?: string[];
   referenced_empty_cells: number;
   referenced_empty_examples: string[];

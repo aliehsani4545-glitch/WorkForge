@@ -218,7 +218,7 @@ class ValueStateReport(ApiModel):
     constant_cells: dict[str, int] = Field(description="number / zero / text / empty_text / bool / error")
     missing_cache_cells: list[str] = Field(description="Formula cells without a cached value (at most 200 listed)")
     missing_cache_total: int
-    depends_on_unknown: int = Field(description="Formula cells whose cached value depends (transitively) on a formula "
+    depends_on_unknown: int = Field(description="Formula cells WITH a cached value that depends (transitively) on a formula "
                                                 "without a cached value; their stored value may be stale")
     depends_on_unknown_by_sheet: dict[str, int]
     depends_on_unknown_cells: list[str] = Field(
@@ -491,8 +491,12 @@ class FocusUnit(ApiModel):
                                                "unresolved reference: their dependencies may be incomplete")
     missing_cache_cells: int
     depends_on_unknown_cells: int = Field(description="Formula cells that depend (transitively) on a formula "
-                                                      "without a cached value")
+                                                      "without a cached value, whether or not they have a cached "
+                                                      "value themselves")
     depends_on_unknown_examples: list[str]
+    depends_on_unknown_with_cache: int = Field(0, description="Of depends_on_unknown_cells, those that have a cached "
+                                                              "value: it may be stale. This is the same measure as "
+                                                              "the X-Ray's value_states.depends_on_unknown")
     upstream_formulas: int | None = Field(description="Formula cells outside the unit it depends on; None when "
                                                       "upstream was not requested")
     upstream_by_sheet: dict[str, int]

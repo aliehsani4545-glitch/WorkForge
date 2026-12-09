@@ -45,9 +45,20 @@ datorn. Programmets menyer är på engelska.
   formeln ändras blir godkännandet *stale*.
 - I **Dependency explorer** söker du på en cell, ett område eller ett blad. Där ser du vad cellen läser (upstream)
   och vad som läser den (downstream), till det djup du väljer. Hela grafen ritas aldrig upp.
+- I **Focused analysis** väljer du blad eller områden (till exempel `Kalkyl!A1:H500`). Du får varje formel uppåt
+  och nedåt i kedjan, vilka celler som beror på ett okänt värde, och vilka konstanta och tomma celler som läses.
+  - Analysen svarar ur beroendeindexet som sparades med X-Ray-analysen. Arbetsboken analyseras inte om, men
+    filens SHA-256 kontrolleras först. En ändrad fil vägras.
+  - Körningen har förlopp och kan avbrytas. Färdiga delar sparas, så du kan fortsätta (*Resume*) där den stannade.
+  - Täckningen visar analyserade, ungefärliga (beror på en dynamisk referens som INDIRECT) och icke analyserade
+    celler var för sig.
+  - Ett resultat från en äldre X-Ray-analys märks *older X-Ray* och kan läsas men inte fortsättas.
 - **Coverage and values** visar hur fullständig analysen är och vilka formler som saknar sparat värde. Ett saknat
-  värde räknas som okänt, aldrig som 0.
-- **Architecture** visar bladens roller och flaskhalsar. Rollerna är strukturella gissningar, inte affärsbetydelse.
+  värde räknas som okänt, aldrig som 0. *Saknat* betyder att filen inte har något sparat resultat. En formel vars
+  sparade resultat är tom text har ett känt värde och räknas för sig. File Explorer, X-Ray och Structure räknar
+  likadant.
+- **Architecture** visar bladens roller och flaskhalsar. Varje roll har en säkerhet (hög, medel eller låg),
+  alternativ och den evidens den bygger på. Rollerna är strukturella gissningar, inte affärsbetydelse.
 - Under *Analysis options* väljer du läge:
   - **Deep** är grundligare men kan ändå bli ofullständigt i mycket stora arbetsböcker, när
     expansionsbudgeten tar slut. Resultatet säger då att analysen är ofullständig.

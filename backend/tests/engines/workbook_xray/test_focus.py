@@ -73,6 +73,7 @@ def test_upstream_downstream_unknown_and_inputs_are_exact(tmp_path):
     assert u.downstream_formulas == 2 and u.downstream_by_sheet == {"Out": 2}
     # every Calc cell reads an unknown except the ten A-cells, which read constants only
     assert u.depends_on_unknown_cells == 1 and u.depends_on_unknown_examples == ["Calc!B1"]
+    assert u.depends_on_unknown_with_cache == 0       # no formula here has a cached value (openpyxl writes none)
     # direct inputs: Input!A1:A10 (10 constants, read by A1:A10 and by B2's range), Input!A11:A20 (10 empty),
     # Calc!A1:A10 (10 formulas, read by B1)
     assert (u.inputs.constant_cells, u.inputs.empty_cells, u.inputs.formula_cells) == (10, 10, 10)
@@ -135,3 +136,48 @@ def test_workbook_unknown_summary_counts_cells_with_and_without_cache(tmp_path):
     # every formula lacks a cached value; the ones that read another formula depend on an unknown
     total, cached = F.unknown_summary(idx, g)
     assert cached == 0 and total == 4          # Calc!B1, Out!A1, Out!A2, Side!A2 (INDIRECT reads nothing static)
+
+
+def test_with_cache_count_is_the_records_possibly_stale_measure(tmp_path):
+    """Two measures, two labels: cells that read an unknown value at all, and of those the ones with a cached value
+    (possibly stale). Summed over every sheet, the second equals the X-Ray record's value_states.depends_on_unknown."""
+    from app.engines.workbook_xray.engine import analyze_workbook_with_index as analyze
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Calc"
+    ws["A1"] = "=1+1"                              # will lose its cached value below
+    ws["A2"] = "=A1*2"
+    ws["A3"] = "=A2+1"
+    ws["B1"] = "=5"
+    path = tmp_path / "cache.xlsx"
+    wb.save(path)
+    _set_cached(path, {"A2": "4", "A3": "5", "B1": "5"})   # A1 has no cached value; A2 and A3 have stale-risk ones
+    x, idx_bytes = analyze(path)
+    idx = XRayIndex(idx_bytes)
+    assert x.value_states.missing_cache_total == 1 and x.value_states.depends_on_unknown == 2
+    g, units, mask, done, got = run(idx, XRayFocusRequest(targets=["Calc"]))
+    u = got[0]
+    assert (u.missing_cache_cells, u.depends_on_unknown_cells, u.depends_on_unknown_with_cache) == (1, 2, 2)
+    assert F.unknown_summary(idx, g) == (2, 2)
+
+
+def _set_cached(path: Path, values: dict[str, str]) -> None:
+    """Write cached results into the sheet XML (openpyxl stores none), so the fixture has known cached values."""
+    import re
+    import shutil
+    import zipfile
+
+    tmp = path.with_suffix(".tmp")
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                text = data.decode("utf-8")
+                for cell, v in values.items():
+                    text, n = re.subn(rf'(<c r="{cell}"[^>]*>)(<f>[^<]*</f>)(<v>[^<]*</v>|<v />)?',
+                                      rf"\1\2<v>{v}</v>", text)
+                    assert n == 1, cell
+                data = text.encode("utf-8")
+            dst.writestr(item, data)
+    shutil.move(tmp, path)

@@ -320,6 +320,7 @@ def analyze_unit(idx: XRayIndex, g: FocusGraph, unit: UnitPlan, request: XRayFoc
         approximate_cells=int(g.tainted[pos].sum()),
         missing_cache_cells=int(np.sum(idx.f_state[pos] == STATE_CODES.index("missing_cache"))),
         depends_on_unknown_cells=int(dep.sum()), depends_on_unknown_examples=examples(dep),
+        depends_on_unknown_with_cache=int(np.sum(dep[pos] & (idx.f_state[pos] != STATE_CODES.index("missing_cache")))),
         upstream_formulas=up_n, upstream_by_sheet=up_sheets, upstream_missing_cache=up_missing,
         upstream_dynamic_examples=up_dyn, downstream_formulas=down_n, downstream_by_sheet=down_sheets,
         downstream_examples=down_ex, inputs=_inputs(g, pos, area_ids), seconds=round(time.perf_counter() - started, 3))

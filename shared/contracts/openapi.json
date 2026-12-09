@@ -7521,7 +7521,7 @@
             "type": "string"
           },
           "depends_on_unknown_cells": {
-            "description": "Formula cells that depend (transitively) on a formula without a cached value",
+            "description": "Formula cells that depend (transitively) on a formula without a cached value, whether or not they have a cached value themselves",
             "title": "Depends On Unknown Cells",
             "type": "integer"
           },
@@ -7531,6 +7531,12 @@
             },
             "title": "Depends On Unknown Examples",
             "type": "array"
+          },
+          "depends_on_unknown_with_cache": {
+            "default": 0,
+            "description": "Of depends_on_unknown_cells, those that have a cached value: it may be stale. This is the same measure as the X-Ray's value_states.depends_on_unknown",
+            "title": "Depends On Unknown With Cache",
+            "type": "integer"
           },
           "downstream_by_sheet": {
             "additionalProperties": {
@@ -22911,7 +22917,7 @@
             "type": "object"
           },
           "depends_on_unknown": {
-            "description": "Formula cells whose cached value depends (transitively) on a formula without a cached value; their stored value may be stale",
+            "description": "Formula cells WITH a cached value that depends (transitively) on a formula without a cached value; their stored value may be stale",
             "title": "Depends On Unknown",
             "type": "integer"
           },

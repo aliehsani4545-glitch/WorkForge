@@ -18,7 +18,7 @@ function record(over: Partial<XRayFocusRecord> = {}): XRayFocusRecord {
     request: { targets: ['Calc'], direction: 'both', unit_size: 100, list_limit: 200 }, targets_resolved: ['Calc!A1:XFC1048576'],
     units: [{
       unit_id: '0:0', target: 'Calc!A1:XFC1048576', sheet: 'Calc', area: 'Calc!A1:B10', formula_cells: 100, approximate_cells: 0,
-      missing_cache_cells: 3, depends_on_unknown_cells: 2, depends_on_unknown_examples: ['Calc!B1'], upstream_formulas: 5,
+      missing_cache_cells: 3, depends_on_unknown_cells: 2, depends_on_unknown_examples: ['Calc!B1'], depends_on_unknown_with_cache: 1, upstream_formulas: 5,
       upstream_by_sheet: { Input: 5 }, upstream_missing_cache: 1, upstream_dynamic_examples: [], downstream_formulas: 7,
       downstream_by_sheet: { Out: 7 }, downstream_examples: ['Out!A1'],
       inputs: { formula_cells: 4, constant_cells: 10, empty_cells: 6, ranges_read: 2 }, seconds: 0.01,

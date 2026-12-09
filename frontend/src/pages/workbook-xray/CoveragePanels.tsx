@@ -101,14 +101,14 @@ export function ValueStatesPanel({ xray }: { xray: WorkbookXRay }) {
       <KeyValueList items={[
         { label: 'Formulas without a cached value', value: `${v.missing_cache_total.toLocaleString()} (unknown, never treated as 0)` },
         { label: 'Formulas returning empty text', value: `${(v.formula_cells.cached_empty_text ?? 0).toLocaleString()} (a known value, not missing)` },
-        { label: 'Formulas depending on an unknown value', value: v.propagation_complete ? v.depends_on_unknown.toLocaleString() : `${v.depends_on_unknown.toLocaleString()} (propagation not complete: Fast mode or limits)` },
+        { label: 'Cached values that may be stale (the formula reads a formula without a cached value)', value: v.propagation_complete ? v.depends_on_unknown.toLocaleString() : `${v.depends_on_unknown.toLocaleString()} (propagation not complete: Fast mode or limits)` },
         { label: 'Empty cells read by formulas', value: v.referenced_empty_cells.toLocaleString() },
       ]} />
       {v.missing_cache_cells.length > 0 && (
         <p className="text-xs text-fg-muted">Without a cached value, e.g.: {v.missing_cache_cells.slice(0, 20).join(', ')}{v.missing_cache_total > 20 ? ' …' : ''} The export lists every one.</p>
       )}
       {(v.depends_on_unknown_cells?.length ?? 0) > 0 && (
-        <p className="text-xs text-fg-muted" data-testid="depends-on-unknown-cells">Depending on an unknown value: {v.depends_on_unknown_cells!.slice(0, 20).join(', ')}{v.depends_on_unknown > 20 ? ' …' : ''}</p>
+        <p className="text-xs text-fg-muted" data-testid="depends-on-unknown-cells">Possibly stale: {v.depends_on_unknown_cells!.slice(0, 20).join(', ')}{v.depends_on_unknown > 20 ? ' …' : ''}</p>
       )}
     </div>
   );

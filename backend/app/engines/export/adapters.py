@@ -414,13 +414,13 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
                 "workbook to list them all).")
         n_dep, n_dep_listed = vs.depends_on_unknown, len(vs.depends_on_unknown_cells)
         if n_dep and not n_dep_listed:
-            depends_title = "Unknown-dependent formula cells (not recorded)"
+            depends_title = "Possibly stale cached values (not recorded)"
             depends_note = "This X-Ray was made before the cells were stored; re-analyse the workbook to list them."
         elif n_dep_listed < n_dep:
-            depends_title = f"Unknown-dependent formula cells (first {n_dep_listed:,} of {n_dep:,})"
+            depends_title = f"Possibly stale cached values (first {n_dep_listed:,} of {n_dep:,})"
             depends_note = "The record lists at most 5,000 cells; the count above covers all of them."
         else:
-            depends_title, depends_note = f"Unknown-dependent formula cells (all {n_dep:,})", None
+            depends_title, depends_note = f"Possibly stale cached values (all {n_dep:,})", None
         sections.append(Section("values", "Cached values, unknown results and empty cells", [
             TextBlock(vs.explanation, "meta"),
             ChartBlock("value_states", "Formula cells by cached-value state", "hbar", categories=list(fs.keys()),
@@ -429,12 +429,13 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
                            ("Formulas returning empty text (a known value, not missing)",
                             fs.get("cached_empty_text", 0)),
                            ("Definition", MISSING_DEFINITION),
-                           ("Formulas depending on an unknown value", vs.depends_on_unknown),
+                           ("Cached values that may be stale (the formula reads an unknown value)",
+                            vs.depends_on_unknown),
                            ("Propagation complete", vs.propagation_complete),
                            ("Empty cells read by single-cell references", vs.referenced_empty_cells),
                            ("Constant cells by kind", ", ".join(f"{k} {v}" for k, v in vs.constant_cells.items()))]),
             missing_table,
-            _t("depends_on_unknown", "Formulas depending on unknown values, by sheet",
+            _t("depends_on_unknown", "Stale-risk cells by sheet",
                [("sheet", "Sheet", "text"), ("cells", "Formula cells", "integer")],
                [[k, v] for k, v in vs.depends_on_unknown_by_sheet.items()]),
             _t("depends_on_unknown_cells", depends_title, [("cell", "Cell", "text")],
@@ -491,12 +492,14 @@ def xray_document(record: Any, exceptions: list[Any], ctx: Ctx, file_name: str |
             _t("focus_units", "Focused analysis units",
                [("focus_id", "Run", "text"), ("area", "Area", "text"), ("cells", "Formula cells", "integer"),
                 ("approximate", "Approximate", "integer"), ("missing", "No cached value", "integer"),
-                ("depends", "Depend on unknown", "integer"), ("up", "Upstream formulas", "integer"),
+                ("depends", "Read an unknown value (all)", "integer"),
+                ("depends_cached", "Of those with a cached value (may be stale)", "integer"),
+                ("up", "Upstream formulas", "integer"),
                 ("up_sheets", "Upstream by sheet", "text"), ("down", "Downstream formulas", "integer"),
                 ("down_sheets", "Downstream by sheet", "text"), ("inputs_const", "Constant inputs", "integer"),
                 ("inputs_empty", "Empty inputs", "integer"), ("inputs_formula", "Formula inputs", "integer")],
                [[f.focus_id, u.area, u.formula_cells, u.approximate_cells, u.missing_cache_cells,
-                 u.depends_on_unknown_cells, u.upstream_formulas,
+                 u.depends_on_unknown_cells, u.depends_on_unknown_with_cache, u.upstream_formulas,
                  ", ".join(f"{k} {v}" for k, v in u.upstream_by_sheet.items()), u.downstream_formulas,
                  ", ".join(f"{k} {v}" for k, v in u.downstream_by_sheet.items()), u.inputs.constant_cells,
                  u.inputs.empty_cells, u.inputs.formula_cells] for f in focus_here for u in f.units],

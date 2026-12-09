@@ -120,6 +120,8 @@ export interface FocusUnit {
   missing_cache_cells: number;
   depends_on_unknown_cells: number;
   depends_on_unknown_examples: string[];
+  /** Of those, cells with a cached value (it may be stale): the same measure as value_states.depends_on_unknown. */
+  depends_on_unknown_with_cache?: number;
   upstream_formulas: number | null;
   upstream_by_sheet: Record<string, number>;
   upstream_missing_cache: number | null;

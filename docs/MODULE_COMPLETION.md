@@ -155,6 +155,18 @@ These are not a registry module. They are the workbook items of the completion r
 - Anomaly classes and sheet roles are structural heuristics, not statements about what the workbook means.
 - INDIRECT/OFFSET with computed arguments stay unresolved, so their dependencies are marked incomplete.
 
+### 6a. Consistency, classifier review and focused analysis (branch `xray-consistency`)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| One definition of a missing cached value | done: *missing* = no stored result; cached empty text is a known value, counted apart. File inspection, X-Ray, Structure and the verification context share one function. On the real workbook all three engines now report the same missing and empty-text counts (before: 30,620 / 20,257 / 30,620) | `tests/engines/test_cached_value_definition.py`, regression `consistency` block |
+| Never a misleading total | done: "cached values that may be stale" (a cached formula reads an unknown value) and "reads an unknown value" (with or without its own cache) have separate labels and fields | `test_with_cache_count_is_the_records_possibly_stale_measure` |
+| Review of medium/low findings | done privately, cell by cell, without changing the workbook; none was a real error, one is a harmless redundant condition. Six structural patterns are now classed likely intentional, each tested with a near miss that keeps its class | `tests/engines/workbook_xray/test_classifier_rules.py` |
+| Sheet roles with derivation and confidence | done: confidence, alternatives, name hint, hidden support as a flag, method text; macro workbooks get "values written by macros" alternatives | `test_advanced.py` architecture tests, `xray2Panels.test.tsx` |
+| Deeper analysis of chosen areas | done: focused analysis from the stored index (upstream, downstream, unknown dependence, direct inputs), in units with progress, cancel and resume; SHA-256 checked first; stale after re-analysis; coverage analysed / approximate / not analysed must add up | `tests/engines/workbook_xray/test_focus.py`, `tests/test_xray_focus_api.py`, `FocusPanel.test.tsx` |
+| Export completeness | done: every formula and every missing-cache cell listed from the index; focus runs in their own section that never changes completeness; partial runs add a warning; chart images of incomplete analyses stamped | `test_xray_xlsx_lists_every_formula_from_the_stored_index`, `test_export_lists_focus_runs_with_their_own_coverage_and_keeps_partial_warnings`, regression `exports.validation` |
+| Reproducible regression on a copy | done: two runs in separate processes give equal digests of findings, sheet dependencies and roles; the original is unchanged | `docs/evidence/real_workbook_regression_2026-12-09_consistency.json` |
+
 ## 7. Universal analysis export (all 12 modules)
 
 | Requirement | Status | Evidence |

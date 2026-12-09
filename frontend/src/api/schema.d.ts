@@ -5107,11 +5107,17 @@ export interface components {
             area: string;
             /**
              * Depends On Unknown Cells
-             * @description Formula cells that depend (transitively) on a formula without a cached value
+             * @description Formula cells that depend (transitively) on a formula without a cached value, whether or not they have a cached value themselves
              */
             depends_on_unknown_cells: number;
             /** Depends On Unknown Examples */
             depends_on_unknown_examples: string[];
+            /**
+             * Depends On Unknown With Cache
+             * @description Of depends_on_unknown_cells, those that have a cached value: it may be stale. This is the same measure as the X-Ray's value_states.depends_on_unknown
+             * @default 0
+             */
+            depends_on_unknown_with_cache: number;
             /** Downstream By Sheet */
             downstream_by_sheet: {
                 [key: string]: number;
@@ -11100,7 +11106,7 @@ export interface components {
             };
             /**
              * Depends On Unknown
-             * @description Formula cells whose cached value depends (transitively) on a formula without a cached value; their stored value may be stale
+             * @description Formula cells WITH a cached value that depends (transitively) on a formula without a cached value; their stored value may be stale
              */
             depends_on_unknown: number;
             /** Depends On Unknown By Sheet */

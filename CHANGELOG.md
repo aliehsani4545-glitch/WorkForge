@@ -1,5 +1,52 @@
 # Changelog
 
+## [Unreleased] - X-Ray consistency, classifier review and focused analysis (branch `xray-consistency`)
+
+Prompted by a review of a real export (the workbook itself is private and is not part of the repository).
+
+- **One definition of a missing cached value** (`37109dd`):
+  - A formula's cached value is *missing* only when the file stores no result. A cached empty text result is a known
+    value.
+  - File inspection, X-Ray and Workbook Structure used to disagree: two engines also counted empty text as missing.
+    On the reviewed workbook, about a third of the "missing" cells were empty text.
+  - All three engines and the verification context now use one function, and the empty-text count is shown beside
+    the missing count.
+  - Records analysed before this change keep their old counts until the file is inspected or analysed again.
+    Structure's "affected downstream" count is lower, because empty-text cells are no longer treated as unknown.
+- **Export completeness** (`8d3fc83`):
+  - With the stored dependency index, the X-Ray XLSX lists every formula (with its cached-value state) and every
+    formula without a cached value, not only the capped list in the record. Without an index, the titles say
+    "first N of M".
+  - New table of formula cells that depend on an unknown value.
+  - PNG and SVG charts of an incomplete analysis or a filtered view are stamped as such.
+- **Sheet roles with evidence** (`8f85ee6`):
+  - Every role has a confidence (high, medium or low), alternatives and the name hint used. Hidden support is a flag
+    beside the role, not a role.
+  - The method is described in the app and in the export. Roles are structural guesses, never business meaning.
+  - A workbook with macros gets "values written by macros" as an alternative where it applies.
+- **Classifier** (`07c258d`, `243d322`):
+  - Six structural patterns behind formula deviations are recognised as likely intentional: the anchor of a run, a
+    label formula, a category total, a reference that skips a whole empty column, a transposed run, and a totals
+    line with its own formula.
+  - Each pattern is tested together with a near miss that must keep its class.
+  - Configuration confidence is capped when a sheet also reads other sheets.
+  - The medium and low findings of the reviewed workbook were checked one by one in a private review. None was a
+    real error; one is a harmless redundant condition.
+- **Focused analysis** (`b82a45a`):
+  - Cell-level upstream and downstream analysis of chosen sheets or ranges, answered from the stored index. It also
+    shows unknown-value dependence and the direct inputs.
+  - Runs as a job with progress and cancel. Finished units are saved, so a cancelled run resumes with the rest.
+  - The file's SHA-256 is checked first, and a changed file is refused. Results of an older X-Ray are marked stale.
+  - Coverage counts analysed, approximate (because of a dynamic reference) and not analysed cells separately.
+  - New tab in the X-Ray viewer, and a section of its own in the export that never changes the X-Ray's completeness.
+  - A whole-column priority range now reserves expansion budget only for its used rows.
+- **Regression script:** `scripts/real_workbook_regression.py` now also checks:
+  - that the engines agree on missing, empty-text, hidden-sheet and sheet counts;
+  - reproducible digests of findings, sheet dependencies and roles (`--repeat`);
+  - focused coverage over every sheet;
+  - the written XLSX and PDF: unique tab names, every formula and missing-cache row, incompleteness and warnings
+    carried, PDF row caps labelled, and chart stamps.
+
 ## [Unreleased] - Workbook X-Ray 2.0 and universal analysis export (branch `xray-advanced-export`)
 
 - **Workbook X-Ray 2.0, backend** (`427c75e`):

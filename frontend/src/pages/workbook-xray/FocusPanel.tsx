@@ -49,7 +49,8 @@ const unitCols: ReadonlyArray<Column<FocusUnit>> = [
   { key: 'cells', header: 'Formula cells', align: 'right', render: (u) => u.formula_cells.toLocaleString() },
   { key: 'approx', header: 'Approximate', align: 'right', render: (u) => u.approximate_cells.toLocaleString() },
   { key: 'missing', header: 'No cached value', align: 'right', render: (u) => u.missing_cache_cells.toLocaleString() },
-  { key: 'dep', header: 'Depend on unknown', align: 'right', render: (u) => u.depends_on_unknown_cells.toLocaleString() },
+  { key: 'dep', header: 'Read an unknown value (all)', align: 'right', render: (u) => u.depends_on_unknown_cells.toLocaleString() },
+  { key: 'dep_cached', header: 'Of those with a cached value (may be stale)', align: 'right', render: (u) => (u.depends_on_unknown_with_cache ?? 0).toLocaleString() },
   { key: 'up', header: 'Upstream formulas', align: 'right', render: (u) => (u.upstream_formulas === null ? '—' : u.upstream_formulas.toLocaleString()) },
   { key: 'down', header: 'Downstream formulas', align: 'right', render: (u) => (u.downstream_formulas === null ? '—' : u.downstream_formulas.toLocaleString()) },
   {
