@@ -28,6 +28,52 @@
 - **Not established:** compatibility with workbooks in general. One real workbook and synthetic data passing does
   not show that other real workbooks work; each new kind of workbook needs its own regression run.
 
+## X-Ray consistency, classifier review and focused analysis (2026-12-09, branch `xray-consistency`, code at `3094991`)
+
+Every row is a complete run after the last code change.
+
+| Suite | Result |
+|---|---|
+| Backend | **1348 passed, 1 skipped, 0 failed**. The skipped test needs symlinks, which this machine does not permit. The first attempt stopped at collection: Windows application control blocked one compiled module of `statsmodels` once (`DLL load failed … programkontrollprincip`). The same unchanged file imported normally right after, and the complete rerun is the result shown. No security setting was changed |
+| Frontend (vitest) | **302 passed** (40 files) |
+| Desktop | **56 passed** |
+| Typecheck, `check:api-types`, `export_openapi.py --check` | clean |
+| Native imports (`check-native-imports.py`) | 19/19; no new dependencies |
+| e2e, dev build | **23 passed** (5.4 min) |
+| Real-workbook regression (`docs/evidence/real_workbook_regression_2026-12-09_consistency.json`) | two runs on a temporary copy in separate processes, one of them with `--repeat`; every step and every check passed |
+
+What the regression checks on the real workbook:
+- **Cross-engine consistency:** file inspection, X-Ray and Structure agree on formulas (136,957), missing cached
+  values, empty-text results, hidden sheets and sheets. Before this branch, the missing counts were 30,620, 20,257
+  and 30,620.
+- **Reproducible results:** digests of findings with their class, sheet dependencies and sheet roles are equal across
+  the two processes and within the repeat. All deep counts except time are equal.
+- **Focused coverage:** every sheet with formulas, in 46 units. 136,957 cells analysed, 0 approximate and 0 not
+  analysed, so the coverage adds up. Missing-cache cells and possibly stale cached values are equal to the record.
+- **The written export:**
+  - XLSX: 25 unique tab names, all 136,957 formula rows and every missing-cache row, and sheet names with å/ä/ö
+    unchanged.
+  - The incompleteness reason and every warning are in the Report tab.
+  - PDF: the 4 tables longer than 1,500 rows are labelled as cut, and the pages show the INCOMPLETE banner.
+  - All SVG charts are stamped INCOMPLETE ANALYSIS.
+- **The original file:** its SHA-256 was the same before and after, and so was the copy's. The hash itself is not
+  published.
+
+New tests:
+- `test_focus.py`: closures, unknown dependence (both measures), inputs, dynamic references giving approximate
+  cells, cancel and resume, overlapping targets, invalid targets.
+- `test_xray_focus_api.py`: run, list, already complete, cancel then resume keeping finished units, a changed file
+  refused, stale after re-analysis, invalid target, no X-Ray, the v18 to v19 migration, and the export section.
+- `test_classifier_rules.py`: the six patterns, each with a near miss.
+- `test_cached_value_definition.py`: one definition across the engines.
+- Architecture confidence tests, the whole-column priority reservation, `FocusPanel.test.tsx` and
+  `xray2Panels.test.tsx`.
+
+Not established:
+- **Installed build and offline:** neither was rerun for this branch.
+- **One workbook:** the real-workbook checks cover one workbook. The classifier rules were written after reviewing
+  its findings, so they are tested on synthetic near misses as well, not only on that workbook.
+
 ## Workbook X-Ray 2.0 and universal analysis export (2026-12-07, branch `xray-advanced-export`, code at `02b99bb`)
 
 Every row below is a complete run on this branch, after the last change to that suite's code.
