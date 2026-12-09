@@ -60,6 +60,22 @@ def _diag(level: DiagnosticLevel, code: str, message: str, location: dict | None
     return Diagnostic(level=level, code=code, message=message, location=location)
 
 
+def _occupied_lookup(sheet: str, by_upper: list[tuple[str, str]], cells_by_sheet: dict[str, SheetCells],
+                     constants: dict) -> Callable[[str, int, int], bool | None]:
+    """Whether a cell holds a formula or a constant. The qualifier is the text a normalized formula writes before
+    '!' (upper case, possibly with operator text in front); '' is the formula's own sheet. None = sheet not known."""
+    def occupied(qualifier: str, row: int, col: int) -> bool | None:
+        if qualifier:
+            q = qualifier.upper().strip("'")
+            name = next((s for up, s in by_upper if q.endswith(up)), None)
+            if name is None:
+                return None
+        else:
+            name = sheet
+        return (row, col) in cells_by_sheet.get(name, {}) or (row, col) in constants.get(name, {})
+    return occupied
+
+
 def _has_vba(path: Path) -> bool:
     """True when the package holds a VBA project (it is only detected, never read or run)."""
     try:
@@ -176,12 +192,14 @@ def analyze_workbook_with_index(path: Path, *, max_formulas: int = 100_000, max_
     report(0.5, "Comparing and classifying formula patterns")
     groups, inconsistencies, breaks = [], [], []
     breaks_truncated: list[str] = []   # "Sheet (row direction)" for every scan that stopped at its cap
+    by_upper = sorted(((s.upper(), s) for s in model.sheet_order), key=lambda t: -len(t[0]))
     for sheet in model.sheet_order:
         cells = cells_by_sheet.get(sheet)
         if not cells:
             continue
+        occupied = _occupied_lookup(sheet, by_upper, cells_by_sheet, wb.constants)
         groups.extend(compute_groups(sheet, cells, cancel_check))
-        inconsistencies.extend(classify(f, cells, min_neighbors)
+        inconsistencies.extend(classify(f, cells, min_neighbors, occupied)
                                for f in compute_inconsistencies(sheet, cells, min_neighbors, cancel_check))
         sheet_breaks, cut = run_breaks(sheet, cells, wb.constants.get(sheet, {}), min_neighbors, cancel_check)
         breaks.extend(sheet_breaks)
